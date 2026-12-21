@@ -121,21 +121,21 @@
 	<h2 class="label-title text-2xl">{$messages.gameplay.hostControls}</h2>
 	<div class="host-stats-grid grid grid-cols-2 gap-2 lg:grid-cols-4">
 		<p class="host-stat-cell">
-			<span class="theme-text-muted block text-xs font-black uppercase"
-				>{$messages.gameplay.phaseLabel}</span
-			>
+			<span class="theme-text-muted block text-xs font-black uppercase">
+				{$messages.gameplay.phaseLabel}
+			</span>
 			{formatPhaseLabel(lobbyPhase)}
 		</p>
 		<p class="host-stat-cell">
-			<span class="theme-text-muted block text-xs font-black uppercase"
-				>{$messages.gameplay.submissionsLabel}</span
-			>
+			<span class="theme-text-muted block text-xs font-black uppercase">
+				{$messages.gameplay.submissionsLabel}
+			</span>
 			{submissionCount}
 		</p>
 		<p class="host-stat-cell">
-			<span class="theme-text-muted block text-xs font-black uppercase"
-				>{$messages.gameplay.pendingReviewLabel}</span
-			>
+			<span class="theme-text-muted block text-xs font-black uppercase">
+				{$messages.gameplay.pendingReviewLabel}
+			</span>
 			{pendingReviewCount}
 		</p>
 		<div class="relative">
@@ -145,9 +145,9 @@
 				aria-expanded={pendingSubmissionsOpen}
 				onclick={() => (pendingSubmissionsOpen = !pendingSubmissionsOpen)}
 			>
-				<span class="theme-text-muted block text-xs font-black uppercase"
-					>{$messages.gameplay.pendingSubmissionsLabel}</span
-				>
+				<span class="theme-text-muted block text-xs font-black uppercase">
+					{$messages.gameplay.pendingSubmissionsLabel}
+				</span>
 				{pendingSubmissionPlayerNames.length}
 			</button>
 			{#if pendingSubmissionsOpen}

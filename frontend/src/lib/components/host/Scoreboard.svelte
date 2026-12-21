@@ -116,8 +116,8 @@
 					style="color: var(--party-primary)"
 				>
 					{playerMap.get(playerId)?.score}<span class="price-score-unit">
-						{$messages.common.pointsWord}</span
-					>
+						{$messages.common.pointsWord}
+					</span>
 				</div>
 			</li>
 		{/each}

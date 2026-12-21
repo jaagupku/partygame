@@ -17,9 +17,9 @@
 	<div class="drawing-criterion" class:drawing-twist={twist} role="status" aria-live="polite">
 		{#if twist}<span class="drawing-twist-burst">{$messages.drawingMashup.plotTwist}</span>{/if}
 		<span class="drawing-criterion-label">{$messages.drawingMashup.criterion}</span>
-		<strong class="drawing-criterion-text"
-			>{drawingText(criterion, 'criterion', view.language)}</strong
-		>
+		<strong class="drawing-criterion-text">
+			{drawingText(criterion, 'criterion', view.language)}
+		</strong>
 	</div>
 {/if}
 

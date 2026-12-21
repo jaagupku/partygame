@@ -56,9 +56,9 @@
 
 		<div class="mt-5 grid gap-4">
 			<label class="input-wrap">
-				<span class="theme-text-muted text-sm font-bold uppercase tracking-wide"
-					>{$messages.editor.roundName}</span
-				>
+				<span class="theme-text-muted text-sm font-bold uppercase tracking-wide">
+					{$messages.editor.roundName}
+				</span>
 				<input
 					value={roundModalTitle}
 					class="input text-lg"
@@ -78,9 +78,9 @@
 			</div>
 			{#if showRoundAdvancedFields}
 				<label class="input-wrap">
-					<span class="theme-text-muted text-sm font-bold uppercase tracking-wide"
-						>{$messages.editor.roundId}</span
-					>
+					<span class="theme-text-muted text-sm font-bold uppercase tracking-wide">
+						{$messages.editor.roundId}
+					</span>
 					<input
 						value={roundModalId}
 						class="input text-lg"
@@ -93,12 +93,12 @@
 		</div>
 
 		<div class="mt-6 flex flex-wrap justify-end gap-3">
-			<button type="button" class="btn btn-ghost" onclick={onClose}
-				>{$messages.common.cancel}</button
-			>
-			<button type="button" class="btn btn-primary" onclick={onSave}
-				>{$messages.common.saveRound}</button
-			>
+			<button type="button" class="btn btn-ghost" onclick={onClose}>
+				{$messages.common.cancel}
+			</button>
+			<button type="button" class="btn btn-primary" onclick={onSave}>
+				{$messages.common.saveRound}
+			</button>
 		</div>
 	</div>
 </div>

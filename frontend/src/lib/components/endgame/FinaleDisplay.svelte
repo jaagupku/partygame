@@ -267,10 +267,10 @@
 				<aside class="highlights-recap" aria-label={$messages.finale.highlightsRecap}>
 					{#each highlights as card (card.id)}
 						<p>
-							<strong>{statLabel(card)}</strong><span
-								>{statWinnerNames(card) || $messages.finale.room} · {formatStatValue(card)}
-								{statUnit(card)}</span
-							>
+							<strong>{statLabel(card)}</strong><span>
+								{statWinnerNames(card) || $messages.finale.room} · {formatStatValue(card)}
+								{statUnit(card)}
+							</span>
 						</p>
 					{/each}
 				</aside>

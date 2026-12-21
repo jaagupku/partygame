@@ -143,15 +143,16 @@
 			</div>
 		{:else}
 			<fieldset disabled={creating} class="card grid min-w-0 gap-4 sm:grid-cols-2">
-				<label class="input-wrap"
-					><span class="label-title">{$messages.priceGame.mode}</span><select
+				<label class="input-wrap">
+					<span class="label-title">{$messages.priceGame.mode}</span><select
 						class="input"
 						bind:value={mode}
-						>{#each ['guess', 'compare', 'mixed'] as option}<option value={option}
-								>{$messages.priceGame[option as Mode]}</option
-							>{/each}</select
-					></label
-				>
+					>
+						{#each ['guess', 'compare', 'mixed'] as option}<option value={option}>
+								{$messages.priceGame[option as Mode]}
+							</option>{/each}
+					</select>
+				</label>
 				<fieldset class="min-w-0 sm:col-span-2">
 					<legend class="label-title">{$messages.priceStore.departments}</legend>
 					<div class="grid gap-2 sm:grid-cols-2">
@@ -168,54 +169,62 @@
 										? `unavailable-${range.product_range}`
 										: undefined}
 								/>
-								<span
-									>{$messages.priceGame[range.product_range]}
+								<span>
+									{$messages.priceGame[range.product_range]}
 									{#if !range.available}<span
 											id={`unavailable-${range.product_range}`}
-											class="block text-sm theme-text-muted">{$messages.priceGame.noDataset}</span
-										>{/if}
+											class="block text-sm theme-text-muted"
+										>
+											{$messages.priceGame.noDataset}
+										</span>{/if}
 								</span>
 							</label>
 						{/each}
 					</div>
 					<p class="mt-2 text-sm theme-text-muted">{$messages.priceGame.categoryMixing}</p>
 				</fieldset>
-				<label class="input-wrap"
-					><span class="label-title">{$messages.priceGame.questions}</span><select
+				<label class="input-wrap">
+					<span class="label-title">{$messages.priceGame.questions}</span><select
 						class="input"
 						bind:value={questions}
-						>{#each [5, 10, 15, 20] as value}<option {value}>{value}</option>{/each}</select
-					></label
-				>
-				<label class="input-wrap"
-					><span class="label-title">{$messages.priceGame.answerTime}</span><select
+					>
+						{#each [5, 10, 15, 20] as value}<option {value}>{value}</option>{/each}
+					</select>
+				</label>
+				<label class="input-wrap">
+					<span class="label-title">{$messages.priceGame.answerTime}</span><select
 						class="input"
 						bind:value={seconds}
-						>{#each [15, 30, 45, 60] as value}<option {value}
-								>{value} {$messages.priceGame.seconds}</option
-							>{/each}</select
-					></label
-				>
+					>
+						{#each [15, 30, 45, 60] as value}<option {value}>
+								{value}
+								{$messages.priceGame.seconds}
+							</option>{/each}
+					</select>
+				</label>
 				{#if !hostEnabled}
-					<label class="input-wrap"
-						><span class="label-title">{$messages.priceGame.revealTime}</span><select
+					<label class="input-wrap">
+						<span class="label-title">{$messages.priceGame.revealTime}</span><select
 							class="input"
 							bind:value={revealSeconds}
-							>{#each [4, 6, 8, 10, 15] as value}<option {value}
-									>{value} {$messages.priceGame.seconds}</option
-								>{/each}</select
-						></label
-					>
+						>
+							{#each [4, 6, 8, 10, 15] as value}<option {value}>
+									{value}
+									{$messages.priceGame.seconds}
+								</option>{/each}
+						</select>
+					</label>
 				{/if}
-				<label class="input-wrap"
-					><span class="label-title">{$messages.priceGame.progression}</span><select
+				<label class="input-wrap">
+					<span class="label-title">{$messages.priceGame.progression}</span><select
 						class="input"
 						bind:value={hostEnabled}
-						><option value={false}>{$messages.priceGame.automatic}</option><option value={true}
-							>{$messages.priceGame.hostPaced}</option
-						></select
-					></label
-				>
+					>
+						<option value={false}>{$messages.priceGame.automatic}</option><option value={true}>
+							{$messages.priceGame.hostPaced}
+						</option>
+					</select>
+				</label>
 			</fieldset>
 			{#each availability?.ranges ?? [] as range}<p class="theme-text-muted text-sm">
 					{$messages.priceGame[range.product_range]}: {range.captured_at
@@ -225,16 +234,16 @@
 			{#if !playable}<p role="status">{$messages.priceGame.unavailable}</p>
 				<button class="btn btn-ghost" onclick={load}>{$messages.priceGame.retry}</button>{/if}
 			{#if createError}<p role="alert">{$messages.priceGame[createError]}</p>{/if}
-			<button class="btn btn-primary min-h-16" disabled={!playable || creating} onclick={create}
-				>{creating
+			<button class="btn btn-primary min-h-16" disabled={!playable || creating} onclick={create}>
+				{creating
 					? onsubmit
 						? $messages.continueGame.preparing
 						: $messages.gameCatalog.creating
-					: (submitLabel ?? $messages.common.createGame)}</button
-			>
+					: (submitLabel ?? $messages.common.createGame)}
+			</button>
 		{/if}
-		{#if oncancel}<button class="btn btn-ghost" disabled={creating} onclick={oncancel}
-				>{$messages.common.back}</button
-			>{:else}<a class="btn btn-ghost" href="/">{$messages.common.back}</a>{/if}
+		{#if oncancel}<button class="btn btn-ghost" disabled={creating} onclick={oncancel}>
+				{$messages.common.back}
+			</button>{:else}<a class="btn btn-ghost" href="/">{$messages.common.back}</a>{/if}
 	</div>
 </div>

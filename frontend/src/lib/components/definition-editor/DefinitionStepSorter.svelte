@@ -262,8 +262,9 @@
 							</p>
 						</div>
 						<div class="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-							<span class="editor-text-muted text-xs font-semibold">{round.steps.length} steps</span
-							>
+							<span class="editor-text-muted text-xs font-semibold">
+								{round.steps.length} steps
+							</span>
 							<button
 								class="theme-surface-muted inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:opacity-85"
 								type="button"

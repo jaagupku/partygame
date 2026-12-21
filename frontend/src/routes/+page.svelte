@@ -68,18 +68,21 @@
 							<span
 								class="game-tile-icon theme-soft-primary flex h-16 w-16 items-center justify-center rounded-2xl text-4xl"
 								aria-hidden="true"
-								>{game.id === 'drawing_mashup' ? '✎' : game.id === 'trivia' ? '?' : '€'}</span
 							>
+								{game.id === 'drawing_mashup' ? '✎' : game.id === 'trivia' ? '?' : '€'}
+							</span>
 							<h3 class="text-2xl font-extrabold">
 								{#if available}
 									<a
 										class="after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-4 focus-visible:after:outline-offset-4"
-										href={`/create?game=${encodeURIComponent(game.id)}`}>{copy.title}</a
+										href={`/create?game=${encodeURIComponent(game.id)}`}
 									>
+										{copy.title}
+									</a>
 								{:else}
-									<button disabled class="text-left" aria-describedby={`game-status-${game.id}`}
-										>{copy.title}</button
-									>
+									<button disabled class="text-left" aria-describedby={`game-status-${game.id}`}>
+										{copy.title}
+									</button>
 								{/if}
 							</h3>
 							<p class="theme-text-muted flex-1">{copy.description}</p>

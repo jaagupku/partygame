@@ -53,9 +53,9 @@
 			{#each digits as digit, index (index)}
 				<span class="digit" class:empty={digit === ' '}>
 					{#key seconds}
-						<span class:flip-in={animate && digit !== oldDigits[index]}
-							>{digit === ' ' ? '\u00a0' : digit}</span
-						>
+						<span class:flip-in={animate && digit !== oldDigits[index]}>
+							{digit === ' ' ? '\u00a0' : digit}
+						</span>
 						{#if animate && digit !== oldDigits[index]}
 							<span class="flip-out">{oldDigits[index] === ' ' ? '\u00a0' : oldDigits[index]}</span>
 						{/if}

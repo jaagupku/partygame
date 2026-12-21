@@ -43,9 +43,9 @@
 		</div>
 
 		<div class="mt-6 flex flex-wrap justify-end gap-3">
-			<button type="button" class="btn btn-ghost" onclick={onClose}
-				>{$messages.common.cancel}</button
-			>
+			<button type="button" class="btn btn-ghost" onclick={onClose}>
+				{$messages.common.cancel}
+			</button>
 			<button type="button" class="btn btn-danger" onclick={onConfirm}>{confirmLabel}</button>
 		</div>
 	</div>
