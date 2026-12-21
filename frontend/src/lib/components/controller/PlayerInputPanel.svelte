@@ -326,8 +326,10 @@
 							class={`theme-surface rounded-xl border p-3 text-left ${selectedRadioOption === product.id ? 'ring-2 ring-sky-500' : ''}`}
 							disabled={inputDisabled || displayPhase === 'answer_reveal'}
 							onclick={() => submitRadioOption(product.id)}
-							aria-pressed={selectedRadioOption === product.id}><ProductCard {product} /></button
+							aria-pressed={selectedRadioOption === product.id}
 						>
+							<ProductCard {product} />
+						</button>
 					{/each}
 				</div>
 			</PriceTransition>
@@ -342,15 +344,15 @@
 			</PriceTransition>
 			{#if displayPhase !== 'answer_reveal'}
 				<p class="theme-text-muted text-sm">{productCopy.submitHint}</p>
-				<label class="input-wrap"
-					><span class="label-title">{productCopy.priceLabel}</span><input
+				<label class="input-wrap">
+					<span class="label-title">{productCopy.priceLabel}</span><input
 						class="input"
 						inputmode={activeStep?.calorie_mode ? 'numeric' : 'decimal'}
 						bind:value={answerValue}
 						disabled={inputDisabled}
 						placeholder={productCopy.priceLabel}
-					/></label
-				>
+					/>
+				</label>
 				{#if answerValue !== '' && !validPrice}<p role="status">
 						{productCopy.invalidPrice}
 					</p>{/if}
@@ -358,8 +360,10 @@
 					type="button"
 					class="btn btn-primary"
 					disabled={inputDisabled || previewMode || !validPrice}
-					onclick={submitAnswer}>{productCopy.submit}</button
+					onclick={submitAnswer}
 				>
+					{productCopy.submit}
+				</button>
 			{/if}
 		{/if}
 		{#if hasSubmitted && displayPhase !== 'answer_reveal'}<p role="status">
@@ -383,8 +387,9 @@
 				aria-pressed={priceReady}
 				disabled={previewMode || priceRevealSecondsLeft <= 0 || !onTogglePriceReady}
 				onclick={() => onTogglePriceReady?.()}
-				>{priceReady ? $messages.priceGame.notReady : $messages.priceGame.ready}</button
 			>
+				{priceReady ? $messages.priceGame.notReady : $messages.priceGame.ready}
+			</button>
 		{/if}
 	</section>
 {:else if activeStep?.input_kind === 'drawing' && activeStep.evaluation_type === 'favorite_vote' && displayPhase === 'drawing_vote' && drawingItems.length > 0}

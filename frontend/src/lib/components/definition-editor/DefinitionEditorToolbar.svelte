@@ -68,9 +68,9 @@
 			class="editor-text-muted mb-2 flex flex-wrap items-center gap-2 text-sm"
 			aria-label={$messages.common.breadcrumb}
 		>
-			<button class="transition hover:opacity-80" type="button" onclick={onGoHome}
-				>{$messages.common.home}</button
-			>
+			<button class="transition hover:opacity-80" type="button" onclick={onGoHome}>
+				{$messages.common.home}
+			</button>
 			<span aria-hidden="true">/</span>
 			<button class="transition hover:opacity-80" type="button" onclick={onManageDefinitions}>
 				{$messages.common.manageDefinitions}

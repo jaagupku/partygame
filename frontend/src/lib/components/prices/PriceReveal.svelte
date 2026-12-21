@@ -92,9 +92,9 @@
 									$locale
 								)}
 							</p>
-							<a class="underline" href={item.source_url} target="_blank" rel="noopener noreferrer"
-								>{$messages.priceGame.source}</a
-							>
+							<a class="underline" href={item.source_url} target="_blank" rel="noopener noreferrer">
+								{$messages.priceGame.source}
+							</a>
 						</div>
 					{/each}
 				</div>

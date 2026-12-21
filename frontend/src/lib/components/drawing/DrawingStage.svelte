@@ -82,9 +82,9 @@
 		<h2 class="drawing-phase-title text-2xl font-bold">{phaseTitle}</h2>
 		{#if intro}
 			<div class="drawing-intro-clock">
-				<span
-					>{view.paused ? $messages.drawingMashup.paused : $messages.drawingMashup.votingSoon}</span
-				>
+				<span>
+					{view.paused ? $messages.drawingMashup.paused : $messages.drawingMashup.votingSoon}
+				</span>
 				<!-- Restart from the authoritative position whenever a new snapshot arrives. -->
 				{#key `${view.phase_id}:${view.paused}:${view.deadline}:${view.server_time}`}
 					<span
@@ -94,12 +94,13 @@
 						aria-valuemin="0"
 						aria-valuemax={introTotal}
 						aria-valuenow={Math.round(introTotal - introLeft)}
-						><span
+					>
+						<span
 							style:--intro-from={introTotal ? 1 - introLeft / introTotal : 1}
 							style:--intro-duration={`${introLeft}s`}
 							style:--intro-steps={introTotal}
-						></span></span
-					>
+						></span>
+					</span>
 				{/key}
 			</div>
 		{:else if view.phase !== 'results' && !prominentTimer}<p class="text-xl font-bold">

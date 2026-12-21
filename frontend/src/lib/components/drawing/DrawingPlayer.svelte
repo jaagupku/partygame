@@ -281,12 +281,13 @@
 		title={label}
 		disabled={view.paused}
 		onclick={() => commend(kind)}
-		><svg viewBox="-1 -1 26 26" aria-hidden="true"
-			><path
-				d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"
-			/></svg
-		></button
 	>
+		<svg viewBox="-1 -1 26 26" aria-hidden="true">
+			<path
+				d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"
+			/>
+		</svg>
+	</button>
 {/snippet}
 
 <section class="card stack-md" data-drawing-phase={view.phase_id}>
@@ -298,34 +299,33 @@
 		<!-- Drawing keeps only the clock, queue and topic above the canvas. -->
 		{#if view.phase !== 'drawing'}
 			<div class="flex flex-wrap justify-between gap-2">
-				<strong>{$messages.drawingMashup[view.phase as 'writing' | 'voting']}</strong><span
-					>{view.paused
+				<strong>{$messages.drawingMashup[view.phase as 'writing' | 'voting']}</strong><span>
+					{view.paused
 						? $messages.drawingMashup.paused
-						: `${$messages.drawingMashup.progress}: ${view.ready_ids.length}/${view.participant_ids.length}`}</span
-				>
+						: `${$messages.drawingMashup.progress}: ${view.ready_ids.length}/${view.participant_ids.length}`}
+				</span>
 			</div>
 			<DrawingCountdown {view} />
 		{/if}
 		{#if view.phase === 'writing'}
-			<label class="stack-sm"
-				>{$messages.drawingMashup.topic}<textarea
+			<label class="stack-sm">
+				{$messages.drawingMashup.topic}<textarea
 					class="input"
 					maxlength="160"
 					value={prompt.topic}
 					{disabled}
-					oninput={(e) => update('prompt', { ...prompt, topic: e.currentTarget.value })}
-				></textarea></label
-			>
+					oninput={(e) => update('prompt', { ...prompt, topic: e.currentTarget.value })}></textarea>
+			</label>
 			<p class="theme-text-muted">{$messages.drawingMashup.topicHelp}</p>
-			<label class="stack-sm"
-				>{$messages.drawingMashup.criterion}<textarea
+			<label class="stack-sm">
+				{$messages.drawingMashup.criterion}<textarea
 					class="input"
 					maxlength="240"
 					value={prompt.criterion}
 					{disabled}
 					oninput={(e) => update('prompt', { ...prompt, criterion: e.currentTarget.value })}
-				></textarea></label
-			>
+				></textarea>
+			</label>
 			<p class="theme-text-muted">{$messages.drawingMashup.criterionHelp}</p>
 		{:else if view.phase === 'drawing'}
 			<div class="draw-bar">
@@ -333,8 +333,11 @@
 					{#each view.assignments as art, i}<button
 							class={`btn ${selected === i ? 'btn-primary' : 'btn-ghost'}`}
 							aria-pressed={selected === i}
-							onclick={() => (selected = i)}>{i + 1} {drafts[art.id]?.value ? '✓' : ''}</button
-						>{/each}
+							onclick={() => (selected = i)}
+						>
+							{i + 1}
+							{drafts[art.id]?.value ? '✓' : ''}
+						</button>{/each}
 				</nav>
 				<DrawingCountdown {view} current={selected} />
 			</div>
@@ -374,16 +377,17 @@
 						disabled={view.paused || art.own}
 						aria-pressed={chosen}
 						onclick={() => update('ballot', { ...ballot, drawing_id: art.id })}
-						><span class="choice-heading"
-							><strong
-								>{String.fromCharCode(65 + i)}
-								{art.own ? `· ${$messages.drawingMashup.own}` : ''}</strong
-							>{#if chosen}<span class="choice-badge"
-									><span aria-hidden="true">✓</span>
-									{$messages.drawingMashup.selectedChoice}</span
-								>{/if}</span
-						><DrawingDisplay drawing={art.value} /></button
 					>
+						<span class="choice-heading">
+							<strong>
+								{String.fromCharCode(65 + i)}
+								{art.own ? `· ${$messages.drawingMashup.own}` : ''}
+							</strong>{#if chosen}<span class="choice-badge">
+									<span aria-hidden="true">✓</span>
+									{$messages.drawingMashup.selectedChoice}
+								</span>{/if}
+						</span><DrawingDisplay drawing={art.value} />
+					</button>
 				{/each}
 			</div>
 			<button
@@ -391,8 +395,9 @@
 				aria-pressed={ballot.drawing_id === null}
 				disabled={view.paused}
 				onclick={() => update('ballot', { ...ballot, drawing_id: null })}
-				>{$messages.drawingMashup.abstain}</button
 			>
+				{$messages.drawingMashup.abstain}
+			</button>
 		{/if}
 		<p role="status" class="theme-text-muted">
 			{!connected && dirty
@@ -404,8 +409,10 @@
 		{#if ready}<p>{$messages.drawingMashup.ready}</p>{:else}<button
 				class="btn btn-primary"
 				disabled={!canFinish || view.paused || !connected || readyRequested}
-				onclick={finish}>{$messages.drawingMashup.done}</button
-			>{/if}
+				onclick={finish}
+			>
+				{$messages.drawingMashup.done}
+			</button>{/if}
 	{/if}
 	{#if error}<p role="alert">
 			{$messages.drawingMashup[error as 'error'] ?? $messages.drawingMashup.error}
@@ -437,23 +444,27 @@
 						class="organizer-close"
 						popovertarget={controlsId}
 						popovertargetaction="hide"
-						aria-label={$messages.common.close}>×</button
+						aria-label={$messages.common.close}
 					>
+						×
+					</button>
 				</div>
 				<div class="flex flex-col gap-2">
 					<button
 						class="btn btn-ghost"
 						disabled={!connected || !!pending}
 						onclick={() => control(view.paused ? 'resume' : 'pause')}
-						>{view.paused ? $messages.drawingMashup.resume : $messages.drawingMashup.pause}</button
-					><button
+					>
+						{view.paused ? $messages.drawingMashup.resume : $messages.drawingMashup.pause}
+					</button><button
 						class="btn btn-ghost"
 						disabled={!connected || !!pending || dirty}
 						onclick={() => control('advance')}
-						>{confirmAdvance
-							? $messages.drawingMashup.confirmAdvance
-							: $messages.drawingMashup.advance}</button
 					>
+						{confirmAdvance
+							? $messages.drawingMashup.confirmAdvance
+							: $messages.drawingMashup.advance}
+					</button>
 				</div>
 			</div>
 		</div>

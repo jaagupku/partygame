@@ -49,13 +49,13 @@
 				{/if}
 				<p class="guess-reveal-label">{label}</p>
 				<p class="guess-reveal-amount">
-					<strong
-						>{#if item.amount !== undefined && item.format}<CountUp
+					<strong>
+						{#if item.amount !== undefined && item.format}<CountUp
 								value={item.amount}
 								format={item.format}
 								{animate}
-							/>{:else}{item.value}{/if}</strong
-					>{#if item.unit}{' '}<span class="guess-reveal-unit">{item.unit}</span>{/if}
+							/>{:else}{item.value}{/if}
+					</strong>{#if item.unit}{' '}<span class="guess-reveal-unit">{item.unit}</span>{/if}
 				</p>
 			</div>
 		{/each}
@@ -72,9 +72,9 @@
 				<p class="font-bold">{result.player_name}</p>
 				<p class="guess-result-answer">{answer(result.answer)}</p>
 			</div>
-			<strong class="guess-result-points"
-				>+{result.points} <span>{$messages.common.pointsWord}</span></strong
-			>
+			<strong class="guess-result-points">
+				+{result.points} <span>{$messages.common.pointsWord}</span>
+			</strong>
 		</li>
 	{/each}
 </ol>

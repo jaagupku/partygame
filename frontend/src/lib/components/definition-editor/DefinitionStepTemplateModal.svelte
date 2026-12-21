@@ -69,9 +69,9 @@
 		</div>
 
 		<div class="mt-6 flex justify-end">
-			<button type="button" class="btn btn-ghost" onclick={onClose}
-				>{$messages.common.cancel}</button
-			>
+			<button type="button" class="btn btn-ghost" onclick={onClose}>
+				{$messages.common.cancel}
+			</button>
 		</div>
 	</div>
 </div>

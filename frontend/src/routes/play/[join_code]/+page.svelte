@@ -640,8 +640,10 @@
 				class="btn btn-primary mt-4 text-3xl"
 				disabled={$controller.drawingGame !== undefined &&
 					$controller.players.filter((p) => p.status === 'connected').length < 3}
-				onclick={startGame}>{$messages.gameplay.startGame}</button
+				onclick={startGame}
 			>
+				{$messages.gameplay.startGame}
+			</button>
 		{:else if canStartHostlessGame}
 			<p class="mt-2 text-lg">{$messages.gameplay.youCanStartAsFirstPlayer}</p>
 			<button
@@ -649,8 +651,10 @@
 				class="btn btn-primary mt-4 text-3xl"
 				disabled={$controller.drawingGame !== undefined &&
 					$controller.players.filter((p) => p.status === 'connected').length < 3}
-				onclick={startGame}>{$messages.gameplay.startGame}</button
+				onclick={startGame}
 			>
+				{$messages.gameplay.startGame}
+			</button>
 		{/if}
 	</div>
 {:else}
@@ -781,9 +785,9 @@
 				<h2 class="label-title text-2xl">{$messages.gameplay.finaleControls}</h2>
 				<p class="theme-text-muted text-sm">{$messages.gameplay.gameFinishedRevealEndScreen}</p>
 				<div class="flex flex-wrap gap-3">
-					<button type="button" class="btn btn-primary" onclick={revealEndGame}
-						>{$messages.gameplay.revealFinale}</button
-					>
+					<button type="button" class="btn btn-primary" onclick={revealEndGame}>
+						{$messages.gameplay.revealFinale}
+					</button>
 					<button type="button" class="btn btn-ghost" onclick={toggleEndGameAutoplay}>
 						{$controller.endGame?.autoplay_enabled
 							? $messages.gameplay.disableAutoplay

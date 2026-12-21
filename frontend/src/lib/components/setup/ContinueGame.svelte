@@ -88,21 +88,21 @@
 	{#if !open}
 		<h2 class="text-2xl font-bold">{$messages.continueGame.title}</h2>
 		<div class="flex flex-wrap gap-3">
-			<button class="btn btn-primary" onclick={() => configure(false)}
-				>{$messages.continueGame.playAgain}</button
-			>
-			<button class="btn btn-ghost" onclick={() => configure(true)}
-				>{$messages.continueGame.chooseAnother}</button
-			>
+			<button class="btn btn-primary" onclick={() => configure(false)}>
+				{$messages.continueGame.playAgain}
+			</button>
+			<button class="btn btn-ghost" onclick={() => configure(true)}>
+				{$messages.continueGame.chooseAnother}
+			</button>
 		</div>
 	{:else}
 		<p>{$messages.continueGame.help}</p>
 		{#if loading}<p role="status">{$messages.gameCatalog.loading}</p>
 		{:else if failed}
 			<p role="alert">{$messages.continueGame.loadFailed}</p>
-			<button class="btn btn-primary" onclick={() => configure(choosing)}
-				>{$messages.gameCatalog.retry}</button
-			>
+			<button class="btn btn-primary" onclick={() => configure(choosing)}>
+				{$messages.gameCatalog.retry}
+			</button>
 		{:else if setup}
 			{#if choosing}
 				<label class="input-wrap">
@@ -167,7 +167,9 @@
 		{#if !selected || loading || failed}<button
 				class="btn btn-ghost"
 				disabled={saving}
-				onclick={cancel}>{$messages.common.back}</button
-			>{/if}
+				onclick={cancel}
+			>
+				{$messages.common.back}
+			</button>{/if}
 	{/if}
 </section>

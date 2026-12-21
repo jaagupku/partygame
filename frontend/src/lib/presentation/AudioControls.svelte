@@ -9,12 +9,12 @@
 <details class="presentation-audio card" class:phone data-presentation-audio>
 	<summary>{$messages.presentationAudio.title}</summary>
 	<div class="grid gap-3 pt-3">
-		{#if $blocked}<button class="btn btn-primary" onclick={() => system.activate()}
-				>{$messages.presentationAudio.enable}</button
-			>{/if}
+		{#if $blocked}<button class="btn btn-primary" onclick={() => system.activate()}>
+				{$messages.presentationAudio.enable}
+			</button>{/if}
 		{#if !phone}
-			<label
-				><input
+			<label>
+				<input
 					type="checkbox"
 					checked={$settings.musicEnabled}
 					onchange={(e) => {
@@ -22,20 +22,20 @@
 						system.activate();
 					}}
 				/>
-				{$messages.presentationAudio.music}</label
-			>
-			<label
-				>{$messages.presentationAudio.musicVolume}<input
+				{$messages.presentationAudio.music}
+			</label>
+			<label>
+				{$messages.presentationAudio.musicVolume}<input
 					type="range"
 					min="0"
 					max="100"
 					value={$settings.musicVolume * 100}
 					oninput={(e) => settings.update({ musicVolume: Number(e.currentTarget.value) / 100 })}
-				/></label
-			>
+				/>
+			</label>
 		{/if}
-		<label
-			><input
+		<label>
+			<input
 				type="checkbox"
 				checked={$settings.effectsEnabled}
 				onchange={(e) => {
@@ -43,17 +43,17 @@
 					system.activate();
 				}}
 			/>
-			{phone ? $messages.presentationAudio.personal : $messages.presentationAudio.effects}</label
-		>
-		<label
-			>{$messages.presentationAudio.effectsVolume}<input
+			{phone ? $messages.presentationAudio.personal : $messages.presentationAudio.effects}
+		</label>
+		<label>
+			{$messages.presentationAudio.effectsVolume}<input
 				type="range"
 				min="0"
 				max="100"
 				value={$settings.effectsVolume * 100}
 				oninput={(e) => settings.update({ effectsVolume: Number(e.currentTarget.value) / 100 })}
-			/></label
-		>
+			/>
+		</label>
 	</div>
 </details>
 

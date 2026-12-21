@@ -85,50 +85,47 @@
 	<p class="page-subtitle">{$messages.drawingMashup.rules}</p>
 	<form class="card stack-md mx-auto max-w-2xl" onsubmit={create}>
 		<p>{$messages.drawingMashup.minimum}</p>
-		<label class="stack-sm"
-			>{$messages.drawingMashup.writingSeconds}<input
+		<label class="stack-sm">
+			{$messages.drawingMashup.writingSeconds}<input
 				class="input"
 				type="number"
 				min="30"
 				max="300"
 				required
 				bind:value={options.writing_seconds}
-			/></label
-		>
-		<label class="stack-sm"
-			>{$messages.drawingMashup.drawingSeconds}<input
+			/>
+		</label>
+		<label class="stack-sm">
+			{$messages.drawingMashup.drawingSeconds}<input
 				class="input"
 				type="number"
 				min="30"
 				max="300"
 				required
 				bind:value={options.drawing_seconds}
-			/></label
-		>
-		<label class="stack-sm"
-			>{$messages.drawingMashup.votingSeconds}<input
+			/>
+		</label>
+		<label class="stack-sm">
+			{$messages.drawingMashup.votingSeconds}<input
 				class="input"
 				type="number"
 				min="10"
 				max="120"
 				required
 				bind:value={options.voting_seconds}
-			/></label
-		>
-		<label class="stack-sm"
-			>{$messages.drawingMashup.language}<select class="input" bind:value={options.language}
-				>{#each locales as language}<option value={language.code}>{language.label}</option
-					>{/each}</select
-			></label
-		>
+			/>
+		</label>
+		<label class="stack-sm">
+			{$messages.drawingMashup.language}<select class="input" bind:value={options.language}>
+				{#each locales as language}<option value={language.code}>{language.label}</option>{/each}
+			</select>
+		</label>
 		{#if failed}<p role="alert">{$messages.drawingMashup.createFailed}</p>{/if}
-		<button class="btn btn-primary" type="submit" disabled={busy || !hydrated}
-			>{busy
-				? $messages.gameCatalog.creating
-				: (submitLabel ?? $messages.common.createGame)}</button
-		>
-		{#if oncancel}<button class="btn btn-ghost" type="button" onclick={oncancel} disabled={busy}
-				>{$messages.common.cancel}</button
-			>{/if}
+		<button class="btn btn-primary" type="submit" disabled={busy || !hydrated}>
+			{busy ? $messages.gameCatalog.creating : (submitLabel ?? $messages.common.createGame)}
+		</button>
+		{#if oncancel}<button class="btn btn-ghost" type="button" onclick={oncancel} disabled={busy}>
+				{$messages.common.cancel}
+			</button>{/if}
 	</form>
 </div>

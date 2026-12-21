@@ -114,13 +114,13 @@
 				accept=".zip,application/zip"
 				onchange={importDefinition}
 			/>
-			<button class="btn btn-accent text-lg" onclick={() => goto('/definitions/new')}
-				>{$messages.common.createDefinition}</button
-			>
+			<button class="btn btn-accent text-lg" onclick={() => goto('/definitions/new')}>
+				{$messages.common.createDefinition}
+			</button>
 		{:else}
-			<button class="btn btn-accent text-lg" onclick={() => goto('/login')}
-				>{$messages.auth.login}</button
-			>
+			<button class="btn btn-accent text-lg" onclick={() => goto('/login')}>
+				{$messages.auth.login}
+			</button>
 		{/if}
 	</div>
 </div>
@@ -139,9 +139,9 @@
 				<h3 class="text-2xl font-bold">{$messages.definitions.noDefinitionsYet}</h3>
 				<p class="mt-2">{$messages.definitions.noDefinitionsHelp}</p>
 				{#if $currentUser}
-					<button class="btn btn-primary mt-4" onclick={() => goto('/definitions/new')}
-						>{$messages.common.createDefinition}</button
-					>
+					<button class="btn btn-primary mt-4" onclick={() => goto('/definitions/new')}>
+						{$messages.common.createDefinition}
+					</button>
 				{:else}
 					<p class="mt-3 text-sm font-semibold">
 						{$messages.definitions.signInToCreate}
@@ -157,9 +157,9 @@
 								<h3 class="text-xl font-bold">{definition.title}</h3>
 								<p class="mt-1 text-sm">{definition.id}</p>
 							</div>
-							<span class="library-visibility-badge badge"
-								>{visibilityLabel(definition.visibility)}</span
-							>
+							<span class="library-visibility-badge badge">
+								{visibilityLabel(definition.visibility)}
+							</span>
 						</div>
 						{#if definition.owner_display_name}
 							<p class="mt-2 text-xs font-semibold uppercase tracking-wide">

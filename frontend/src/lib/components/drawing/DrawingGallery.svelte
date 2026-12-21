@@ -78,16 +78,18 @@
 	{/if}
 	<!-- For a host with a mouse; on the TV stage they hide while the cursor is idle. -->
 	<div class="gallery-controls flex flex-wrap gap-2">
-		<button class="btn btn-ghost" onclick={() => move(-1)}
-			>{$messages.drawingMashup.previous}</button
-		>
+		<button class="btn btn-ghost" onclick={() => move(-1)}>
+			{$messages.drawingMashup.previous}
+		</button>
 		<button
 			class="btn btn-ghost"
 			onclick={() => {
 				paused = !paused;
 				nextAt = Date.now() + 7000;
-			}}>{paused ? $messages.drawingMashup.resume : $messages.drawingMashup.pause}</button
+			}}
 		>
+			{paused ? $messages.drawingMashup.resume : $messages.drawingMashup.pause}
+		</button>
 		<button class="btn btn-ghost" onclick={() => move(1)}>{$messages.drawingMashup.next}</button>
 	</div>
 </aside>

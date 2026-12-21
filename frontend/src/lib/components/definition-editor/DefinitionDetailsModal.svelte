@@ -109,9 +109,9 @@
 
 		<div class="mt-5 grid gap-4">
 			<label class="input-wrap">
-				<span class="theme-text-muted text-sm font-bold uppercase tracking-wide"
-					>{$messages.editor.description}</span
-				>
+				<span class="theme-text-muted text-sm font-bold uppercase tracking-wide">
+					{$messages.editor.description}
+				</span>
 				<textarea
 					value={description}
 					class="input min-h-32 text-lg"
@@ -120,9 +120,9 @@
 						onDescriptionChange((event.currentTarget as HTMLTextAreaElement).value)}></textarea>
 			</label>
 			<label class="input-wrap">
-				<span class="theme-text-muted text-sm font-bold uppercase tracking-wide"
-					>{$messages.definitions.visibility}</span
-				>
+				<span class="theme-text-muted text-sm font-bold uppercase tracking-wide">
+					{$messages.definitions.visibility}
+				</span>
 				<select
 					value={visibility}
 					class="input select-input text-lg"
@@ -257,9 +257,9 @@
 			</div>
 			{#if showAdvancedFields && isNewDefinition}
 				<label class="input-wrap">
-					<span class="theme-text-muted text-sm font-bold uppercase tracking-wide"
-						>{$messages.editor.definitionId}</span
-					>
+					<span class="theme-text-muted text-sm font-bold uppercase tracking-wide">
+						{$messages.editor.definitionId}
+					</span>
 					<input
 						value={definitionId}
 						class="input text-lg"
@@ -277,12 +277,12 @@
 		</div>
 
 		<div class="mt-6 flex flex-wrap justify-end gap-3">
-			<button type="button" class="btn btn-ghost" onclick={onClose}
-				>{$messages.common.cancel}</button
-			>
-			<button type="button" class="btn btn-primary" onclick={onSave}
-				>{$messages.common.saveDetails}</button
-			>
+			<button type="button" class="btn btn-ghost" onclick={onClose}>
+				{$messages.common.cancel}
+			</button>
+			<button type="button" class="btn btn-primary" onclick={onSave}>
+				{$messages.common.saveDetails}
+			</button>
 		</div>
 	</div>
 </div>

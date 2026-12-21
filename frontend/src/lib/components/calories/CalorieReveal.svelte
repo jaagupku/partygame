@@ -104,15 +104,15 @@
 			<ul class="calorie-product-details">
 				{#each step.calorie_reveal as item}
 					<li>
-						{#if step.calorie_reveal.length > 1}<strong
-								>{step.calorie_products?.find((p) => p.id === item.id)?.title}</strong
-							>{' · '}{/if}{$messages.calorieGame.captured}: {new Date(
+						{#if step.calorie_reveal.length > 1}<strong>
+								{step.calorie_products?.find((p) => p.id === item.id)?.title}
+							</strong>{' · '}{/if}{$messages.calorieGame.captured}: {new Date(
 							item.captured_at
 						).toLocaleDateString($locale)}
 						·
-						<a class="underline" href={item.source_url} target="_blank" rel="noopener noreferrer"
-							>{$messages.priceGame.source}</a
-						>
+						<a class="underline" href={item.source_url} target="_blank" rel="noopener noreferrer">
+							{$messages.priceGame.source}
+						</a>
 					</li>
 				{/each}
 			</ul>

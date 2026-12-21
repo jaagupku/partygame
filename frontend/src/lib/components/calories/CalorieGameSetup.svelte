@@ -131,48 +131,53 @@
 			</div>
 		{:else}
 			<fieldset disabled={creating} class="card grid min-w-0 gap-4 sm:grid-cols-2">
-				<label class="input-wrap"
-					><span class="label-title">{copy.mode}</span><select class="input" bind:value={mode}
-						>{#each ['guess', 'compare', 'mixed'] as option}<option value={option}
-								>{copy[option as Mode]}</option
-							>{/each}</select
-					></label
-				>
+				<label class="input-wrap">
+					<span class="label-title">{copy.mode}</span><select class="input" bind:value={mode}>
+						{#each ['guess', 'compare', 'mixed'] as option}<option value={option}>
+								{copy[option as Mode]}
+							</option>{/each}
+					</select>
+				</label>
 
-				<label class="input-wrap"
-					><span class="label-title">{copy.questions}</span><select
+				<label class="input-wrap">
+					<span class="label-title">{copy.questions}</span><select
 						class="input"
 						bind:value={questions}
-						>{#each [5, 10, 15, 20] as value}<option {value}>{value}</option>{/each}</select
-					></label
-				>
-				<label class="input-wrap"
-					><span class="label-title">{copy.answerTime}</span><select
+					>
+						{#each [5, 10, 15, 20] as value}<option {value}>{value}</option>{/each}
+					</select>
+				</label>
+				<label class="input-wrap">
+					<span class="label-title">{copy.answerTime}</span><select
 						class="input"
 						bind:value={seconds}
-						>{#each [15, 30, 45, 60] as value}<option {value}>{value} {copy.seconds}</option
-							>{/each}</select
-					></label
-				>
+					>
+						{#each [15, 30, 45, 60] as value}<option {value}>{value} {copy.seconds}</option>{/each}
+					</select>
+				</label>
 				{#if !hostEnabled}
-					<label class="input-wrap"
-						><span class="label-title">{copy.revealTime}</span><select
+					<label class="input-wrap">
+						<span class="label-title">{copy.revealTime}</span><select
 							class="input"
 							bind:value={revealSeconds}
-							>{#each [4, 6, 8, 10, 15] as value}<option {value}>{value} {copy.seconds}</option
-								>{/each}</select
-						></label
-					>
+						>
+							{#each [4, 6, 8, 10, 15] as value}<option {value}>
+									{value}
+									{copy.seconds}
+								</option>{/each}
+						</select>
+					</label>
 				{/if}
-				<label class="input-wrap"
-					><span class="label-title">{copy.progression}</span><select
+				<label class="input-wrap">
+					<span class="label-title">{copy.progression}</span><select
 						class="input"
 						bind:value={hostEnabled}
-						><option value={false}>{copy.automatic}</option><option value={true}
-							>{copy.hostPaced}</option
-						></select
-					></label
-				>
+					>
+						<option value={false}>{copy.automatic}</option><option value={true}>
+							{copy.hostPaced}
+						</option>
+					</select>
+				</label>
 			</fieldset>
 			{#if availability?.captured_at}<p class="theme-text-muted text-sm">
 					{copy.captured}: {new Date(availability.captured_at).toLocaleDateString($locale)}
@@ -180,17 +185,17 @@
 			{#if !playable}<p role="status">{copy.unavailable}</p>
 				<button class="btn btn-ghost" onclick={load}>{copy.retry}</button>{/if}
 			{#if createError}<p role="alert">{copy[createError]}</p>{/if}
-			<button class="btn btn-primary min-h-16" disabled={!playable || creating} onclick={create}
-				>{creating
+			<button class="btn btn-primary min-h-16" disabled={!playable || creating} onclick={create}>
+				{creating
 					? onsubmit
 						? $messages.continueGame.preparing
 						: $messages.gameCatalog.creating
-					: (submitLabel ?? $messages.common.createGame)}</button
-			>
+					: (submitLabel ?? $messages.common.createGame)}
+			</button>
 		{/if}
-		{#if oncancel}<button class="btn btn-ghost" disabled={creating} onclick={oncancel}
-				>{$messages.common.back}</button
-			>{:else}<a class="btn btn-ghost" href="/">{$messages.common.back}</a>{/if}
+		{#if oncancel}<button class="btn btn-ghost" disabled={creating} onclick={oncancel}>
+				{$messages.common.back}
+			</button>{:else}<a class="btn btn-ghost" href="/">{$messages.common.back}</a>{/if}
 	</div>
 
 	<CalorieAttribution download />

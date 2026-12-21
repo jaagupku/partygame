@@ -113,9 +113,9 @@
 				</div>
 				<div class="art-frame"><DrawingDisplay drawing={artwork.value} /></div>
 				<div class="vote-heading">
-					<span
-						>{$messages.drawingMashup.voteCount(legacy ? artwork.vote_count : arrived.length)}</span
-					>
+					<span>
+						{$messages.drawingMashup.voteCount(legacy ? artwork.vote_count : arrived.length)}
+					</span>
 					{#if winner}<span class="winner-label">{$messages.drawingMashup.topDrawing}</span>{/if}
 				</div>
 				<ul
@@ -170,11 +170,9 @@
 					class="bonus theme-soft-primary"
 					style:animation-delay={`-${Math.min(1, Math.max(0, elapsed - (duration - 6.5)))}s`}
 				>
-					<span class="theme-text-muted"
-						>{kind === 'topic'
-							? $messages.drawingMashup.topic
-							: $messages.drawingMashup.criterion}</span
-					>
+					<span class="theme-text-muted">
+						{kind === 'topic' ? $messages.drawingMashup.topic : $messages.drawingMashup.criterion}
+					</span>
 					<strong>{author}</strong>
 					<span>{$messages.drawingMashup.bonusBreakdown(points / 10, points)}</span>
 				</div>

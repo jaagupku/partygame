@@ -145,10 +145,9 @@
 	}
 </script>
 
-<svelte:head
-	>{#if !onsubmit}<title>{$messages.create.title} | {$messages.common.appName}</title
-		>{/if}</svelte:head
->
+<svelte:head>
+	{#if !onsubmit}<title>{$messages.create.title} | {$messages.common.appName}</title>{/if}
+</svelte:head>
 
 <div class="flex flex-wrap items-start justify-between gap-4">
 	<div>
@@ -210,9 +209,9 @@
 						<p class="theme-text-muted">{$messages.create.loadingDefinitionDetails}</p>
 					{:else if previewFailed && !frozenSelected}
 						<p role="alert">{$messages.gameCatalog.previewFailed}</p>
-						<button class="btn btn-ghost" onclick={() => loadDefinition(definitionId)}
-							>{$messages.gameCatalog.retry}</button
-						>
+						<button class="btn btn-ghost" onclick={() => loadDefinition(definitionId)}>
+							{$messages.gameCatalog.retry}
+						</button>
 					{:else if selectedDefinition}
 						<p class="theme-text-muted">
 							{selectedDefinition.description ?? $messages.create.noDescriptionProvided}
@@ -271,12 +270,13 @@
 				class="btn btn-primary min-h-16 flex-[2] text-3xl"
 				onclick={createGame}
 				disabled={creating || loadingDefinition || (!selectedDefinition && !frozenSelected)}
-				>{creating
+			>
+				{creating
 					? onsubmit
 						? $messages.continueGame.preparing
 						: $messages.gameCatalog.creating
-					: (submitLabel ?? $messages.common.createGame)}</button
-			>
+					: (submitLabel ?? $messages.common.createGame)}
+			</button>
 		</div>
 	</div>
 {/if}
