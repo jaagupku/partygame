@@ -103,6 +103,9 @@
 	let boundsLayer: import('leaflet').LayerGroup | null = null;
 	let scoringLayer: import('leaflet').LayerGroup | null = null;
 	let tileLayer: import('leaflet').Layer | null = null;
+	/** The previous basemap, kept underneath until its replacement has something to show. */
+	let outgoingLayer: import('leaflet').Layer | null = null;
+	let outgoingTimer: number | null = null;
 	let baseLayerGeneration = 0;
 	let activeBaseLayer: MapInputConfig['base_layer'] | undefined = undefined;
 	let lastRevealFitKey = '';
@@ -209,6 +212,7 @@
 		if (viewSyncTimer !== null) {
 			window.clearTimeout(viewSyncTimer);
 		}
+		removeOutgoingLayer();
 		map?.remove();
 		map = null;
 	});
@@ -316,15 +320,28 @@
 		const generation = ++baseLayerGeneration;
 		const definition = getMapTileLayerDefinition(displayedBaseLayer);
 		activeBaseLayer = displayedBaseLayer;
-		// Remove labelled tiles immediately when switching to the quiz's label-free map.
-		tileLayer?.remove();
+		removeOutgoingLayer();
+		if (definition.type === 'raster') {
+			outgoingLayer = tileLayer;
+		} else {
+			// Remove labelled tiles immediately when switching to the quiz's label-free map.
+			tileLayer?.remove();
+		}
 		tileLayer = null;
 		try {
 			if (definition.type === 'raster') {
-				tileLayer = leaflet.tileLayer(definition.url, {
+				const tiles = leaflet.tileLayer(definition.url, {
 					maxZoom: definition.maxZoom,
 					attribution: definition.attribution
 				});
+				// `load` also fires when every tile failed, so wait for one that arrived.
+				tiles.once('tileload', () =>
+					tiles.once('load', () => {
+						// Leaflet fades tiles in over 200 ms.
+						outgoingTimer = window.setTimeout(removeOutgoingLayer, 250);
+					})
+				);
+				tileLayer = tiles;
 			} else {
 				const { createOpenFreeMapLayer } = await import('#lib/openfreemap-layer.js');
 				// A layer switch or teardown may have happened while loading MapLibre.
@@ -340,6 +357,15 @@
 			}
 			console.error('Could not load map base layer', error);
 		}
+	}
+
+	function removeOutgoingLayer() {
+		if (outgoingTimer !== null) {
+			window.clearTimeout(outgoingTimer);
+			outgoingTimer = null;
+		}
+		outgoingLayer?.remove();
+		outgoingLayer = null;
 	}
 
 	function syncPointMarker() {

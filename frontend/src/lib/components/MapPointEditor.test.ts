@@ -160,6 +160,8 @@ it('cancels queued viewport work when the reveal is removed', async () => {
 });
 
 it('reuses the vector basemap across snapshots and removes it on switching or teardown', async () => {
+	const leaflet = await import('leaflet');
+	const addLayer = vi.spyOn(leaflet.Map.prototype, 'addLayer');
 	const mapConfig = { ...DEFAULT_MAP_CONFIG, base_layer: 'light_nolabels' as const };
 	const view = render(MapPointEditor, { mode: 'player', mapConfig });
 	await vi.dynamicImportSettled();
@@ -171,11 +173,25 @@ it('reuses the vector basemap across snapshots and removes it on switching or te
 	await vi.dynamicImportSettled();
 	expect(createOpenFreeMapLayer).toHaveBeenCalledTimes(1);
 	await view.rerender({ baseLayer: 'osm' });
+	const tiles = addLayer.mock.calls
+		.map(([layer]) => layer)
+		.find((layer) => layer instanceof leaflet.TileLayer)!;
+	// The old map stays until labelled tiles are on screen, also when all of them failed.
+	tiles.fire('load');
+	await vi.advanceTimersByTimeAsync(5000);
+	expect(firstLayer.onRemove).not.toHaveBeenCalled();
+	tiles.fire('tileload');
+	tiles.fire('load');
+	await vi.advanceTimersByTimeAsync(300);
 	expect(firstLayer.onRemove).toHaveBeenCalledTimes(1);
+
 	await view.rerender({ baseLayer: 'light_nolabels' });
+	expect(view.container.querySelectorAll('.leaflet-tile')).toHaveLength(0);
 	await vi.dynamicImportSettled();
 	expect(createOpenFreeMapLayer).toHaveBeenCalledTimes(2);
 	const secondLayer = vi.mocked(createOpenFreeMapLayer).mock.results[1].value;
+	await view.rerender({ baseLayer: 'osm' });
+	expect(secondLayer.onRemove).not.toHaveBeenCalled();
 	view.unmount();
 	expect(secondLayer.onRemove).toHaveBeenCalledTimes(1);
 });

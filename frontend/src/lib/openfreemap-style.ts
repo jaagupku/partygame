@@ -12,20 +12,21 @@ export function createOpenFreeMapStyle(): StyleSpecification {
 			openmaptiles: { type: 'vector', url: 'https://tiles.openfreemap.org/planet' }
 		},
 		layers: [
-			{ id: 'background', type: 'background', paint: { 'background-color': '#fafaf8' } },
+			// Land. Tinted, so that land whose details are still loading does not look like a blank map.
+			{ id: 'background', type: 'background', paint: { 'background-color': '#efece3' } },
 			{
 				id: 'landcover',
 				type: 'fill',
 				source: 'openmaptiles',
 				'source-layer': 'landcover',
-				paint: { 'fill-color': '#e8ece7', 'fill-opacity': 0.5 }
+				paint: { 'fill-color': '#dbe5d6', 'fill-opacity': 0.7 }
 			},
 			{
 				id: 'parks',
 				type: 'fill',
 				source: 'openmaptiles',
 				'source-layer': 'park',
-				paint: { 'fill-color': '#e6ece4', 'fill-opacity': 0.6 }
+				paint: { 'fill-color': '#d3e0cd', 'fill-opacity': 0.7 }
 			},
 			{
 				id: 'water',
@@ -50,7 +51,7 @@ export function createOpenFreeMapStyle(): StyleSpecification {
 				source: 'openmaptiles',
 				'source-layer': 'building',
 				minzoom: 13,
-				paint: { 'fill-color': '#e1e3e1', 'fill-outline-color': '#d6d8d6' }
+				paint: { 'fill-color': '#dedbd2', 'fill-outline-color': '#cfccc3' }
 			},
 			{
 				id: 'roads',
