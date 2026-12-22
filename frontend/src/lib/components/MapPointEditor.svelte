@@ -407,7 +407,7 @@
 							[correctPoint.lat, correctPoint.lng]
 						],
 						{
-							color: '#0f172a',
+							color: 'var(--party-map-ink)',
 							opacity: 0.22,
 							weight: 2,
 							dashArray: '5 7'
@@ -428,7 +428,7 @@
 		}
 		const rectangle = leaflet
 			.rectangle(mapBoundsTuple, {
-				color: '#0284c7',
+				color: 'var(--party-map-area)',
 				weight: 2,
 				opacity: 0.8,
 				fill: false,
@@ -574,7 +574,7 @@
 				distance_m: answer.full_credit_distance_m,
 				label: `Full credit: ${formatDistanceMeters(answer.full_credit_distance_m)}`,
 				scoreLabel: `${answer.max_points} pts`,
-				color: '#10b981'
+				color: 'var(--party-map-correct)'
 			});
 		}
 		if (answer.scoring_mode === 'bands') {
@@ -585,7 +585,7 @@
 					distance_m: band.distance_m,
 					label: `${band.label || `Band ${index + 1}`}: ${formatDistanceMeters(band.distance_m)} / ${band.points} pts`,
 					scoreLabel: `${band.points} pts`,
-					color: '#f59e0b'
+					color: 'var(--party-map-band)'
 				});
 			}
 		}
@@ -596,7 +596,7 @@
 				distance_m: answer.zero_distance_m,
 				label: `Zero points: ${formatDistanceMeters(answer.zero_distance_m)}`,
 				scoreLabel: '0 pts',
-				color: '#ef4444'
+				color: 'var(--party-map-zero)'
 			});
 		}
 		return radii.filter((radius) => radius.distance_m > 0);
@@ -919,29 +919,29 @@
 		width: 100%;
 		min-height: 16rem;
 		overflow: hidden;
-		border: 1px solid rgb(203 213 225);
+		border: 1px solid var(--party-border);
 		border-radius: 0.75rem;
-		background: rgb(226 232 240);
+		background: var(--party-map-bg);
 	}
 
 	:global(.map-point-marker) {
 		display: block;
 		width: 1.875rem;
 		height: 1.875rem;
-		border: 4px solid white;
+		border: 4px solid var(--party-paper);
 		border-radius: 999px;
-		box-shadow: 0 10px 22px rgb(15 23 42 / 0.28);
+		box-shadow: 0 10px 22px color-mix(in srgb, var(--party-map-ink) 28%, transparent);
 	}
 
 	:global(.map-point-marker-selected) {
-		background: rgb(14 165 233);
+		background: var(--party-map-guess);
 	}
 
 	:global(.map-point-marker-correct) {
-		background: rgb(16 185 129);
+		background: var(--party-map-correct);
 		box-shadow:
-			0 0 0 0.5rem rgb(16 185 129 / 0.18),
-			0 12px 26px rgb(15 23 42 / 0.3);
+			0 0 0 0.5rem color-mix(in srgb, var(--party-map-correct) 18%, transparent),
+			0 12px 26px color-mix(in srgb, var(--party-map-ink) 30%, transparent);
 	}
 
 	:global(.map-guess-marker) {
@@ -950,17 +950,15 @@
 		height: 2.75rem;
 		place-items: center;
 		overflow: hidden;
-		border: 3px solid white;
+		border: 3px solid var(--party-paper);
 		border-radius: 999px;
-		background:
-			radial-gradient(circle at top, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.4)),
-			linear-gradient(135deg, #dbeafe, #fef3c7);
-		color: #0f172a;
+		background: var(--party-paper);
+		color: var(--party-map-ink);
 		font-size: 0.8rem;
 		font-weight: 900;
 		box-shadow:
-			0 0 0 0.25rem rgb(37 99 235 / 0.22),
-			0 12px 24px rgb(15 23 42 / 0.24);
+			0 0 0 0.25rem color-mix(in srgb, var(--party-map-guess) 22%, transparent),
+			0 12px 24px color-mix(in srgb, var(--party-map-ink) 24%, transparent);
 	}
 
 	:global(.leaflet-container .map-guess-marker-image) {
@@ -976,10 +974,10 @@
 		display: block;
 		width: 1.375rem;
 		height: 1.375rem;
-		border: 3px solid white;
+		border: 3px solid var(--party-paper);
 		border-radius: 999px;
 		background: var(--handle-color);
-		box-shadow: 0 8px 18px rgb(15 23 42 / 0.24);
+		box-shadow: 0 8px 18px color-mix(in srgb, var(--party-map-ink) 24%, transparent);
 		cursor: grab;
 	}
 
@@ -988,17 +986,17 @@
 		min-width: 3.25rem;
 		height: 1.35rem;
 		place-items: center;
-		border: 2px solid white;
+		border: 2px solid var(--party-paper);
 		border-radius: 999px;
 		background: var(--label-color);
-		color: white;
+		color: var(--party-paper);
 		font-size: 0.7rem;
 		font-weight: 950;
 		line-height: 1;
-		text-shadow: 0 1px 2px rgb(15 23 42 / 0.45);
+		text-shadow: 0 1px 2px color-mix(in srgb, var(--party-map-ink) 45%, transparent);
 		box-shadow:
-			0 0 0 1px rgb(15 23 42 / 0.1),
-			0 8px 16px rgb(15 23 42 / 0.22);
+			0 0 0 1px color-mix(in srgb, var(--party-map-ink) 10%, transparent),
+			0 8px 16px color-mix(in srgb, var(--party-map-ink) 22%, transparent);
 		white-space: nowrap;
 	}
 
@@ -1006,12 +1004,12 @@
 		display: block;
 		width: 1.125rem;
 		height: 1.125rem;
-		border: 3px solid white;
+		border: 3px solid var(--party-paper);
 		border-radius: 999px;
-		background: #0284c7;
+		background: var(--party-map-area);
 		box-shadow:
-			0 0 0 0.25rem rgb(2 132 199 / 0.2),
-			0 8px 18px rgb(15 23 42 / 0.24);
+			0 0 0 0.25rem color-mix(in srgb, var(--party-map-area) 20%, transparent),
+			0 8px 18px color-mix(in srgb, var(--party-map-ink) 24%, transparent);
 		cursor: var(--handle-cursor);
 	}
 </style>

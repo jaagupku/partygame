@@ -326,7 +326,7 @@
 	}
 	.none {
 		margin: auto;
-		color: var(--party-muted);
+		color: var(--party-subtle);
 		font-size: 56px;
 		font-weight: 700;
 	}

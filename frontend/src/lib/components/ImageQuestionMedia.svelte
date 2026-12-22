@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onDestroy } from 'svelte';
+	import { DEFAULT_COVER_COLOR } from '#lib/theme.js';
 	import {
 		DEFAULT_BLUR_CIRCLE_START_SIZE,
 		DEFAULT_IMAGE_BLUR_AMOUNT,
@@ -94,7 +95,7 @@
 			`--reveal-duration:${revealDurationSeconds}s`,
 			`--reveal-progress:${revealProgress}`,
 			`--image-blur-amount:${scaledBlurAmount}px`,
-			`--blur-circle-background:${imageMedia?.blur_circle_background_color ?? '#0f172a'}`
+			`--blur-circle-background:${imageMedia?.blur_circle_background_color ?? DEFAULT_COVER_COLOR}`
 		].join(';')
 	);
 	const circleRadiusPx = $derived.by(() => {
@@ -281,7 +282,7 @@
 		place-items: center;
 		overflow: hidden;
 		border-radius: 1rem;
-		background: rgba(15, 23, 42, 0.08);
+		background: color-mix(in srgb, var(--party-ink) 8%, transparent);
 		height: clamp(12rem, 34dvh, 24rem);
 		min-height: 0;
 		min-width: 0;
@@ -349,7 +350,7 @@
 	}
 
 	.blur-circle-solid-background {
-		background: var(--blur-circle-background, #0f172a);
+		background: var(--blur-circle-background);
 	}
 
 	.blur-circle-solid-background.reveal-blur_circle:not(.reveal-state-revealed) .media-image {

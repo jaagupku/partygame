@@ -185,7 +185,7 @@
 	}
 	.scan img {
 		border-radius: 28px;
-		background: #fff;
+		background: var(--party-paper);
 		padding: 20px;
 	}
 	.room {

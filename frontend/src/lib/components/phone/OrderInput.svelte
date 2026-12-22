@@ -122,7 +122,7 @@
 	}
 	.dragged {
 		z-index: 1;
-		box-shadow: 0 12px 30px rgb(0 0 0 / 0.35);
+		box-shadow: 0 12px 30px var(--party-shadow);
 		scale: 1.03;
 	}
 	.disabled {

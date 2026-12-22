@@ -59,7 +59,7 @@
 	.phone {
 		position: relative;
 		display: flex;
-		height: 100dvh;
+		height: var(--phone-height, 100dvh);
 		flex-direction: column;
 		gap: 14px;
 		padding: max(14px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right))

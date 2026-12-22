@@ -260,7 +260,7 @@
 		position: relative;
 		overflow: hidden;
 		border-radius: 1rem;
-		background: rgb(15 23 42 / 0.08);
+		background: color-mix(in srgb, var(--party-ink) 8%, transparent);
 		aspect-ratio: 16 / 9;
 	}
 
@@ -285,8 +285,16 @@
 		position: absolute;
 		inset: 0;
 		background:
-			radial-gradient(circle at 50% 50%, rgb(30 41 59 / 0.12), rgb(15 23 42 / 0.88)),
-			linear-gradient(180deg, rgb(15 23 42 / 0.96), rgb(15 23 42 / 0.85));
+			radial-gradient(
+				circle at 50% 50%,
+				color-mix(in srgb, var(--party-media-surface) 12%, transparent),
+				color-mix(in srgb, var(--party-media-bg) 88%, transparent)
+			),
+			linear-gradient(
+				180deg,
+				color-mix(in srgb, var(--party-media-bg) 96%, transparent),
+				color-mix(in srgb, var(--party-media-bg) 85%, transparent)
+			);
 		pointer-events: none;
 	}
 

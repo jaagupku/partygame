@@ -733,7 +733,7 @@
 		width: min(320px, calc(100vw - 36px));
 		border-radius: 22px;
 		background: var(--party-surface);
-		box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+		box-shadow: 0 16px 40px var(--party-shadow);
 		color: var(--party-ink);
 		margin: 0 auto;
 		padding: 14px;

@@ -142,17 +142,17 @@
 <style>
 	/* The picture sits in a dark room in both colour modes. */
 	.media-stage {
-		--party-ink: #f4f4f8;
-		--party-subtle: #c9cbe0;
-		--party-surface: #1c1e30;
-		--party-border: #4a4e6b;
-		--party-bg-a: #10111c;
+		--party-ink: var(--party-media-ink);
+		--party-subtle: var(--party-media-subtle);
+		--party-surface: var(--party-media-surface);
+		--party-border: var(--party-media-border);
+		--party-bg-a: var(--party-media-bg);
 		--party-primary-ink: var(--party-primary);
 		position: absolute;
 		inset: 0;
 		display: grid;
 		overflow: hidden;
-		background: #10111c;
+		background: var(--party-media-bg);
 		color: var(--party-ink);
 		grid-template-rows: auto minmax(0, 1fr) 96px;
 	}
@@ -172,7 +172,7 @@
 		align-items: center;
 		justify-content: space-between;
 		gap: 40px;
-		background: rgb(10 11 18 / 0.55);
+		background: color-mix(in srgb, var(--party-media-deep) 55%, transparent);
 		padding: 0 64px;
 	}
 	header {
@@ -216,14 +216,20 @@
 	}
 	.video header {
 		padding-block: 24px 90px;
-		background: linear-gradient(rgb(10 11 18 / 0.88), transparent);
+		background: linear-gradient(
+			color-mix(in srgb, var(--party-media-deep) 88%, transparent),
+			transparent
+		);
 	}
 	.video footer {
 		height: 170px;
 		align-self: end;
 		align-items: flex-end;
 		padding-bottom: 24px;
-		background: linear-gradient(transparent, rgb(10 11 18 / 0.88));
+		background: linear-gradient(
+			transparent,
+			color-mix(in srgb, var(--party-media-deep) 88%, transparent)
+		);
 	}
 	.title {
 		min-width: 0;
@@ -266,7 +272,7 @@
 		left: 24px;
 		max-width: min(1100px, calc(100% - 48px));
 		border-radius: 28px;
-		background: rgb(16 17 28 / 0.92);
+		background: color-mix(in srgb, var(--party-media-bg) 92%, transparent);
 		padding: 16px 40px 20px;
 		animation: plate-in 460ms cubic-bezier(0.2, 0.9, 0.2, 1.15) both;
 		transform-origin: 0 100%;
@@ -318,7 +324,7 @@
 		color: var(--party-primary-ink);
 	}
 	.lost {
-		color: #ff8a6b;
+		color: var(--party-media-danger);
 	}
 	.said {
 		overflow: hidden;
@@ -349,7 +355,7 @@
 		height: 112px;
 		flex-shrink: 1;
 		border-radius: 22px;
-		background: rgb(16 17 28 / 0.86);
+		background: color-mix(in srgb, var(--party-media-bg) 86%, transparent);
 		padding: 0 16px;
 	}
 	@keyframes plate-in {

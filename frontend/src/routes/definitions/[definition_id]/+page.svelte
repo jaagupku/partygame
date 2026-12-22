@@ -12,4 +12,7 @@
 	>
 </svelte:head>
 
-<DefinitionEditor definitionId={data.params.definition_id} />
+<!-- Importing a game while editing another one changes only the address. -->
+{#key data.params.definition_id}
+	<DefinitionEditor definitionId={data.params.definition_id} />
+{/key}

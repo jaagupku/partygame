@@ -83,8 +83,8 @@
 		width: 32px;
 		height: 32px;
 		border-radius: 9px;
-		background: #10111c;
-		color: #f4f4f8;
+		background: var(--party-media-bg);
+		color: var(--party-media-ink);
 		font-family: var(--font-display);
 		font-size: 18px;
 		place-items: center;

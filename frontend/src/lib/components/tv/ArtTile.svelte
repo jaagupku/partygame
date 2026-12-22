@@ -61,7 +61,7 @@
 		min-width: 0;
 		min-height: 0;
 		border-radius: 32px;
-		background: #fff;
+		background: var(--party-paper);
 		transition: box-shadow 300ms ease;
 	}
 	.win {
@@ -89,8 +89,8 @@
 		width: 64px;
 		height: 64px;
 		border-radius: 18px;
-		background: #10111c;
-		color: #f4f4f8;
+		background: var(--party-media-bg);
+		color: var(--party-media-ink);
 		font-family: var(--font-display);
 		font-size: 36px;
 		font-weight: 700;
@@ -106,7 +106,7 @@
 		justify-content: flex-end;
 		gap: 6px;
 		border-radius: 36px;
-		background: rgb(16 17 28 / 0.9);
+		background: color-mix(in srgb, var(--party-media-bg) 90%, transparent);
 		padding: 6px;
 	}
 	li {
@@ -121,8 +121,8 @@
 		align-items: center;
 		gap: 12px;
 		border-radius: 22px;
-		background: rgb(16 17 28 / 0.9);
-		color: #f4f4f8;
+		background: color-mix(in srgb, var(--party-media-bg) 90%, transparent);
+		color: var(--party-media-ink);
 		padding: 0 20px;
 	}
 	.artist {
@@ -166,7 +166,7 @@
 		font-size: 36px;
 	}
 	.none {
-		color: #a7a9c0;
+		color: var(--party-media-subtle);
 	}
 	@keyframes voter-in {
 		from {

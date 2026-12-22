@@ -132,7 +132,7 @@
 						class:on={step.shown && step.entries.length > 0}
 						style:height={`${step.height}px`}
 						style:--tone={first ? 'var(--party-primary)' : avatarColor(step.entries[0]?.name ?? '')}
-						style:--on={first ? 'var(--party-on-primary)' : '#10111c'}
+						style:--on={first ? 'var(--party-on-primary)' : 'var(--party-tile-ink)'}
 					>
 						<p class="place">{step.place}</p>
 						{#if step.shown && step.entries.length}

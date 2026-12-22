@@ -4,7 +4,6 @@ import type { FlatStepItem } from './types';
 export type InputKindPresentation = {
 	kind: PlayerInputKind;
 	label: string;
-	description: string;
 	icon: string;
 	recommendedEvaluation: EvaluationType;
 	usesPrompt: boolean;
@@ -17,10 +16,7 @@ export type InputKindPresentation = {
 export type EvaluationPresentation = {
 	type: EvaluationType;
 	label: string;
-	description: string;
-	icon: string;
 	requiresAnswer: boolean;
-	manualReview: boolean;
 };
 
 export type StepTemplateId =
@@ -39,7 +35,6 @@ export type StepTemplateDefinition = {
 	id: StepTemplateId;
 	label: string;
 	description: string;
-	icon: string;
 	inputKind: PlayerInputKind;
 	evaluationType: EvaluationType;
 	prompt?: string;
@@ -49,18 +44,6 @@ export type StepTemplateDefinition = {
 };
 
 export const DEFAULT_TIMER_SECONDS = 60;
-
-export const EVALUATION_TYPES: EvaluationType[] = [
-	'none',
-	'host_judged',
-	'exact_text',
-	'exact_number',
-	'closest_number',
-	'ordering_match',
-	'multi_select_weighted',
-	'map_distance',
-	'favorite_vote'
-];
 
 export const INPUT_KIND_EVALUATIONS: Record<PlayerInputKind, EvaluationType[]> = {
 	none: ['none'],
@@ -127,8 +110,7 @@ export function getInputKindDetails(): Record<PlayerInputKind, InputKindPresenta
 		text: {
 			kind: 'text',
 			label: localized.text.label,
-			description: localized.text.description,
-			icon: 'fluent:textbox-16-filled',
+			icon: 'fluent:text-t-16-filled',
 			recommendedEvaluation: 'exact_text',
 			usesPrompt: true,
 			usesPlaceholder: true,
@@ -139,8 +121,7 @@ export function getInputKindDetails(): Record<PlayerInputKind, InputKindPresenta
 		number: {
 			kind: 'number',
 			label: localized.number.label,
-			description: localized.number.description,
-			icon: 'fluent:target-arrow-16-filled',
+			icon: 'fluent:number-symbol-16-filled',
 			recommendedEvaluation: 'exact_number',
 			usesPrompt: true,
 			usesPlaceholder: true,
@@ -151,8 +132,7 @@ export function getInputKindDetails(): Record<PlayerInputKind, InputKindPresenta
 		ordering: {
 			kind: 'ordering',
 			label: localized.ordering.label,
-			description: localized.ordering.description,
-			icon: 'fluent:arrow-sort-16-filled',
+			icon: 'fluent:text-number-list-ltr-16-filled',
 			recommendedEvaluation: 'ordering_match',
 			usesPrompt: true,
 			usesPlaceholder: false,
@@ -163,7 +143,6 @@ export function getInputKindDetails(): Record<PlayerInputKind, InputKindPresenta
 		radio: {
 			kind: 'radio',
 			label: localized.radio.label,
-			description: localized.radio.description,
 			icon: 'fluent:radio-button-16-filled',
 			recommendedEvaluation: 'exact_text',
 			usesPrompt: true,
@@ -175,7 +154,6 @@ export function getInputKindDetails(): Record<PlayerInputKind, InputKindPresenta
 		checkbox: {
 			kind: 'checkbox',
 			label: localized.checkbox.label,
-			description: localized.checkbox.description,
 			icon: 'fluent:checkbox-checked-16-filled',
 			recommendedEvaluation: 'multi_select_weighted',
 			usesPrompt: true,
@@ -187,8 +165,7 @@ export function getInputKindDetails(): Record<PlayerInputKind, InputKindPresenta
 		map: {
 			kind: 'map',
 			label: localized.map.label,
-			description: localized.map.description,
-			icon: 'fluent:map-16-filled',
+			icon: 'fluent:location-16-filled',
 			recommendedEvaluation: 'map_distance',
 			usesPrompt: true,
 			usesPlaceholder: false,
@@ -199,8 +176,7 @@ export function getInputKindDetails(): Record<PlayerInputKind, InputKindPresenta
 		drawing: {
 			kind: 'drawing',
 			label: localized.drawing.label,
-			description: localized.drawing.description,
-			icon: 'fluent:draw-shape-24-filled',
+			icon: 'fluent:paint-brush-16-filled',
 			recommendedEvaluation: 'favorite_vote',
 			usesPrompt: true,
 			usesPlaceholder: false,
@@ -211,8 +187,7 @@ export function getInputKindDetails(): Record<PlayerInputKind, InputKindPresenta
 		buzzer: {
 			kind: 'buzzer',
 			label: localized.buzzer.label,
-			description: localized.buzzer.description,
-			icon: 'fluent:hand-wave-16-filled',
+			icon: 'fluent:flash-16-filled',
 			recommendedEvaluation: 'host_judged',
 			usesPrompt: true,
 			usesPlaceholder: false,
@@ -223,8 +198,7 @@ export function getInputKindDetails(): Record<PlayerInputKind, InputKindPresenta
 		none: {
 			kind: 'none',
 			label: localized.none.label,
-			description: localized.none.description,
-			icon: 'fluent:slide-text-16-filled',
+			icon: 'fluent:subtract-16-filled',
 			recommendedEvaluation: 'none',
 			usesPrompt: false,
 			usesPlaceholder: false,
@@ -241,90 +215,57 @@ export function getEvaluationDetails(): Record<EvaluationType, EvaluationPresent
 		none: {
 			type: 'none',
 			label: localized.none.label,
-			description: localized.none.description,
-			icon: 'fluent:circle-off-16-filled',
-			requiresAnswer: false,
-			manualReview: false
+			requiresAnswer: false
 		},
 		host_judged: {
 			type: 'host_judged',
 			label: localized.host_judged.label,
-			description: localized.host_judged.description,
-			icon: 'fluent:person-feedback-16-filled',
-			requiresAnswer: false,
-			manualReview: true
+			requiresAnswer: false
 		},
 		exact_text: {
 			type: 'exact_text',
 			label: localized.exact_text.label,
-			description: localized.exact_text.description,
-			icon: 'fluent:checkmark-circle-16-filled',
-			requiresAnswer: true,
-			manualReview: false
+			requiresAnswer: true
 		},
 		exact_number: {
 			type: 'exact_number',
 			label: localized.exact_number.label,
-			description: localized.exact_number.description,
-			icon: 'fluent:target-arrow-16-filled',
-			requiresAnswer: true,
-			manualReview: false
+			requiresAnswer: true
 		},
 		price_closeness: {
 			type: 'price_closeness',
 			label: getMessages().priceGame.closenessTitle,
-			description: getMessages().priceGame.closenessDescription,
-			icon: 'fluent:target-arrow-16-filled',
-			requiresAnswer: true,
-			manualReview: false
+			requiresAnswer: true
 		},
 		calorie_closeness: {
 			type: 'calorie_closeness',
 			label: getMessages().calorieGame.closenessTitle,
-			description: getMessages().calorieGame.closenessDescription,
-			icon: 'fluent:target-arrow-16-filled',
-			requiresAnswer: true,
-			manualReview: false
+			requiresAnswer: true
 		},
 		closest_number: {
 			type: 'closest_number',
 			label: localized.closest_number.label,
-			description: localized.closest_number.description,
-			icon: 'fluent:target-arrow-16-filled',
-			requiresAnswer: true,
-			manualReview: false
+			requiresAnswer: true
 		},
 		ordering_match: {
 			type: 'ordering_match',
 			label: localized.ordering_match.label,
-			description: localized.ordering_match.description,
-			icon: 'fluent:re-order-16-filled',
-			requiresAnswer: true,
-			manualReview: false
+			requiresAnswer: true
 		},
 		multi_select_weighted: {
 			type: 'multi_select_weighted',
 			label: localized.multi_select_weighted.label,
-			description: localized.multi_select_weighted.description,
-			icon: 'fluent:checkbox-person-16-filled',
-			requiresAnswer: true,
-			manualReview: false
+			requiresAnswer: true
 		},
 		map_distance: {
 			type: 'map_distance',
 			label: localized.map_distance.label,
-			description: localized.map_distance.description,
-			icon: 'fluent:map-16-filled',
-			requiresAnswer: true,
-			manualReview: false
+			requiresAnswer: true
 		},
 		favorite_vote: {
 			type: 'favorite_vote',
 			label: localized.favorite_vote.label,
-			description: localized.favorite_vote.description,
-			icon: 'fluent:heart-16-filled',
-			requiresAnswer: false,
-			manualReview: false
+			requiresAnswer: false
 		}
 	};
 }
@@ -336,7 +277,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'trivia',
 			label: localized.trivia.label,
 			description: localized.trivia.description,
-			icon: 'fluent:hat-graduation-16-filled',
 			inputKind: 'radio',
 			evaluationType: 'exact_text',
 			prompt: localized.trivia.prompt,
@@ -347,7 +287,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'multiple_choice',
 			label: localized.multiple_choice.label,
 			description: localized.multiple_choice.description,
-			icon: 'fluent:checkbox-checked-16-filled',
 			inputKind: 'checkbox',
 			evaluationType: 'multi_select_weighted',
 			prompt: localized.multiple_choice.prompt,
@@ -358,7 +297,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'closest_guess',
 			label: localized.closest_guess.label,
 			description: localized.closest_guess.description,
-			icon: 'fluent:target-arrow-16-filled',
 			inputKind: 'number',
 			evaluationType: 'closest_number',
 			prompt: localized.closest_guess.prompt,
@@ -369,7 +307,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'exact_number',
 			label: localized.exact_number.label,
 			description: localized.exact_number.description,
-			icon: 'fluent:target-arrow-16-filled',
 			inputKind: 'number',
 			evaluationType: 'exact_number',
 			prompt: localized.exact_number.prompt,
@@ -380,7 +317,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'ordering',
 			label: localized.ordering.label,
 			description: localized.ordering.description,
-			icon: 'fluent:re-order-dots-horizontal-16-filled',
 			inputKind: 'ordering',
 			evaluationType: 'ordering_match',
 			prompt: localized.ordering.prompt,
@@ -391,7 +327,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'map_point',
 			label: localized.map_point.label,
 			description: localized.map_point.description,
-			icon: 'fluent:map-16-filled',
 			inputKind: 'map',
 			evaluationType: 'map_distance',
 			prompt: localized.map_point.prompt,
@@ -401,7 +336,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'open_answer',
 			label: localized.open_answer.label,
 			description: localized.open_answer.description,
-			icon: 'fluent:textbox-16-filled',
 			inputKind: 'text',
 			evaluationType: 'exact_text',
 			prompt: localized.open_answer.prompt,
@@ -412,7 +346,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'host_judged',
 			label: localized.host_judged.label,
 			description: localized.host_judged.description,
-			icon: 'fluent:person-feedback-16-filled',
 			inputKind: 'text',
 			evaluationType: 'host_judged',
 			prompt: localized.host_judged.prompt,
@@ -423,7 +356,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'buzzer',
 			label: localized.buzzer.label,
 			description: localized.buzzer.description,
-			icon: 'fluent:hand-wave-16-filled',
 			inputKind: 'buzzer',
 			evaluationType: 'host_judged',
 			prompt: localized.buzzer.prompt,
@@ -433,7 +365,6 @@ export function getStepTemplates(): StepTemplateDefinition[] {
 			id: 'blank',
 			label: localized.blank.label,
 			description: localized.blank.description,
-			icon: 'fluent:slide-add-16-filled',
 			inputKind: 'text',
 			evaluationType: 'exact_text',
 			prompt: localized.blank.prompt,
@@ -556,9 +487,14 @@ export function getEvaluationDetailsForInputKind(kind: PlayerInputKind): Evaluat
 }
 
 export type StepHealthIssue = {
-	id: string;
+	id:
+		| 'missing-title'
+		| 'missing-options'
+		| 'missing-answer'
+		| 'missing-media'
+		| 'pin-outside'
+		| 'needs-host';
 	label: string;
-	icon: string;
 };
 
 export function getHostlessEvaluationType(step: StepDefinition): EvaluationType {
@@ -631,8 +567,7 @@ export function getStepHealthIssues(step: StepDefinition): StepHealthIssue[] {
 	if (!step.title.trim()) {
 		issues.push({
 			id: 'missing-title',
-			label: health.missingTitle,
-			icon: 'fluent:textbox-16-filled'
+			label: health.missingTitle
 		});
 	}
 
@@ -642,46 +577,58 @@ export function getStepHealthIssues(step: StepDefinition): StepHealthIssue[] {
 	) {
 		issues.push({
 			id: 'missing-options',
-			label: health.missingOptions,
-			icon: 'fluent:list-16-filled'
+			label: health.missingOptions
 		});
 	}
 
 	const evaluationDetails = getEvaluationDetails()[step.evaluation.type_];
 	const hasAnswer = Array.isArray(step.evaluation.answer)
 		? step.evaluation.answer.some((value) => String(value).trim())
-		: isCheckboxWeightedAnswer(step.evaluation.answer)
-			? step.evaluation.answer.option_scores.length > 0
-			: isMapDistanceAnswer(step.evaluation.answer)
-				? Boolean(step.evaluation.answer.correct_point)
-				: String(step.evaluation.answer ?? '').trim().length > 0;
+		: step.player_input.kind === 'radio'
+			? Boolean(getRadioCorrectOption(step).trim())
+			: isCheckboxWeightedAnswer(step.evaluation.answer)
+				? step.evaluation.answer.option_scores.some((entry) => Number(entry.points) > 0)
+				: isMapDistanceAnswer(step.evaluation.answer)
+					? Boolean(step.evaluation.answer.correct_point)
+					: String(step.evaluation.answer ?? '').trim().length > 0;
 	if (evaluationDetails.requiresAnswer && !hasAnswer) {
 		issues.push({
 			id: 'missing-answer',
-			label: health.missingAnswer,
-			icon: 'fluent:checkmark-circle-warning-16-filled'
+			label: health.missingAnswer
 		});
 	}
 
 	if (step.media && !step.media.src.trim()) {
 		issues.push({
 			id: 'missing-media',
-			label: health.missingMedia,
-			icon: 'fluent:image-16-filled'
+			label: health.missingMedia
 		});
 	}
 
-	if (!isHostlessCompatibleStep(step)) {
-		const label =
-			step.evaluation.type_ === 'host_judged' && step.player_input.kind === 'checkbox'
-				? health.hostlessCheckboxReview
-				: step.evaluation.type_ !== 'none' && !hasUsableHostlessAnswer(step)
-					? health.hostlessMissingAnswer
-					: health.hostlessSkipped;
+	// Saving is refused then, so say where the trouble is.
+	const mapAnswer = step.evaluation.type_ === 'map_distance' ? getMapDistanceAnswer(step) : null;
+	if (mapAnswer) {
+		const { bounds } = step.player_input.map ?? DEFAULT_MAP_CONFIG;
+		const inside = clampMapPointToBounds(mapAnswer.correct_point, bounds);
+		if (inside.lat !== mapAnswer.correct_point.lat || inside.lng !== mapAnswer.correct_point.lng) {
+			issues.push({ id: 'pin-outside', label: health.pinOutside });
+		}
+	}
+
+	// A missing answer is reported above; adding it also makes the question work without a host.
+	if (
+		!isHostlessCompatibleStep(step) &&
+		!issues.some((issue) => ['missing-options', 'missing-answer'].includes(issue.id))
+	) {
 		issues.push({
-			id: 'hostless-incompatible',
-			label,
-			icon: 'fluent:person-prohibited-16-filled'
+			id: 'needs-host',
+			label:
+				step.evaluation.type_ === 'host_judged' &&
+				step.player_input.kind !== 'buzzer' &&
+				getHostlessEvaluationType(step) !== 'none' &&
+				!hasUsableHostlessAnswer(step)
+					? health.needsHostOrAnswer
+					: health.needsHost
 		});
 	}
 

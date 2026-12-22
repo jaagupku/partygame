@@ -1,16 +1,9 @@
+import { OPTION_COLORS } from '#lib/theme.js';
+
+export { OPTION_COLORS };
+
 /** Answer tiles: the same colour, shape and letter on the TV and on every phone. */
 export const MAX_CHOICE_OPTIONS = 8;
-
-export const OPTION_COLORS = [
-	'#7cc8ff',
-	'#ffb36b',
-	'#c4a8ff',
-	'#7de0b8',
-	'#ff9fb8',
-	'#f4e07a',
-	'#9aa8ff',
-	'#e4e4ee'
-];
 
 export const OPTION_SHAPES = [
 	'M32 6L58 54H6Z',

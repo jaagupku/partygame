@@ -45,7 +45,7 @@
 		min-height: 0;
 		gap: 16px;
 		border-radius: 24px;
-		color: #10111c;
+		color: var(--party-tile-ink);
 		padding: 12px;
 		text-align: left;
 		transition: transform 100ms ease;
@@ -68,7 +68,7 @@
 		flex-shrink: 0;
 		overflow: hidden;
 		border-radius: 16px;
-		background: #fff;
+		background: var(--party-paper);
 		padding: 10px;
 	}
 	img {

@@ -1,3 +1,5 @@
+import { AVATAR_COLORS } from '#lib/theme.js';
+
 export type AvatarSelectionKind = 'preset' | 'custom';
 
 export type LocalPlayerProfile = {
@@ -76,21 +78,6 @@ export function normalizePlayerProfile(
 		avatar_asset_id: null
 	};
 }
-
-const AVATAR_COLORS = [
-	'#7cc8ff',
-	'#ffb36b',
-	'#c4a8ff',
-	'#7de0b8',
-	'#ff9fb8',
-	'#f4e07a',
-	'#9aa8ff',
-	'#e4e4ee',
-	'#5fd4e6',
-	'#ff8f6b',
-	'#b6e36b',
-	'#e58bff'
-];
 
 /** The same player gets the same colour on every screen; tells apart players who share an animal. */
 export function avatarColor(name: string): string {

@@ -574,7 +574,7 @@
 		min-height: 0;
 		overflow: hidden;
 		border-radius: 32px;
-		background: #0a0b12;
+		background: var(--party-media-deep);
 	}
 	.tiles {
 		min-width: 0;
@@ -641,7 +641,7 @@
 		white-space: nowrap;
 	}
 	.votes {
-		color: #f4f4f8;
+		color: var(--party-media-ink);
 		padding: 4px 16px;
 		font-size: 30px;
 		font-weight: 700;

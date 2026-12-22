@@ -145,8 +145,8 @@
 		min-width: 56px;
 		height: 56px;
 		border-radius: 18px;
-		background: rgb(16 17 28 / 0.9);
-		color: #f4f4f8;
+		background: color-mix(in srgb, var(--party-media-bg) 90%, transparent);
+		color: var(--party-media-ink);
 		padding: 0 18px;
 		font-size: 26px;
 		font-weight: 700;

@@ -6,6 +6,7 @@
 	import AppHeader from '#lib/components/AppHeader.svelte';
 	import ToastContainer from '#lib/components/ToastContainer.svelte';
 	import { locale, pageTitle } from '#lib/i18n.js';
+	import { appThemeStyleSheet } from '#lib/theme.js';
 	import '../app.css';
 
 	let { children } = $props();
@@ -34,6 +35,8 @@
 
 <svelte:head>
 	<title>{pageTitle()}</title>
+	<!-- eslint-disable-next-line svelte/no-at-html-tags -- built from constants in theme.ts -->
+	{@html `<style>${appThemeStyleSheet()}</style>`}
 </svelte:head>
 
 <div

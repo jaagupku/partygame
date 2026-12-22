@@ -1,3 +1,6 @@
+/** The whole game as a table, or one question at a time. */
+export type EditorView = 'overview' | 'questions';
+
 export type FlatStepItem = {
 	roundIndex: number;
 	stepIndex: number;
@@ -7,13 +10,4 @@ export type FlatStepItem = {
 	stepKey: string;
 	stepId: string;
 	globalIndex: number;
-};
-
-export type StepHeaderAction = {
-	label: string;
-	shortcut?: string;
-	icon: string;
-	onClick: () => void;
-	disabled?: boolean;
-	variant?: 'default' | 'danger';
 };

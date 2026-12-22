@@ -15,7 +15,7 @@
 		display: grid;
 		flex-shrink: 0;
 		border-radius: 29%;
-		background: #10111c;
+		background: var(--party-tile-ink);
 		place-items: center;
 	}
 	svg {

@@ -190,6 +190,111 @@ export const THEME_PALETTES: Record<
 	}
 };
 
+/*
+ * Everything below is the same for every palette. Change a colour here and it changes everywhere:
+ * components only use the `--party-*` variables made from these (theme-colors.test.ts checks that).
+ */
+
+/** Answer tiles, in order. The same colour marks the same option on the TV and on every phone. */
+export const OPTION_COLORS = [
+	'#7cc8ff',
+	'#ffb36b',
+	'#c4a8ff',
+	'#7de0b8',
+	'#ff9fb8',
+	'#f4e07a',
+	'#9aa8ff',
+	'#e4e4ee'
+];
+
+/** Avatar backgrounds: the option colours and a few more, so twelve players can differ. */
+export const AVATAR_COLORS = [...OPTION_COLORS, '#5fd4e6', '#ff8f6b', '#b6e36b', '#e58bff'];
+
+/** One colour per answer type in the editor; the light ones are readable as text on white. */
+const ANSWER_TYPE_COLORS: Record<ThemeMode, Record<string, string>> = {
+	light: {
+		radio: '#1f6fae',
+		checkbox: '#4a55c8',
+		text: '#7a6400',
+		number: '#a65400',
+		ordering: '#7448c4',
+		map: '#16785a',
+		drawing: '#b03a62',
+		buzzer: '#0f7488',
+		none: '#565a77'
+	},
+	dark: {
+		radio: '#7cc8ff',
+		checkbox: '#9aa8ff',
+		text: '#f4e07a',
+		number: '#ffb36b',
+		ordering: '#c4a8ff',
+		map: '#7de0b8',
+		drawing: '#ff9fb8',
+		buzzer: '#5fd4e6',
+		none: '#a7a9c0'
+	}
+};
+
+/** Status colours: right, nearly right, missing, wrong. */
+const STATUS = {
+	success: '#16a34a',
+	successStrong: '#047857',
+	correct: '#22c55e',
+	correctDark: '#14532d',
+	warm: '#7c2d12',
+	warmStrong: '#9a3412',
+	warmLabel: '#c2410c',
+	warning: '#92400e',
+	warningStrong: '#b45309',
+	warningFill: '#f59e0b',
+	critical: '#7f1d1d',
+	criticalStrong: '#991b1b',
+	criticalLabel: '#b91c1c',
+	cautionInkLight: '#8a5200',
+	cautionInkDark: '#ffb36b'
+};
+
+/** The colour that covers a picture around the blur circle until the editor picks another. */
+export const DEFAULT_COVER_COLOR = '#0f172a';
+
+/** Dark or light text for coloured fills. */
+const TILE_INK = '#10111c';
+const TILE_INK_LIGHT = '#ffffff';
+
+/** Colours that do not follow light or dark mode. */
+function fixedThemeVariables(): ThemeVariables {
+	const media = THEME_PALETTES.party.dark;
+	return {
+		// Text on answer tiles, avatars and other coloured fills.
+		'--party-tile-ink': TILE_INK,
+		// Around and on top of pictures and videos, which always sit on a dark ground.
+		'--party-media-bg': media.background,
+		'--party-media-deep': '#0a0b12',
+		'--party-media-surface': media.surface,
+		'--party-media-ink': media.ink,
+		'--party-media-subtle': '#c9cbe0',
+		'--party-media-border': '#4a4e6b',
+		'--party-media-highlight': media.primary,
+		'--party-media-danger': media.danger,
+		// Drawings, product photos and the QR code.
+		'--party-paper': '#ffffff',
+		'--party-paper-ink': '#4a4e6b',
+		'--party-buzzer': '#ff6b5e',
+		'--party-buzzer-edge': '#b8433a',
+		// Pins and rings on the map, which has the same light tiles in both modes.
+		'--party-map-bg': '#e2e8f0',
+		'--party-map-ink': '#0f172a',
+		'--party-map-guess': '#0ea5e9',
+		'--party-map-area': '#0284c7',
+		'--party-map-correct': '#10b981',
+		'--party-map-band': '#f59e0b',
+		'--party-map-zero': '#ef4444',
+		'--party-shadow': 'rgb(0 0 0 / 0.35)',
+		'--party-scrim': 'rgb(0 0 0 / 0.6)'
+	};
+}
+
 const APP_THEME_STORAGE_KEY = 'partyGameColorMode';
 
 function getSystemMode(): 'light' | 'dark' {
@@ -234,14 +339,16 @@ function resolveScopedThemeMode(mode: DefinitionThemeMode | undefined): 'light' 
 
 function semanticThemeVariables(palette: ResolvedPalette, mode: ThemeMode): ThemeVariables {
 	const variables: ThemeVariables = {
-		'--party-success': '#16a34a',
-		'--party-success-strong': '#047857',
-		'--party-warm': '#7c2d12',
-		'--party-warm-strong': '#9a3412',
-		'--party-warning': '#92400e',
-		'--party-warning-strong': '#b45309',
-		'--party-critical': '#7f1d1d',
-		'--party-critical-strong': '#991b1b',
+		'--party-success': STATUS.success,
+		'--party-success-strong': STATUS.successStrong,
+		// Text and thin lines that ask for attention without being wrong.
+		'--party-caution-ink': mode === 'dark' ? STATUS.cautionInkDark : STATUS.cautionInkLight,
+		'--party-warm': STATUS.warm,
+		'--party-warm-strong': STATUS.warmStrong,
+		'--party-warning': STATUS.warning,
+		'--party-warning-strong': STATUS.warningStrong,
+		'--party-critical': STATUS.critical,
+		'--party-critical-strong': STATUS.criticalStrong,
 		'--party-soft-surface': `color-mix(in srgb, ${palette.surfaceStrong}, ${palette.backgroundAlt} 18%)`,
 		'--party-raised-surface': `color-mix(in srgb, ${palette.surfaceStrong}, white 5%)`,
 		'--party-muted-control': `color-mix(in srgb, ${palette.surfaceStrong}, ${palette.ink} 10%)`,
@@ -254,41 +361,41 @@ function semanticThemeVariables(palette: ResolvedPalette, mode: ThemeMode): Them
 		'--party-soft-danger-border': `color-mix(in srgb, ${palette.danger}, ${palette.border} 55%)`,
 		'--party-soft-danger-bg': `color-mix(in srgb, ${palette.danger}, ${palette.surfaceStrong} 84%)`,
 		'--party-soft-danger-text': `color-mix(in srgb, ${palette.dangerStrong}, ${palette.ink} 22%)`,
-		'--party-soft-success-border': `color-mix(in srgb, #16a34a, ${palette.border} 38%)`,
-		'--party-soft-success-bg': `color-mix(in srgb, #16a34a, ${palette.surfaceStrong} 78%)`,
+		'--party-soft-success-border': `color-mix(in srgb, ${STATUS.success}, ${palette.border} 38%)`,
+		'--party-soft-success-bg': `color-mix(in srgb, ${STATUS.success}, ${palette.surfaceStrong} 78%)`,
 		'--party-soft-success-text': palette.ink,
-		'--party-soft-success-label': `color-mix(in srgb, #047857, ${palette.ink} 24%)`,
-		'--party-soft-correct-border': `color-mix(in srgb, #22c55e, ${palette.border} 32%)`,
-		'--party-soft-correct-bg': `color-mix(in srgb, #22c55e, ${palette.surfaceStrong} 64%)`,
+		'--party-soft-success-label': `color-mix(in srgb, ${STATUS.successStrong}, ${palette.ink} 24%)`,
+		'--party-soft-correct-border': `color-mix(in srgb, ${STATUS.correct}, ${palette.border} 32%)`,
+		'--party-soft-correct-bg': `color-mix(in srgb, ${STATUS.correct}, ${palette.surfaceStrong} 64%)`,
 		'--party-soft-correct-text': '#052e16',
-		'--party-soft-correct-label': '#047857',
+		'--party-soft-correct-label': STATUS.successStrong,
 		'--party-soft-warm-border': `color-mix(in srgb, ${palette.accent}, ${palette.border} 35%)`,
 		'--party-soft-warm-bg': `color-mix(in srgb, ${palette.accent}, ${palette.surfaceStrong} 64%)`,
 		'--party-soft-warm-text': '#431407',
-		'--party-soft-warm-label': '#c2410c',
-		'--party-soft-warning-border': `color-mix(in srgb, #f59e0b, ${palette.border} 28%)`,
-		'--party-soft-warning-bg': `color-mix(in srgb, #f59e0b, ${palette.surfaceStrong} 62%)`,
+		'--party-soft-warm-label': STATUS.warmLabel,
+		'--party-soft-warning-border': `color-mix(in srgb, ${STATUS.warningFill}, ${palette.border} 28%)`,
+		'--party-soft-warning-bg': `color-mix(in srgb, ${STATUS.warningFill}, ${palette.surfaceStrong} 62%)`,
 		'--party-soft-warning-text': '#451a03',
-		'--party-soft-warning-label': '#b45309',
+		'--party-soft-warning-label': STATUS.warningStrong,
 		'--party-soft-critical-border': `color-mix(in srgb, ${palette.danger}, ${palette.border} 25%)`,
 		'--party-soft-critical-bg': `color-mix(in srgb, ${palette.danger}, ${palette.surfaceStrong} 64%)`,
 		'--party-soft-critical-text': '#450a0a',
-		'--party-soft-critical-label': '#b91c1c'
+		'--party-soft-critical-label': STATUS.criticalLabel
 	};
 
 	if (mode === 'dark') {
 		return {
 			...variables,
-			'--party-soft-correct-bg': `color-mix(in srgb, #14532d, ${palette.surfaceStrong} 34%)`,
+			'--party-soft-correct-bg': `color-mix(in srgb, ${STATUS.correctDark}, ${palette.surfaceStrong} 34%)`,
 			'--party-soft-correct-text': '#f0fdf4',
 			'--party-soft-correct-label': '#bbf7d0',
-			'--party-soft-warm-bg': `color-mix(in srgb, #7c2d12, ${palette.surfaceStrong} 34%)`,
+			'--party-soft-warm-bg': `color-mix(in srgb, ${STATUS.warm}, ${palette.surfaceStrong} 34%)`,
 			'--party-soft-warm-text': palette.ink,
 			'--party-soft-warm-label': '#fed7aa',
-			'--party-soft-warning-bg': `color-mix(in srgb, #92400e, ${palette.surfaceStrong} 32%)`,
+			'--party-soft-warning-bg': `color-mix(in srgb, ${STATUS.warning}, ${palette.surfaceStrong} 32%)`,
 			'--party-soft-warning-text': palette.ink,
 			'--party-soft-warning-label': '#fed7aa',
-			'--party-soft-critical-bg': `color-mix(in srgb, #7f1d1d, ${palette.surfaceStrong} 30%)`,
+			'--party-soft-critical-bg': `color-mix(in srgb, ${STATUS.critical}, ${palette.surfaceStrong} 30%)`,
 			'--party-soft-critical-text': palette.ink,
 			'--party-soft-critical-label': '#fecaca'
 		};
@@ -319,7 +426,7 @@ function readable(a: string, b: string): boolean {
 /** Black or white, whichever reads on a solid fill of `color`. Falls back to white for non-hex. */
 export function readableOn(color: string): string {
 	const light = luminance(color);
-	return light !== null && light > 0.179 ? '#10111c' : '#ffffff';
+	return light !== null && light > 0.179 ? TILE_INK : TILE_INK_LIGHT;
 }
 
 export function paletteThemeVariables(palette: ResolvedPalette, mode: ThemeMode): ThemeVariables {
@@ -343,8 +450,28 @@ export function paletteThemeVariables(palette: ResolvedPalette, mode: ThemeMode)
 		'--party-accent-strong': palette.accentStrong,
 		'--party-danger': palette.danger,
 		'--party-danger-strong': palette.dangerStrong,
-		...semanticThemeVariables(palette, mode)
+		...semanticThemeVariables(palette, mode),
+		...Object.fromEntries(
+			Object.entries(ANSWER_TYPE_COLORS[mode]).map(([kind, color]) => [
+				`--party-type-${kind}`,
+				color
+			])
+		),
+		...fixedThemeVariables()
 	};
+}
+
+function cssDeclarations(variables: ThemeVariables): string {
+	return Object.entries(variables)
+		.map(([property, value]) => `${property}:${value}`)
+		.join(';');
+}
+
+/** The app's colours as a style sheet, sent with the page so that it is right on first paint. */
+export function appThemeStyleSheet(): string {
+	const rule = (mode: ThemeMode) =>
+		`:root{color-scheme:${mode};${cssDeclarations(paletteThemeVariables(THEME_PALETTES.party[mode], mode))}}`;
+	return `${rule('light')}@media (prefers-color-scheme:dark){${rule('dark')}}`;
 }
 
 function applyPaletteToElement(element: HTMLElement, palette: ResolvedPalette, mode: ThemeMode) {
@@ -399,12 +526,10 @@ export function definitionThemeStyle(theme?: DefinitionTheme | null): string {
 	if (!readable(mode === 'dark' ? colors.primary : colors.primaryStrong, colors.background)) {
 		inkPrimary = colors.ink;
 	}
-	return Object.entries({
+	return cssDeclarations({
 		...paletteThemeVariables(colors, mode),
 		...(inkPrimary ? { '--party-primary-ink': inkPrimary } : {})
-	})
-		.map(([property, value]) => `${property}:${value}`)
-		.join(';');
+	});
 }
 
 function applyAppMode(mode: AppColorMode) {
@@ -415,6 +540,7 @@ function applyAppMode(mode: AppColorMode) {
 	const root = document.documentElement;
 	root.dataset.colorMode = resolvedMode;
 	root.dataset.themePreference = mode;
+	root.style.colorScheme = resolvedMode;
 	applyPaletteToElement(root, THEME_PALETTES.party[resolvedMode], resolvedMode);
 	localStorage.setItem(APP_THEME_STORAGE_KEY, mode);
 }

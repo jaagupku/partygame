@@ -389,7 +389,7 @@
 		width: min(100cqw, 100cqh * var(--aspect));
 		overflow: hidden;
 		border-radius: 20px;
-		background: #ffffff;
+		background: var(--party-paper);
 		touch-action: none;
 	}
 	.drawing-input-canvas {
