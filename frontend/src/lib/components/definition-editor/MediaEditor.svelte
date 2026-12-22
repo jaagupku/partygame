@@ -209,14 +209,14 @@
 	}
 </script>
 
-<div class="editor-nested-panel rounded-[1.5rem] border p-4">
+<div class="editor-nested-panel min-w-0 rounded-[1.5rem] border p-4">
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div>
 			<p class="editor-text text-lg font-bold">{$messages.editor.questionMedia}</p>
 			<p class="editor-text-muted text-sm">{$messages.editor.questionMediaHelp}</p>
 		</div>
 		{#if step.media}
-			<button class="btn btn-danger text-sm" type="button" onclick={() => onRemoveMedia(step)}>
+			<button class="btn btn-danger-soft text-sm" type="button" onclick={() => onRemoveMedia(step)}>
 				{$messages.editor.removeMedia}
 			</button>
 		{:else}
@@ -233,9 +233,7 @@
 					<button
 						type="button"
 						class={`rounded-[1.35rem] border px-4 py-4 text-left transition ${
-							step.media.type_ === mediaType
-								? 'editor-soft-primary shadow-sm'
-								: 'editor-choice-card-muted'
+							step.media.type_ === mediaType ? 'editor-soft-primary' : 'editor-choice-card-muted'
 						}`}
 						onclick={() => onUpdateMediaType(step, mediaType)}
 					>
@@ -322,7 +320,7 @@
 									min={BLUR_AMOUNT_MIN}
 									max={BLUR_AMOUNT_MAX}
 									step={BLUR_AMOUNT_STEP}
-									class="h-3 w-full cursor-pointer accent-sky-500"
+									class="h-3 w-full cursor-pointer accent-(--party-primary-ink)"
 									value={getBlurAmountValue()}
 									oninput={(event) =>
 										bindOptionalNumber(
@@ -357,7 +355,7 @@
 										min={ZOOM_SLIDER_MIN}
 										max={ZOOM_SLIDER_MAX}
 										step={ZOOM_SLIDER_STEP}
-										class="h-3 w-full cursor-pointer accent-sky-500"
+										class="h-3 w-full cursor-pointer accent-(--party-primary-ink)"
 										value={getZoomSliderValue()}
 										oninput={(event) =>
 											bindOptionalNumber(
@@ -508,17 +506,19 @@
 						<input
 							type="file"
 							accept={getMediaTypeAccept(step.media.type_)}
-							class="input text-base file:mr-4 file:rounded-xl file:border-0 file:bg-sky-100 file:px-3 file:py-2 file:font-semibold file:text-sky-700"
+							class="input text-base file:mr-4 file:rounded-xl file:border-0 file:bg-(--party-muted-control) file:px-3 file:py-2 file:font-semibold file:text-(--party-ink)"
 							onchange={(event) => onUploadMedia(event, step, step.id)}
 						/>
 					</label>
 
 					{#if uploadKey === step.id}
-						<p class="text-sm font-semibold text-sky-700">{$messages.editor.uploadingMedia}</p>
+						<p class="text-sm font-semibold text-(--party-primary-ink)">
+							{$messages.editor.uploadingMedia}
+						</p>
 					{/if}
 				</div>
 
-				<div class="editor-nested-panel rounded-[1.5rem] border p-4">
+				<div class="editor-nested-panel min-w-0 rounded-[1.5rem] border p-4">
 					<p class="editor-text-muted text-sm font-bold uppercase tracking-[0.18em]">
 						{$messages.common.preview}
 					</p>
@@ -548,7 +548,7 @@
 									{/if}
 									{#if step.media.reveal === 'zoom_out'}
 										<div
-											class="pointer-events-none absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-sky-500/30 shadow-[0_0_0_1px_rgba(14,165,233,0.6)]"
+											class="pointer-events-none absolute h-7 w-7 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-(--party-primary)/40 shadow-[0_0_0_1px_rgb(16_17_28/0.6)]"
 											style={`left:${(step.media.zoom_origin_x ?? DEFAULT_ZOOM_OUT_ORIGIN_X) * 100}%; top:${(step.media.zoom_origin_y ?? DEFAULT_ZOOM_OUT_ORIGIN_Y) * 100}%;`}
 										></div>
 									{/if}
@@ -591,7 +591,7 @@
 								</video>
 							{/if}
 						{/if}
-						<p class="editor-text-muted mt-3 text-xs">{step.media.src}</p>
+						<p class="editor-text-muted mt-3 text-xs break-all">{step.media.src}</p>
 					{:else}
 						<p class="editor-text-muted mt-3 text-sm">{$messages.editor.previewHelp}</p>
 					{/if}

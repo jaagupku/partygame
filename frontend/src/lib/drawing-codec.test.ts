@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	decodeDrawingSubmission,
 	encodeDrawingSubmission,
+	drawingCanvasFor,
 	isDrawingCanvasSize,
 	simplifyDrawingPoints
 } from './drawing-codec';
@@ -43,8 +44,8 @@ describe('drawing codec', () => {
 			}
 		]);
 
-		expect(drawing.w).toBe(512);
-		expect(drawing.h).toBe(384);
+		expect(drawing.w).toBe(384);
+		expect(drawing.h).toBe(512);
 		expect(drawing.s[0][0]).toBe(0);
 		expect(drawing.s[0][2]).toBe(0);
 		expect(drawing.s[0][3].length).toBeLessThan(80);
@@ -95,11 +96,30 @@ describe('drawing codec', () => {
 				{ x: 1, y: 0.5 }
 			]
 		};
-		const portrait = encodeDrawingSubmission([stroke], { orientation: 'portrait' });
+		const portrait = encodeDrawingSubmission([stroke], { size: { w: 384, h: 512 } });
 		expect([portrait.w, portrait.h]).toEqual([384, 512]);
 		expect(portrait.s[0][3]).toEqual([96, 384, 384, 256]);
 		expect(decodeDrawingSubmission(portrait)[0].points).toEqual(stroke.points);
 		expect(isDrawingCanvasSize(384, 512)).toBe(true);
-		expect(isDrawingCanvasSize(512, 512)).toBe(false);
+	});
+
+	it('takes the shape of the phone, between 1:2 and 2:1', () => {
+		expect(drawingCanvasFor(374, 520)).toEqual({ w: 368, h: 512 });
+		expect(drawingCanvasFor(520, 300)).toEqual({ w: 512, h: 295 });
+		expect(drawingCanvasFor(200, 900)).toEqual({ w: 256, h: 512 });
+		expect(drawingCanvasFor(0, 0)).toEqual({ w: 384, h: 512 });
+		for (const [w, h] of [
+			[512, 384],
+			[256, 512],
+			[512, 512]
+		])
+			expect(isDrawingCanvasSize(w, h)).toBe(true);
+		for (const [w, h] of [
+			[400, 400],
+			[255, 512],
+			[600, 512],
+			[300.5, 512]
+		])
+			expect(isDrawingCanvasSize(w, h)).toBe(false);
 	});
 });

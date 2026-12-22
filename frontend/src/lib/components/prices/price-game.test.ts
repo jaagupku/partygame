@@ -2,8 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { locale } from '#lib/i18n.js';
 import PriceGameSetup from './PriceGameSetup.svelte';
-import PriceReveal from './PriceReveal.svelte';
-import QuestionCard from '../QuestionCard.svelte';
+import StepScreen from '../tv/StepScreen.svelte';
 import { rankPriceResults } from './price-reveal';
 import { resultDelay } from '../guessing/guess-reveal';
 import PlayerInputPanel from '../controller/PlayerInputPanel.svelte';
@@ -49,6 +48,28 @@ function step(mode: 'guess' | 'compare'): RuntimeStepState {
 		timer: { seconds: 30, enforced: true }
 	} as RuntimeStepState;
 }
+const players = [
+	{ id: 'p1', name: 'Alice' },
+	{ id: 'p2', name: 'Bob' }
+] as Player[];
+function priced(): RuntimeStepState {
+	return {
+		...step('guess'),
+		price_reveal: [
+			{
+				id: '0',
+				price_minor: 125,
+				retailer: 'rimi',
+				source_url: 'https://www.rimi.ee/product',
+				captured_at: '2026-09-19T00:00:00Z'
+			}
+		],
+		price_results: [
+			{ player_id: 'p1', player_name: 'Alice', answer: '1.25', points: 1000 },
+			{ player_id: 'p2', player_name: 'Bob', answer: null, points: 0 }
+		]
+	} as RuntimeStepState;
+}
 function panel(activeStep: RuntimeStepState) {
 	const submit = vi.fn();
 	render(PlayerInputPanel, {
@@ -59,7 +80,6 @@ function panel(activeStep: RuntimeStepState) {
 		disabledBuzzerPlayerIds: [],
 		displayPhase: 'question_active',
 		drawingItems: [],
-		drawingVotedPlayerIds: [],
 		hasSubmitted: false,
 		playerId: 'p1',
 		onContinueInfoSlide: vi.fn(),
@@ -85,12 +105,12 @@ describe('price game', () => {
 			.mockResolvedValue({ ok: true, json: async () => availability });
 		vi.stubGlobal('fetch', fetch);
 		render(PriceGameSetup);
-		const start = await screen.findByRole('button', { name: 'Start Game' });
+		const start = await screen.findByRole('button', { name: 'Create lobby' });
 		expect((start as HTMLButtonElement).disabled).toBe(true);
 		await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 		await waitFor(() =>
 			expect(
-				(screen.getByRole('button', { name: 'Start Game' }) as HTMLButtonElement).disabled
+				(screen.getByRole('button', { name: 'Create lobby' }) as HTMLButtonElement).disabled
 			).toBe(false)
 		);
 	});
@@ -103,7 +123,7 @@ describe('price game', () => {
 		render(PriceGameSetup);
 		await screen.findByLabelText('Question mode');
 		await fireEvent.change(screen.getByLabelText('Question mode'), { target: { value: mode } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Create lobby' }));
 		await waitFor(() => expect(goto).toHaveBeenCalledWith('/host/ABCDE'));
 		expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
 			game_type: 'price_guessing',
@@ -128,7 +148,7 @@ describe('price game', () => {
 		await fireEvent.change(screen.getByLabelText('Correct price reveal time'), {
 			target: { value: '15' }
 		});
-		await fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Create lobby' }));
 		expect(JSON.parse(fetch.mock.calls[1][1].body).price_settings.reveal_seconds).toBe(15);
 	});
 	it('shows a toggleable Ready control only for automatic price reveals', async () => {
@@ -141,14 +161,10 @@ describe('price game', () => {
 			disabledBuzzerPlayerIds: [],
 			displayPhase: 'answer_reveal',
 			drawingItems: [],
-			drawingVotedPlayerIds: [],
 			hasSubmitted: true,
 			playerId: 'p1',
 			showPriceReady: true,
 			priceReady: false,
-			priceRevealRemainingSeconds: 8,
-			priceRevealSpeed: 1,
-			priceRevealReceivedAt: Date.now() / 1000,
 			onTogglePriceReady: toggle,
 			onContinueInfoSlide: vi.fn(),
 			onSubmitAnswer: vi.fn(),
@@ -157,7 +173,7 @@ describe('price game', () => {
 		const view = render(PlayerInputPanel, props);
 		await fireEvent.click(screen.getByRole('button', { name: 'Ready' }));
 		expect(toggle).toHaveBeenCalledOnce();
-		await view.rerender({ ...props, priceReady: true, priceRevealSpeed: 1.15 });
+		await view.rerender({ ...props, priceReady: true });
 		expect(screen.getByRole('button', { name: 'Not ready' }).getAttribute('aria-pressed')).toBe(
 			'true'
 		);
@@ -179,12 +195,12 @@ describe('price game', () => {
 		]) {
 			await fireEvent.click(screen.getByRole('checkbox', { name: label }));
 		}
-		expect((screen.getByRole('button', { name: 'Start Game' }) as HTMLButtonElement).disabled).toBe(
-			true
-		);
+		expect(
+			(screen.getByRole('button', { name: 'Create lobby' }) as HTMLButtonElement).disabled
+		).toBe(true);
 		await fireEvent.click(screen.getByRole('checkbox', { name: 'Furniture' }));
 		await fireEvent.click(screen.getByRole('checkbox', { name: 'Electronics' }));
-		await fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Create lobby' }));
 		expect(JSON.parse(fetch.mock.calls[1][1].body).price_settings.product_ranges.sort()).toEqual([
 			'electronics',
 			'furniture'
@@ -205,19 +221,19 @@ describe('price game', () => {
 		expect(
 			(screen.getByRole('checkbox', { name: 'Electronics' }) as HTMLInputElement).checked
 		).toBe(true);
-		expect((screen.getByRole('button', { name: 'Start Game' }) as HTMLButtonElement).disabled).toBe(
-			false
-		);
+		expect(
+			(screen.getByRole('button', { name: 'Create lobby' }) as HTMLButtonElement).disabled
+		).toBe(false);
 	});
 	it('accepts decimal comma and rejects too much precision', async () => {
 		const submit = panel(step('guess'));
-		const input = screen.getByLabelText('Your price (€)');
+		const input = screen.getByLabelText('Your answer');
 		await fireEvent.input(input, { target: { value: '1.001' } });
-		expect(
-			(screen.getByRole('button', { name: 'Submit price' }) as HTMLButtonElement).disabled
-		).toBe(true);
+		expect((screen.getByRole('button', { name: 'Lock in' }) as HTMLButtonElement).disabled).toBe(
+			true
+		);
 		await fireEvent.input(input, { target: { value: '1,25' } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Submit price' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Lock in' }));
 		expect(submit).toHaveBeenCalledWith('1.25');
 	});
 	it('submits stable card IDs instead of titles', async () => {
@@ -225,40 +241,55 @@ describe('price game', () => {
 		await fireEvent.click(screen.getByRole('button', { name: /Cheese 500g/ }));
 		expect(submit).toHaveBeenCalledWith('1');
 	});
-	it('shows no prices or source links before reveal', () => {
-		render(PriceReveal, { step: step('guess') });
-		expect(screen.queryByRole('link')).toBeNull();
-		expect(screen.queryByText('Answers and points')).toBeNull();
+	it('types a price on its own keys, stopping at cents', async () => {
+		const submit = panel(step('guess'));
+		for (const key of ['1', '2', '.', '5', '9', '9'])
+			await fireEvent.click(screen.getByRole('button', { name: key }));
+		expect((screen.getByRole('textbox') as HTMLInputElement).value).toBe('12.59');
+		await fireEvent.click(screen.getByRole('button', { name: 'Erase last digit' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Lock in' }));
+		expect(submit).toHaveBeenCalledWith('12.5');
 	});
-	it('focuses the price, keeps attribution collapsed, and preserves rows on snapshots', async () => {
-		const value = step('guess');
-		value.price_reveal = [
-			{
-				id: '0',
-				price_minor: 125,
+	it('shows no price or shop before the reveal', () => {
+		const value = priced();
+		const view = render(StepScreen, { step: value, players });
+		expect(view.container.querySelector('[data-answer]')).toBeNull();
+		expect(screen.queryByText(/€1\.25/)).toBeNull();
+	});
+	it('puts the price, the shop, and every guess on one screen, keeping rows on snapshots', async () => {
+		const value = priced();
+		const props = { step: value, players, displayPhase: 'answer_reveal' };
+		const view = render(StepScreen, props);
+		expect(view.container.querySelector('[data-answer]')?.textContent).toContain('€1.25');
+		expect(screen.getByText(/^Rimi · /)).toBeTruthy();
+		const row = view.container.querySelector('.tray [data-player-id="p1"]');
+		expect(row?.textContent).toMatch(/\+1,?000/);
+		expect(row?.textContent).toContain('€1.25');
+		expect(view.container.querySelector('.tray [data-player-id="p2"]')?.textContent).toContain('–');
+		await view.rerender({
+			step: { ...value, price_results: value.price_results?.map((r) => ({ ...r })) }
+		});
+		expect(view.container.querySelector('.tray [data-player-id="p1"]')).toBe(row);
+	});
+	it('keeps both products in place when the dearer one is revealed', async () => {
+		const value = {
+			...step('compare'),
+			price_reveal: cards.map((card, i) => ({
+				id: card.id,
+				price_minor: i ? 499 : 125,
 				retailer: 'rimi',
 				source_url: 'https://www.rimi.ee/product',
 				captured_at: '2026-09-19T00:00:00Z'
-			}
-		];
-		value.price_results = [
-			{ player_id: 'p1', player_name: 'Alice', answer: '1.25', points: 1000 },
-			{ player_id: 'p2', player_name: 'Bob', answer: null, points: 0 }
-		];
-		const view = render(PriceReveal, { step: value });
-		expect(screen.getAllByText('€1.25').length).toBe(2);
-		expect(screen.getByText('No answer')).toBeTruthy();
-		expect(view.container.querySelector('details')!.open).toBe(false);
-		const firstRow = view.container.querySelector('.guess-result');
-		await view.rerender({
-			step: { ...value, price_results: value.price_results?.map((row) => ({ ...row })) }
-		});
-		expect(view.container.querySelector('.guess-result')).toBe(firstRow);
-		view.container.querySelector('details')!.open = true;
-		expect(screen.getByRole('link', { name: 'View product' }).getAttribute('href')).toBe(
-			'https://www.rimi.ee/product'
-		);
-		expect(screen.getByText(/\+1000/)).toBeTruthy();
+			}))
+		} as RuntimeStepState;
+		const view = render(StepScreen, { step: { ...value, price_reveal: [] }, players });
+		const order = () =>
+			[...view.container.querySelectorAll<HTMLElement>('[data-product]')].map(
+				(node) => `${node.dataset.product}:${node.dataset.correct}`
+			);
+		expect(order()).toEqual(['0:undefined', '1:undefined']);
+		await view.rerender({ step: value, displayPhase: 'answer_reveal' });
+		expect(order()).toEqual(['0:false', '1:true']);
 	});
 });
 
@@ -303,23 +334,4 @@ it('orders guesses by distance even when scores tie, preserving ties and placing
 	expect(rankPriceResults(value).map((r) => r.player_id)).toEqual(['right', 'wrong', 'missing']);
 	expect(resultDelay(0, 50)).toBe(450);
 	expect(resultDelay(49, 50) + 220).toBeLessThan(2000);
-});
-
-it('moves the previous product out even when question-local card IDs are reused', async () => {
-	const cancel = vi.spyOn(globalThis, 'cancelAnimationFrame');
-	const first = step('guess');
-	const view = render(QuestionCard, { step: first, variant: 'stage' });
-	const next = {
-		...first,
-		id: 's2',
-		price_products: [{ ...cards[0], title: 'Next product' }],
-		price_transition: { id: 'run:s2', duration_ms: 600, elapsed_ms: 100 }
-	};
-	await view.rerender({ step: next, variant: 'stage' });
-	expect(view.container.querySelector('.outgoing')?.textContent).toContain('Milk 1l');
-	expect(view.container.querySelector('.incoming')?.textContent).toContain('Next product');
-	await view.rerender({ step: { ...next, price_transition: null }, variant: 'stage' });
-	expect(view.container.querySelector('.outgoing')).toBeNull();
-	expect(cancel).toHaveBeenCalled();
-	cancel.mockRestore();
 });

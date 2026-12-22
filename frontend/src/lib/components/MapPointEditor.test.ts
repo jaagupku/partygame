@@ -2,7 +2,7 @@ import { cleanup, render } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import MapPointEditor from './MapPointEditor.svelte';
-import StepDisplayPreview from './StepDisplayPreview.svelte';
+import StepScreen from './tv/StepScreen.svelte';
 import { createOpenFreeMapLayer } from '#lib/openfreemap-layer.js';
 import { DEFAULT_MAP_CONFIG } from './definition-editor/helpers';
 
@@ -117,10 +117,9 @@ it('settles in the full answer reveal screen after a submission update', async (
 		timer: { seconds: 30, enforced: false },
 		map: DEFAULT_MAP_CONFIG
 	};
-	const view = render(StepDisplayPreview, {
+	const view = render(StepScreen, {
 		step,
 		displayPhase: 'answer_reveal',
-		layoutMode: 'host-stage',
 		revealedAnswer: {
 			value: {
 				correct_point: { lat: 48.86, lng: 2.33 },
@@ -130,12 +129,12 @@ it('settles in the full answer reveal screen after a submission update', async (
 			}
 		},
 		players: [{ id: 'one', name: 'Player', game_id: 'game', score: 0, status: 'connected' }],
-		submissions: [{ player_id: 'one', value: { lat: 59.4, lng: 24.7 }, reviewed: false }]
+		results: [{ player_id: 'one', value: { lat: 59.4, lng: 24.7 }, points: 0 }]
 	});
 	await vi.dynamicImportSettled();
 	await tick();
 	await vi.advanceTimersByTimeAsync(100);
-	await view.rerender({ submissionCount: 1 });
+	await view.rerender({ submittedIds: ['one'] });
 	await vi.advanceTimersByTimeAsync(5000);
 	expect(fly).toHaveBeenCalledTimes(1);
 	const layersAdded = addLayer.mock.calls.length;

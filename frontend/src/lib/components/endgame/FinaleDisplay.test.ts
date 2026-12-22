@@ -1,8 +1,11 @@
 import { cleanup, render } from '@testing-library/svelte';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import FinaleDisplay from './FinaleDisplay.svelte';
 
-afterEach(cleanup);
+afterEach(() => {
+	cleanup();
+	vi.unstubAllGlobals();
+});
 
 const cards: EndGameStatCard[] = [
 	{
@@ -49,16 +52,14 @@ describe('finale highlights', () => {
 	it('shows only the selected three cards with separate units and explicit ties', () => {
 		const view = render(FinaleDisplay, {
 			endGame,
-			players: [],
 			playerMap: new Map(),
 			title: 'Showcase'
 		});
 		expect(view.container.querySelectorAll('.stat-card')).toHaveLength(3);
-		expect(view.getByText('Shared award')).toBeTruthy();
-		expect(view.getByText('p1: 8 of 10 correct')).toBeTruthy();
-		expect(view.getByText('p2: 4 of 5 correct')).toBeTruthy();
-		expect(view.getByText('13').classList.contains('stat-value')).toBe(true);
-		expect(view.getByText('uses').classList.contains('stat-unit')).toBe(true);
+		expect(view.getByText('p1, p2')).toBeTruthy();
+		expect(view.getByText('80%').classList.contains('stat-value')).toBe(true);
+		expect(view.getByText('😂').classList.contains('stat-value')).toBe(true);
+		expect(view.getByText('13 uses').classList.contains('stat-unit')).toBe(true);
 		expect(view.queryByText('Most wrong')).toBeNull();
 		expect(view.queryByText('Signature Reaction')).toBeNull();
 	});
@@ -66,21 +67,64 @@ describe('finale highlights', () => {
 	it('renders an honest empty state when no facts are available', () => {
 		const view = render(FinaleDisplay, {
 			endGame: { ...endGame, stats_cards: [], highlight_card_ids: [] },
-			players: [],
 			playerMap: new Map()
 		});
 		expect(view.getByText('No Stats Yet')).toBeTruthy();
 	});
 
-	it('keeps a compact highlight recap with the final scoreboard', () => {
+	it('spells out the accuracy of a single winner', () => {
+		const alone = { ...cards[0], winner_player_ids: ['p1'] };
 		const view = render(FinaleDisplay, {
-			endGame: { ...endGame, sequence_stage: 'scoreboard' },
-			players: [],
+			endGame: { ...endGame, stats_cards: [alone], highlight_card_ids: ['highest_accuracy'] },
 			playerMap: new Map()
 		});
-		expect(
-			view.getByRole('complementary', { name: 'Match highlights' }).querySelectorAll('p')
-		).toHaveLength(3);
+		expect(view.getByText('8 of 10 correct')).toBeTruthy();
+	});
+
+	it('ends on the standings, with shared places kept', () => {
+		const entry = (id: string, place: number, score: number) => ({
+			player_id: id,
+			name: id,
+			place,
+			score
+		});
+		const view = render(FinaleDisplay, {
+			endGame: {
+				...endGame,
+				sequence_stage: 'scoreboard',
+				final_standings: [entry('Ann', 1, 300), entry('Bo', 1, 300), entry('Cy', 3, 100)]
+			},
+			playerMap: new Map()
+		});
+		for (const name of ['Ann', 'Bo', 'Cy']) expect(view.getByText(name)).toBeTruthy();
+		expect(view.getAllByText('300')).toHaveLength(2);
 		expect(view.container.querySelectorAll('.stat-card')).toHaveLength(0);
+	});
+
+	it('reveals the podium from third place up', async () => {
+		vi.stubGlobal('matchMedia', () => ({
+			matches: true,
+			addEventListener: vi.fn(),
+			removeEventListener: vi.fn()
+		}));
+		const place = (id: string, at: number) => ({
+			player_id: id,
+			name: id,
+			place: at,
+			score: 400 - at * 100
+		});
+		const podium = [place('Ann', 1), place('Bo', 2), place('Cy', 3)];
+		const props = (sequence_stage: EndGameState['sequence_stage']) => ({
+			endGame: { ...endGame, podium, sequence_stage },
+			playerMap: new Map<string, Player>()
+		});
+		const view = render(FinaleDisplay, props('third_place'));
+		expect(view.getByText('Cy')).toBeTruthy();
+		expect(view.queryByText('Bo')).toBeNull();
+		await view.rerender(props('second_place'));
+		expect(view.getByText('Bo')).toBeTruthy();
+		expect(view.queryByText('Ann')).toBeNull();
+		await view.rerender(props('first_place'));
+		expect(view.getByText('Ann')).toBeTruthy();
 	});
 });

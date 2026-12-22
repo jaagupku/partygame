@@ -1,4 +1,8 @@
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { expectStageInvariant, expectStageReadable } from './stage';
+
+/** Faces never leave the tray; the ones still waited for say so. */
+const WAITING = '.faces li[data-waiting]';
 
 async function display(page: Page, count = 3) {
 	const players = Array.from({ length: count }, (_, i) => ({
@@ -72,15 +76,7 @@ async function display(page: Page, count = 3) {
 		ws.send(JSON.stringify(snapshot));
 	});
 	await page.goto('/host/WAIT');
-	await expect(page.locator('.waiting-avatar')).toHaveCount(count);
-	await expect
-		.poll(() =>
-			page
-				.locator('.waiting-avatar')
-				.first()
-				.evaluate((el) => el.getAnimations().length)
-		)
-		.toBe(0);
+	await expect(page.locator(WAITING)).toHaveCount(count);
 	return {
 		players,
 		step,
@@ -101,36 +97,43 @@ async function display(page: Page, count = 3) {
 	};
 }
 
-test('answer, vote, reconnect and next-question animations keep stable slots', async ({ page }) => {
+test('answers, votes, reconnects and new questions update faces that never move', async ({
+	page
+}) => {
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 	const host = await display(page);
-	const a = page.locator('.waiting-avatar[data-player-id="p0"]');
-	const b = page.locator('.waiting-avatar[data-player-id="p1"]');
-	const before = await b.boundingBox();
+	const waiting = page.locator(WAITING);
+	const faces = page.locator('.faces li');
+	const a = page.locator('.faces li[data-player-id="p0"]');
+	const b = page.locator('.faces li[data-player-id="p1"]');
+	const spots = () =>
+		faces.evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().x));
+	const before = await spots();
 	await expect(a).toHaveAttribute('aria-label', 'Waiting for Player 0 to answer');
 	await expect(a.locator('img')).toHaveAttribute('src', '/test-avatar.svg');
 	host.patch({ submitted_player_ids: ['p0'], submission_count: 1 });
-	await expect
-		.poll(() => a.evaluate((el) => el.getAnimations().length).catch(() => 0))
-		.toBeGreaterThan(0);
-	await expect(a).toHaveCount(0);
-	expect((await b.boundingBox())?.y).toBe(before?.y);
+	await expect(a).not.toHaveAttribute('data-waiting');
+	await expect(a).toHaveAttribute('aria-label', 'Player 0');
+	await expect(page.locator('.tray')).toContainText('1 of 3');
+	await expect(waiting).toHaveCount(2);
+	expect(await spots()).toEqual(before);
+	// Nobody waits for a phone that has gone, and its face stays put.
 	host.event({ type_: 'player_disconnected', player_id: 'p1' });
-	await expect(b).toHaveCount(0);
+	await expect(b).not.toHaveAttribute('data-waiting');
 	host.event({ type_: 'player_connected', player_id: 'p1' });
-	await expect(b).toHaveCount(1);
+	await expect(b).toHaveAttribute('data-waiting', 'answer');
+	expect(await spots()).toEqual(before);
 	host.patch({ submitted_player_ids: ['p0', 'p1', 'p2'], display_phase: 'drawing_vote' });
-	await expect(page.locator('.waiting-avatar[aria-label$="to vote"]')).toHaveCount(3);
+	await expect(page.locator('.faces li[data-waiting="vote"]')).toHaveCount(3);
+	await expect(a).toHaveAttribute('aria-label', 'Waiting for Player 0 to vote');
 	host.patch({ drawing_voted_player_ids: ['p1'] });
-	await expect(b).toHaveCount(0);
-	// A resync restores the same pending voters without replaying entrances.
-	await expect.poll(() => a.evaluate((el) => el.getAnimations().length)).toBe(0);
+	await expect(b).not.toHaveAttribute('data-waiting');
+	// A resync restores the same pending voters.
 	host.snapshot({});
-	await expect(a).toHaveCount(1);
-	expect(await a.evaluate((el) => el.getAnimations().length)).toBe(0);
+	await expect(waiting).toHaveCount(2);
 	host.patch({ display_phase: 'answer_reveal' });
-	await expect(page.locator('.waiting-avatar')).toHaveCount(0);
+	await expect(waiting).toHaveCount(0);
 	host.patch({
 		active_step: { ...host.step, id: 'next', title: 'Next drawing' },
 		display_phase: 'question_active',
@@ -138,55 +141,39 @@ test('answer, vote, reconnect and next-question animations keep stable slots', a
 		submission_count: 0,
 		drawing_voted_player_ids: []
 	});
-	await expect(page.locator('.waiting-avatar')).toHaveCount(3);
-	await expect.poll(() => a.evaluate((el) => el.getAnimations().length)).toBe(0);
-	const rail = await page.locator('.waiting-rail').boundingBox();
-	const stage = await page.locator('.waiting-rail + section').evaluate((el) => ({
-		left: el.getBoundingClientRect().left,
-		padding: parseFloat(getComputedStyle(el).paddingLeft)
-	}));
-	expect(stage.left).toBe(rail!.x);
-	expect(stage.padding).toBe(0);
-	await expect(page.locator('.waiting-rail')).toHaveCSS('pointer-events', 'none');
-	const question = page.locator('.question-card');
-	const questionBefore = await question.boundingBox();
-	host.patch({ active_step: { ...host.step, id: 'next', input_enabled: false } });
-	await expect(page.locator('.waiting-avatar')).toHaveCount(0);
-	expect(await question.boundingBox()).toEqual(questionBefore);
-	host.patch({ active_step: { ...host.step, id: 'next', input_enabled: true } });
-	await expect(page.locator('.waiting-avatar')).toHaveCount(3);
-	expect(await question.boundingBox()).toEqual(questionBefore);
+	await expect(waiting).toHaveCount(3);
+	const title = page.getByRole('heading', { name: 'Next drawing', exact: true });
+	await expect(title).toBeVisible();
+	const titleBefore = await title.boundingBox();
+	const step = { ...host.step, id: 'next', title: 'Next drawing' };
+	host.patch({ active_step: { ...step, input_enabled: false } });
+	await expect(waiting).toHaveCount(0);
+	expect(await title.boundingBox()).toEqual(titleBefore);
+	host.patch({ active_step: { ...step, input_enabled: true } });
+	await expect(waiting).toHaveCount(3);
+	expect(await title.boundingBox()).toEqual(titleBefore);
 	host.patch({ scoreboard_visible: true });
-	await expect(page.locator('aside')).toHaveCSS('opacity', '1');
-	await expect(a).toHaveCount(1);
-	const scoreboard = await page.locator('aside').boundingBox();
-	expect(scoreboard!.x).toBeGreaterThan(rail!.x + rail!.width);
-	await page.screenshot({ path: '/tmp/waiting-desktop.png' });
+	await expect(page.locator('.overlay .standings li')).toHaveCount(3);
+	host.patch({ scoreboard_visible: false });
+	await expect(page.locator('.overlay')).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
 
-test('large narrow display wraps circles and respects reduced motion', async ({ page }) => {
-	await page.setViewportSize({ width: 390, height: 844 });
-	await page.emulateMedia({ reducedMotion: 'reduce' });
+test('thirty faces fit the stage and every window shows the same picture', async ({
+	page
+}, info) => {
 	const host = await display(page, 30);
-	await expect(page.locator('.waiting-rail + section')).toHaveCSS('padding-left', '0px');
-	const avatars = page.locator('.waiting-avatar');
-	const boxes = await avatars.evaluateAll((els) =>
-		els.map((el) => {
-			const r = el.getBoundingClientRect();
-			return { x: r.x, y: r.y, right: r.right, bottom: r.bottom, width: r.width };
-		})
-	);
-	expect(new Set(boxes.map((b) => b.x)).size).toBeGreaterThan(1);
-	for (const box of boxes) {
-		expect(box.width).toBe(32);
-		expect(box.x).toBeGreaterThanOrEqual(0);
-		expect(box.y).toBeGreaterThanOrEqual(0);
-		expect(box.right).toBeLessThanOrEqual(390);
-		expect(box.bottom).toBeLessThanOrEqual(844);
+	const stage = (await page.locator('.game-stage').boundingBox())!;
+	for (const face of await page.locator('.faces li').all()) {
+		const box = (await face.boundingBox())!;
+		expect(box.x).toBeGreaterThanOrEqual(stage.x);
+		expect(box.x + box.width).toBeLessThanOrEqual(stage.x + stage.width + 1);
+		expect(box.y + box.height).toBeLessThanOrEqual(stage.y + stage.height + 1);
 	}
+	await expectStageReadable(page);
+	await expectStageInvariant(page, ['h1', '.countdown', '.tray', '.faces li']);
 	host.patch({ submitted_player_ids: ['p0'] });
-	await expect(avatars).toHaveCount(29);
-	expect(await avatars.first().evaluate((el) => el.getAnimations().length)).toBe(0);
-	await page.screenshot({ path: '/tmp/waiting-narrow.png' });
+	await expect(page.locator(WAITING)).toHaveCount(29);
+	await expect(page.locator('.faces li')).toHaveCount(30);
+	await page.screenshot({ path: info.outputPath('thirty-players.png') });
 });

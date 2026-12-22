@@ -33,7 +33,6 @@ function setup(surface: 'controller' | 'host-display') {
 		registerPresentation(
 			{
 				gameType: 'drawing_mashup',
-				appearance: { palette: {} },
 				audio: {
 					music: 'music',
 					effects: {

@@ -28,7 +28,6 @@
 <EditorSectionCard
 	id="main-screen"
 	icon="fluent:desktop-16-filled"
-	iconClass="bg-sky-100 text-sky-700"
 	title={$messages.editor.mainScreen}
 	description={$messages.editor.mainScreenHelp}
 >

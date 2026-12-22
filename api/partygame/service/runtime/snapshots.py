@@ -249,6 +249,7 @@ class SnapshotBuilder:
             revealed_answer=revealed_answer,
             host_answer=host_answer,
             submissions=submissions.items,
+            step_results=self._build_step_results(lobby, step, step_state, players),
             end_game=end_game,
         )
 
@@ -258,6 +259,8 @@ class SnapshotBuilder:
             title=step.round_definition.title,
             number=step.round_number,
             total=step.total_rounds,
+            step_number=step.step_number,
+            step_total=step.total_steps,
         )
 
     async def _runtime_step_state(
@@ -473,6 +476,40 @@ class SnapshotBuilder:
             for player_id, value in state.get("answers", {}).items()
         ]
         return schemas.SubmissionsUpdatedEvent(items=items)
+
+    def _build_step_results(
+        self,
+        lobby: schemas.Lobby,
+        step: StepDefinition | None,
+        state: dict[str, Any],
+        players: list[schemas.Player],
+    ) -> list[schemas.StepResult]:
+        # Product questions publish the same information as price or calorie results.
+        if (
+            step is None
+            or step.product_question is not None
+            or self.evaluation.is_information_slide(step)
+            or state.get("display_phase") != "answer_reveal"
+        ):
+            return []
+        answers = state.get("answers", {})
+        awarded = state.get("points_awarded", {})
+        reviewed = set(state.get("reviewed_player_ids", []))
+        # Drawings are large and already published as drawing items.
+        show_value = step.player_input.kind != PlayerInputKind.DRAWING
+        return [
+            schemas.StepResult(
+                player_id=player.id,
+                value=answers.get(player.id) if show_value else None,
+                points=(
+                    None
+                    if player.id in answers and player.id not in reviewed
+                    else awarded.get(player.id, 0)
+                ),
+            )
+            for player in players
+            if player.id != lobby.host_id
+        ]
 
     def _build_drawing_items(
         self,

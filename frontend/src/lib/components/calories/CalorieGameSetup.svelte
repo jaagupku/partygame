@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { presentationScope } from '#lib/presentation/scope.js';
 	import { resolvePresentation } from '#lib/presentation/registry.js';
 	import { primePresentationAudio } from '#lib/presentation/audio-driver.js';
-	import PresentationDecoration from '#lib/presentation/PresentationDecoration.svelte';
 	import { beginDisplayFullscreen } from '#lib/display-fullscreen.js';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -111,28 +109,18 @@
 	}
 </script>
 
-<div
-	class="studio-setup"
-	use:presentationScope={{ gameType: 'calorie_guessing', screen: !onsubmit }}
->
-	{#if !onsubmit}<PresentationDecoration gameType="calorie_guessing" />{/if}
-
-	<p class="studio-eyebrow">{$messages.calorieStudio.prepare}</p>
-	<h1 class="page-title">{copy.title}</h1>
-	<p class="page-subtitle">{copy.subtitle}</p>
-	<p class="mb-4 theme-text-muted">{copy.selection}</p>
-	<div class="stack-lg">
-		<p>{copy.rules}</p>
-		<p class="theme-text-muted">{copy.priceBasis}</p>
+<div class="setup-page">
+	<h1 class="page-heading">{copy.title}</h1>
+	<div class="flex flex-col gap-6">
 		{#if loading}<p role="status">{copy.loading}</p>
 		{:else if failed}<div role="alert">
 				<p>{copy.loadFailed}</p>
 				<button class="btn btn-primary" onclick={load}>{copy.retry}</button>
 			</div>
 		{:else}
-			<fieldset disabled={creating} class="card grid min-w-0 gap-4 sm:grid-cols-2">
+			<fieldset disabled={creating} class="grid min-w-0 gap-5 sm:grid-cols-2">
 				<label class="input-wrap">
-					<span class="label-title">{copy.mode}</span><select class="input" bind:value={mode}>
+					<span class="field-label">{copy.mode}</span><select class="input" bind:value={mode}>
 						{#each ['guess', 'compare', 'mixed'] as option}<option value={option}>
 								{copy[option as Mode]}
 							</option>{/each}
@@ -140,7 +128,7 @@
 				</label>
 
 				<label class="input-wrap">
-					<span class="label-title">{copy.questions}</span><select
+					<span class="field-label">{copy.questions}</span><select
 						class="input"
 						bind:value={questions}
 					>
@@ -148,7 +136,7 @@
 					</select>
 				</label>
 				<label class="input-wrap">
-					<span class="label-title">{copy.answerTime}</span><select
+					<span class="field-label">{copy.answerTime}</span><select
 						class="input"
 						bind:value={seconds}
 					>
@@ -157,7 +145,7 @@
 				</label>
 				{#if !hostEnabled}
 					<label class="input-wrap">
-						<span class="label-title">{copy.revealTime}</span><select
+						<span class="field-label">{copy.revealTime}</span><select
 							class="input"
 							bind:value={revealSeconds}
 						>
@@ -169,7 +157,7 @@
 					</label>
 				{/if}
 				<label class="input-wrap">
-					<span class="label-title">{copy.progression}</span><select
+					<span class="field-label">{copy.progression}</span><select
 						class="input"
 						bind:value={hostEnabled}
 					>
@@ -185,17 +173,19 @@
 			{#if !playable}<p role="status">{copy.unavailable}</p>
 				<button class="btn btn-ghost" onclick={load}>{copy.retry}</button>{/if}
 			{#if createError}<p role="alert">{copy[createError]}</p>{/if}
-			<button class="btn btn-primary min-h-16" disabled={!playable || creating} onclick={create}>
+			<button class="phone-action" disabled={!playable || creating} onclick={create}>
 				{creating
 					? onsubmit
 						? $messages.continueGame.preparing
 						: $messages.gameCatalog.creating
-					: (submitLabel ?? $messages.common.createGame)}
+					: (submitLabel ?? $messages.create.createLobby)}
 			</button>
 		{/if}
-		{#if oncancel}<button class="btn btn-ghost" disabled={creating} onclick={oncancel}>
+		{#if oncancel}
+			<button type="button" class="phone-action quiet" disabled={creating} onclick={oncancel}>
 				{$messages.common.back}
-			</button>{:else}<a class="btn btn-ghost" href="/">{$messages.common.back}</a>{/if}
+			</button>
+		{/if}
 	</div>
 
 	<CalorieAttribution download />

@@ -27,7 +27,6 @@
 <EditorSectionCard
 	id="scoring"
 	icon="fluent:checkmark-circle-16-filled"
-	iconClass="bg-amber-100 text-amber-700"
 	title={$messages.editor.scoringAndCorrectAnswer}
 	description={$messages.editor.scoringHelp}
 >

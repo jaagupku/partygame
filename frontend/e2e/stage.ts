@@ -91,6 +91,8 @@ export async function expectStageReadable(page: Page) {
 			if (!text || !(element instanceof HTMLElement)) continue;
 			// Hidden, transparent and screen-reader-only text is not part of the picture.
 			if (!element.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
+			// Initials stand in for a small picture; the name is written elsewhere.
+			if (element.matches('.avatar-fallback')) continue;
 			const rect = element.getBoundingClientRect();
 			if (rect.width <= 1 || rect.height <= 1) continue;
 			const size = parseFloat(getComputedStyle(element).fontSize);
@@ -146,4 +148,19 @@ export async function expectStageInvariant(page: Page, selectors: string[]) {
 	} finally {
 		await page.setViewportSize(original);
 	}
+}
+
+/**
+ * Address of a source module as the page loaded it. After a hot reload the dev server adds a
+ * timestamp, and importing the plain path would create a second copy with its own stores.
+ */
+export function loadedModule(page: Page, path: string) {
+	return page.evaluate(
+		(path) =>
+			performance
+				.getEntriesByType('resource')
+				.map((entry) => entry.name)
+				.findLast((name) => new URL(name).pathname === path) ?? path,
+		path
+	);
 }

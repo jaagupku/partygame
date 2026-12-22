@@ -1,30 +1,28 @@
 <script lang="ts">
 	import DrawingPlayer from '#lib/components/drawing/DrawingPlayer.svelte';
-	import DrawingStage from '#lib/components/drawing/DrawingStage.svelte';
-	import TimerTopBar from '#lib/components/controller/TimerTopBar.svelte';
 	import ContinueGame from '#lib/components/setup/ContinueGame.svelte';
 	import { browser } from '$app/env';
 	import { goto } from '$app/navigation';
 	import { createControllerStore } from '#lib/controller-store.js';
-	import HostControlsPanel from '#lib/components/controller/HostControlsPanel.svelte';
-	import HostReviewQueue from '#lib/components/controller/HostReviewQueue.svelte';
-	import QuestionCard from '#lib/components/QuestionCard.svelte';
+	import AppMark from '#lib/components/AppMark.svelte';
+	import Avatar from '#lib/components/Avatar.svelte';
+	import HostStep from '#lib/components/phone/HostStep.svelte';
+	import PhoneFrame from '#lib/components/phone/PhoneFrame.svelte';
+	import PhoneMessage from '#lib/components/phone/PhoneMessage.svelte';
 	import GameConnectionStatus from '#lib/components/GameConnectionStatus.svelte';
 	import PlayerInputPanel from '#lib/components/controller/PlayerInputPanel.svelte';
 	import ReactionBar from '#lib/components/controller/ReactionBar.svelte';
 	import FinaleControllerCard from '#lib/components/endgame/FinaleControllerCard.svelte';
 	import { createLocalStorageStore } from '#lib/local-storage-store.js';
-	import { connectionLabel, messages, onOffLabel, pageTitle } from '#lib/i18n.js';
+	import { connectionLabel, messages, pageTitle } from '#lib/i18n.js';
 	import type { ReactionEmoji } from '#lib/reactions.js';
 	import { createReconnectingWebSocket } from '#lib/reconnecting-websocket.js';
-	import { onDestroy, onMount } from 'svelte';
+	import { onDestroy, onMount, untrack } from 'svelte';
 	import { get, type Writable } from 'svelte/store';
 	import { createPresentationSystem } from '#lib/presentation/system.js';
 	import { selectPresentation } from '#lib/presentation/registry.js';
-	import { presentationScope } from '#lib/presentation/scope.js';
 	import AudioControls from '#lib/presentation/AudioControls.svelte';
-	import PresentationDecoration from '#lib/presentation/PresentationDecoration.svelte';
-	import { definitionThemeStyle } from '#lib/theme.js';
+	import { appColorMode, definitionThemeStyle } from '#lib/theme.js';
 
 	const { data } = $props();
 	const lobby = () => data.lobby;
@@ -91,7 +89,6 @@
 
 	const presentation = $derived(selectPresentation($controller));
 	let isConnected = $state(false);
-	let customScore = $state(0);
 	let socket: ReturnType<typeof createReconnectingWebSocket> | null = null;
 	let resyncPending = $state(false);
 	let resyncIntervalId: number | null = null;
@@ -110,22 +107,6 @@
 					$controller.displayPhase !== 'drawing_vote' &&
 					!($controller.activeStep?.price_mode || $controller.activeStep?.calorie_mode) &&
 					$controller.activeStep?.input_kind !== 'radio'))
-	);
-	const submittedPlayerNames = $derived(
-		$controller.submittedPlayerIds
-			.map((playerId) => playerMap.get(playerId)?.name ?? playerId)
-			.filter(Boolean)
-	);
-	const pendingSubmissionPlayerNames = $derived(
-		$controller.activeStep?.input_kind &&
-			!['none', 'buzzer'].includes($controller.activeStep.input_kind)
-			? $controller.players
-					.filter(
-						(entry) =>
-							entry.id !== $controller.id && !$controller.submittedPlayerIds.includes(entry.id)
-					)
-					.map((entry) => entry.name)
-			: []
 	);
 	const currentPlayerStanding = $derived.by(() => {
 		const currentPlayer = playerMap.get($controller.id);
@@ -168,7 +149,77 @@
 			$controller.activeStep?.evaluation_type === 'none' &&
 			$controller.lobbyPhase === 'question_active'
 	);
-	const canSendReactions = $derived($controller.gameState !== 'waiting_for_players');
+	const waiting = $derived($controller.gameState === 'waiting_for_players');
+	const canSendReactions = $derived(!waiting);
+	const you = $derived(playerMap.get($controller.id));
+	const canStart = $derived($controller.isHost || canStartHostlessGame);
+	const missingPlayers = $derived(
+		$controller.drawingGame !== undefined &&
+			$controller.players.filter((entry) => entry.status === 'connected' && !entry.isHost).length <
+				3
+	);
+	const themeStyle = $derived.by(() => {
+		void $appColorMode;
+		return definitionThemeStyle($controller.theme);
+	});
+	const priceReadyVisible = $derived(
+		!$controller.hostEnabled &&
+			isConnected &&
+			$controller.lobbyPhase === 'step_complete' &&
+			$controller.displayPhase === 'answer_reveal' &&
+			Boolean($controller.activeStep?.price_mode || $controller.activeStep?.calorie_mode)
+	);
+	/** Screens whose last row sits beside the reaction button. */
+	const overlap = $derived(
+		!$controller.isHost &&
+			!gameFinished &&
+			!waiting &&
+			(Boolean($controller.drawingGame) ||
+				priceReadyVisible ||
+				canContinueHostlessInfoSlide ||
+				($controller.activeStep?.input_kind === 'drawing' &&
+					$controller.displayPhase !== 'drawing_vote'))
+	);
+	const phoneTimer = $derived.by<RuntimeStepState['timer'] | undefined>(() => {
+		if (waiting || gameFinished) return undefined;
+		if ($controller.drawingGame) return mashupTimer;
+		return $controller.lobbyPhase === 'question_active' &&
+			$controller.displayPhase !== 'answer_reveal'
+			? $controller.activeStep?.timer
+			: undefined;
+	});
+
+	// Mashup sends only the end of a phase, so the line starts full when the phase is first seen.
+	let mashupTimer = $state<RuntimeStepState['timer']>();
+	let mashupPhase: number | undefined;
+	let mashupSeconds = 0;
+	$effect(() => {
+		const view = $controller.drawingGame;
+		if (!view?.deadline || view.paused || !['writing', 'drawing', 'voting'].includes(view.phase)) {
+			mashupTimer = undefined;
+			return;
+		}
+		const left = view.deadline - Date.now() / 1000;
+		if (view.phase_id !== mashupPhase) {
+			mashupPhase = view.phase_id;
+			mashupSeconds =
+				view.phase === 'drawing' && view.drawing_count && view.drawing_seconds
+					? view.drawing_count * view.drawing_seconds
+					: left;
+		}
+		mashupTimer = {
+			seconds: Math.max(mashupSeconds, left),
+			ends_at: view.deadline,
+			enforced: true
+		};
+	});
+
+	/** The place held when the question began, to show the climb on the reveal. */
+	let placeBefore = $state<number>();
+	$effect(() => {
+		void $controller.activeStep?.id;
+		placeBefore = untrack(() => currentPlayerStanding?.place);
+	});
 	$effect(() => {
 		const stepId = $controller.activeStep?.id;
 		if (stepId !== reviewStepId) {
@@ -303,14 +354,19 @@
 		socket = null;
 	});
 
-	function sendAction(msg: Record<string, unknown>) {
+	function sendAction(msg: Record<string, unknown>, playerId = $controller.id) {
 		socket?.send(
 			JSON.stringify({
 				run_id: $controller.runId ?? lobby().id,
 				...msg,
-				player_id: $controller.id
+				player_id: playerId
 			})
 		);
+	}
+
+	/** Host actions name the player they are about themselves. */
+	function sendHostAction(msg: Record<string, unknown>) {
+		sendAction(msg, (msg.player_id as string | undefined) ?? $controller.id);
 	}
 
 	function togglePriceReady() {
@@ -388,75 +444,6 @@
 		sendAction({ type_: 'show_answer_reveal' });
 	}
 
-	function previousStep() {
-		if (
-			!$controller.canReviewPrevious ||
-			(!$controller.reviewingHistory && $controller.displayPhase !== 'answer_reveal')
-		) {
-			return;
-		}
-		sendAction({ type_: 'show_previous_reveal' });
-	}
-
-	function resetStep() {
-		sendAction({ type_: 'reset_step' });
-	}
-
-	function toggleScoreboardVisibility() {
-		sendAction({
-			type_: 'scoreboard_visibility',
-			visible: !$controller.scoreboardVisible
-		});
-	}
-
-	function toggleMediaPlayback() {
-		if (
-			$controller.activeStep?.media?.type_ !== 'audio' &&
-			$controller.activeStep?.media?.type_ !== 'video'
-		) {
-			return;
-		}
-		sendAction({
-			type_: 'media_playback',
-			paused: !$controller.activeStep.media.paused
-		});
-	}
-
-	function restartMedia() {
-		if (
-			$controller.activeStep?.media?.type_ !== 'audio' &&
-			$controller.activeStep?.media?.type_ !== 'video'
-		) {
-			return;
-		}
-		sendAction({
-			type_: 'media_playback',
-			paused: false,
-			restart: true
-		});
-	}
-
-	function setMediaVolume(volume: number) {
-		if (
-			$controller.activeStep?.media?.type_ !== 'audio' &&
-			$controller.activeStep?.media?.type_ !== 'video'
-		) {
-			return;
-		}
-		sendAction({
-			type_: 'media_playback',
-			volume
-		});
-	}
-
-	function evaluateStep() {
-		sendAction({ type_: 'scores_updated' });
-	}
-
-	function toggleBuzzerState() {
-		sendAction({ type_: 'buzzer_state', active: !$controller.buzzerActive });
-	}
-
 	function revealEndGame() {
 		sendAction({ type_: 'reveal_end_game' });
 	}
@@ -472,7 +459,7 @@
 		});
 	}
 
-	function reviewSubmission(playerId: string, accepted: boolean, pointsOverride?: number) {
+	function reviewSubmission(playerId: string, accepted: boolean) {
 		if (!pendingReviewedPlayerIds.includes(playerId)) {
 			pendingReviewedPlayerIds = [...pendingReviewedPlayerIds, playerId];
 		}
@@ -482,29 +469,7 @@
 				type_: 'review_submission',
 				player_id: playerId,
 				accepted,
-				points_override: pointsOverride
-			})
-		);
-	}
-
-	function revealSubmission(playerId?: string) {
-		socket?.send(
-			JSON.stringify({
-				run_id: $controller.runId ?? lobby().id,
-				type_: 'revealed_submission',
-				player_id: playerId
-			})
-		);
-	}
-
-	function adjustScore(playerId: string, amount: number, useSet = false) {
-		socket?.send(
-			JSON.stringify({
-				run_id: $controller.runId ?? lobby().id,
-				type_: 'update_score',
-				player_id: playerId,
-				add_score: useSet ? 0 : amount,
-				set_score: useSet ? amount : undefined
+				points_override: accepted ? $controller.activeStep?.evaluation_points : undefined
 			})
 		);
 	}
@@ -531,15 +496,6 @@
 			return;
 		}
 		playerInputPanel?.autosubmitDraft(event.step_id);
-	}
-
-	function isSubmissionReviewed(playerId: string) {
-		return (
-			pendingReviewedPlayerIds.includes(playerId) ||
-			$controller.submissions.some(
-				(submission) => submission.player_id === playerId && submission.reviewed
-			)
-		);
 	}
 
 	function onKick() {
@@ -569,33 +525,6 @@
 	>
 </svelte:head>
 
-<div
-	style="display: contents"
-	use:presentationScope={{
-		gameType: presentation.gameType,
-		variant: presentation.variant,
-		screen: true
-	}}
-></div>
-{#if presentation.profile}
-	{#if $controller.gameState === 'waiting_for_players'}
-		<AudioControls system={soundSystem} phone />
-	{/if}
-	<PresentationDecoration
-		gameType={presentation.gameType}
-		variant={presentation.variant}
-		surface="controller"
-	/>
-{/if}
-
-{#if !$controller.isHost && !gameFinished && $controller.lobbyPhase === 'question_active' && $controller.displayPhase !== 'answer_reveal' && $controller.activeStep}
-	<TimerTopBar timer={$controller.activeStep.timer} />
-{/if}
-
-{#if gameFinished && ($controller.isHost || canStartHostlessGame)}
-	{#key $controller.runId}<ContinueGame lobbyId={lobby().id} onprepared={requestResync} />{/key}
-{/if}
-
 <GameConnectionStatus
 	connected={isConnected}
 	connectionLabel={connectionLabel(isConnected)}
@@ -603,130 +532,122 @@
 	showDisconnectedChip={true}
 />
 
-{#if !$controller.isHost && $controller.answerResult !== 'none'}
-	<div
-		class={`answer-result-border answer-result-border-${$controller.answerResult}`}
-		aria-hidden="true"
-	></div>
-	<div
-		class={`answer-result-toast answer-result-toast-${$controller.answerResult} ${
-			$controller.answerResult === 'correct' ? 'theme-soft-correct' : ''
-		}`}
-		role="status"
-	>
-		{$controller.answerResult === 'correct'
-			? $messages.gameplay.answerMarkedCorrect
-			: $messages.gameplay.answerMarkedWrong}
-	</div>
-{/if}
-
-{#if $controller.scoreboardVisible && !$controller.endGame?.revealed && !$controller.isHost}
-	<p class="scoreboard-visible-chip" role="status">
-		{$messages.gameplay.scoreboardShowingOnMainScreen}
-	</p>
-{/if}
-
-{#if $controller.gameState === 'waiting_for_players'}
-	<div
-		class="card mt-0 text-center"
-		style={presentation.profile ? undefined : definitionThemeStyle($controller.theme)}
-	>
-		<p class="text-xl font-bold">{$messages.gameplay.waitingForGameStart}</p>
-		{#if $controller.drawingGame}<p>{$messages.drawingMashup.minimum}</p>{/if}
-		{#if $controller.isHost}
-			<p class="mt-2 text-lg">{$messages.gameplay.youAreHostController}</p>
-			<button
-				type="button"
-				class="btn btn-primary mt-4 text-3xl"
-				disabled={$controller.drawingGame !== undefined &&
-					$controller.players.filter((p) => p.status === 'connected').length < 3}
-				onclick={startGame}
-			>
-				{$messages.gameplay.startGame}
-			</button>
-		{:else if canStartHostlessGame}
-			<p class="mt-2 text-lg">{$messages.gameplay.youCanStartAsFirstPlayer}</p>
-			<button
-				type="button"
-				class="btn btn-primary mt-4 text-3xl"
-				disabled={$controller.drawingGame !== undefined &&
-					$controller.players.filter((p) => p.status === 'connected').length < 3}
-				onclick={startGame}
-			>
-				{$messages.gameplay.startGame}
-			</button>
+{#snippet hostHeader()}
+	{@const round = $controller.activeRound}
+	<header class="host-header">
+		{#if round && !waiting && !gameFinished}
+			<p>{$messages.hostPhone.round(round.number)}</p>
+			{#if round.step_number && round.step_total}
+				<span>{$messages.tv.questionOf(round.step_number, round.step_total)}</span>
+			{/if}
+		{:else}
+			<AppMark size={36} />
+			<p>{$messages.common.appName}</p>
 		{/if}
-	</div>
-{:else}
-	<div
-		class={`controller-stack ${$controller.isHost ? 'controller-stack-host' : 'controller-stack-player'}`}
-		style={presentation.profile ? undefined : definitionThemeStyle($controller.theme)}
+	</header>
+{/snippet}
+
+{#snippet reactions()}
+	<ReactionBar connected={isConnected} onReact={sendReaction} />
+{/snippet}
+
+<div class="phone-page" style={themeStyle}>
+	<PhoneFrame
+		player={you}
+		place={waiting ? undefined : currentPlayerStanding?.place}
+		score={currentPlayerStanding?.score}
+		timer={$controller.isHost ? undefined : phoneTimer}
+		header={$controller.isHost ? hostHeader : undefined}
+		corner={canSendReactions && !$controller.isHost ? reactions : undefined}
+		{overlap}
 	>
-		<!-- While drawing, the canvas needs the room more than the standings do. -->
-		{#if !$controller.isHost && !$controller.endGame?.revealed && currentPlayerStanding && !($controller.drawingGame?.is_participant && $controller.drawingGame.phase === 'drawing')}
-			<section class="controller-score-card card grid grid-cols-2 gap-2 p-2">
-				<div class="theme-surface-muted rounded-lg border px-2 py-1.5 text-center">
-					<p class="theme-text-muted text-[0.65rem] font-black uppercase tracking-[0.12em]">
-						{$messages.common.score}
-					</p>
-					<p class="theme-text text-2xl font-black leading-none">
-						{currentPlayerStanding.score}
-					</p>
-					<p class="theme-text-muted text-[0.65rem] font-bold">
-						{$messages.common.pointsWord}
-					</p>
+		{#if waiting}
+			<PhoneMessage>
+				{#if you}
+					<Avatar
+						name={you.name}
+						avatarKind={you.avatar_kind}
+						avatarPresetKey={you.avatar_preset_key}
+						avatarUrl={you.avatar_url}
+						sizeClass="h-[140px] w-[140px]"
+					/>
+				{/if}
+				<h1 class="big">{$messages.phone.youreIn}</h1>
+				<div class="others">
+					{#each $controller.players.filter((entry) => entry.id !== $controller.id) as entry (entry.id)}
+						<Avatar
+							name={entry.name}
+							avatarKind={entry.avatar_kind}
+							avatarPresetKey={entry.avatar_preset_key}
+							avatarUrl={entry.avatar_url}
+							sizeClass="h-9 w-9"
+						/>
+					{/each}
 				</div>
-				<div class="theme-surface-muted rounded-lg border px-2 py-1.5 text-center">
-					<p class="theme-text-muted text-[0.65rem] font-black uppercase tracking-[0.12em]">
-						{$messages.gameplay.currentPlace}
-					</p>
-					<p class="theme-text text-2xl font-black leading-none">
-						#{currentPlayerStanding.place}
-					</p>
-					<p class="theme-text-muted text-[0.65rem] font-bold">
-						{$messages.finale.place(currentPlayerStanding.place)}
-					</p>
-				</div>
-			</section>
-		{/if}
-
-		{#if $controller.endGame?.revealed}
-			<FinaleControllerCard
-				gameType={presentation.gameType}
-				endGame={$controller.endGame}
-				playerId={$controller.id}
-			/>
-
-			{#if $controller.isHost}
-				<section class="card stack-md">
-					<h2 class="label-title text-2xl">{$messages.gameplay.finaleControls}</h2>
-					<p class="theme-text-muted text-sm">
-						{$messages.gameplay.stage}: {$messages.finale.stageLabel(
-							$controller.endGame.sequence_stage
-						)} · {$messages.gameplay.autoplay}:
-						{onOffLabel($controller.endGame.autoplay_enabled)}
-					</p>
-					<div class="flex flex-wrap gap-3">
-						<button type="button" class="btn btn-ghost" onclick={revealEndGame}>
-							{$messages.gameplay.resetToPodium}
-						</button>
+			</PhoneMessage>
+			{#if presentation.profile}<AudioControls system={soundSystem} phone />{/if}
+			{#if canStart}
+				{#if missingPlayers}<p class="hint">{$messages.phone.needPlayers(3)}</p>{/if}
+				<button
+					type="button"
+					class="phone-action start"
+					disabled={missingPlayers || !isConnected}
+					onclick={startGame}
+				>
+					{$messages.phone.start}
+				</button>
+			{/if}
+		{:else if gameFinished}
+			{#if $controller.endGame?.revealed}
+				<FinaleControllerCard
+					endGame={$controller.endGame}
+					playerId={$controller.id}
+					player={you}
+				/>
+			{:else}
+				<PhoneMessage mark="tv" title={$messages.phone.lookAtTv} />
+			{/if}
+			<div class="after">
+				{#if $controller.isHost}
+					{#if $controller.endGame?.revealed}
 						<button
 							type="button"
-							class="btn btn-primary"
+							class="phone-action"
 							onclick={advanceEndGameStage}
 							disabled={$controller.endGame.sequence_stage === 'scoreboard'}
 						>
-							{$messages.gameplay.nextFinaleStage}
+							{$messages.phone.next}
 						</button>
-						<button type="button" class="btn btn-ghost" onclick={toggleEndGameAutoplay}>
-							{$controller.endGame.autoplay_enabled
-								? $messages.gameplay.disableAutoplay
-								: $messages.gameplay.enableAutoplay}
+						<div class="pair">
+							<button type="button" class="phone-action quiet" onclick={revealEndGame}>
+								{$messages.hostPhone.replayFinale}
+							</button>
+							<button
+								type="button"
+								class="phone-action quiet"
+								aria-pressed={$controller.endGame.autoplay_enabled}
+								onclick={toggleEndGameAutoplay}
+							>
+								{$messages.hostPhone.autoplay}
+							</button>
+						</div>
+					{:else}
+						<button type="button" class="phone-action" onclick={revealEndGame}>
+							{$messages.hostPhone.showFinale}
 						</button>
-					</div>
-				</section>
-			{/if}
-		{:else if $controller.drawingGame && $controller.drawingGame.is_participant}
+					{/if}
+				{/if}
+				{#if canStart}
+					{#key $controller.runId}
+						<ContinueGame
+							lobbyId={lobby().id}
+							quiet={$controller.isHost && $controller.endGame?.sequence_stage !== 'scoreboard'}
+							onprepared={requestResync}
+						/>
+					{/key}
+				{/if}
+			</div>
+		{:else if $controller.drawingGame?.is_participant}
 			<DrawingPlayer
 				view={$controller.drawingGame}
 				ack={$controller.drawingAck}
@@ -737,294 +658,107 @@
 				send={sendAction}
 			/>
 		{:else if $controller.drawingGame}
-			<DrawingStage view={$controller.drawingGame} />
-		{:else if !gameFinished && !$controller.isHost}
-			<div
-				class={`controller-player-input controller-player-input-${$controller.activeStep?.input_kind ?? 'none'}`}
-			>
-				<PlayerInputPanel
-					bind:this={playerInputPanel}
-					activeStep={$controller.activeStep}
-					baseInputDisabled={basePlayerInputDisabled}
-					buzzerActive={$controller.buzzerActive}
-					{canContinueHostlessInfoSlide}
-					disabledBuzzerPlayerIds={$controller.disabledBuzzerPlayerIds}
-					displayPhase={$controller.displayPhase}
-					drawingItems={$controller.drawingItems}
-					ownDrawingId={$controller.ownDrawingId}
-					drawingVotedPlayerIds={$controller.drawingVotedPlayerIds}
-					hasSubmitted={$controller.hasSubmitted}
-					playerId={$controller.id}
-					showPriceReady={!$controller.hostEnabled &&
-						isConnected &&
-						$controller.lobbyPhase === 'step_complete'}
-					priceReady={$controller.priceReadyPlayerIds.includes($controller.id)}
-					priceRevealRemainingSeconds={$controller.priceRevealRemainingSeconds}
-					priceRevealSpeed={$controller.priceRevealSpeed}
-					priceRevealReceivedAt={$controller.priceRevealReceivedAt}
-					onTogglePriceReady={togglePriceReady}
-					submissionError={$controller.submissionError}
-					onContinueInfoSlide={nextStep}
-					onSubmitAnswer={submitAnswer}
-					onSubmitDrawingVote={submitDrawingVote}
+			<PhoneMessage mark="tv" title={$messages.phone.lookAtTv} />
+		{:else if $controller.isHost}
+			{#if $controller.activeItem?.type_ === 'round_intro'}
+				<PhoneMessage mark="tv" title={$messages.phone.lookAtTv} />
+			{:else}
+				<HostStep
+					game={$controller}
+					pendingIds={pendingReviewedPlayerIds}
+					send={sendHostAction}
+					onNext={nextStep}
+					onReview={reviewSubmission}
 				/>
-			</div>
-		{:else if gameFinished}
-			<section class="card text-center">
-				<p class="text-xl font-bold">{$messages.gameplay.gameComplete}</p>
-				<p class="theme-text-muted mt-2">
-					{$controller.isHost
-						? $messages.gameplay.revealFinaleFromHost
-						: $messages.gameplay.waitingForFinalResults}
-				</p>
-			</section>
-		{/if}
-
-		{#if $controller.isHost && !$controller.endGame?.revealed && gameFinished}
-			<section class="card stack-md">
-				<h2 class="label-title text-2xl">{$messages.gameplay.finaleControls}</h2>
-				<p class="theme-text-muted text-sm">{$messages.gameplay.gameFinishedRevealEndScreen}</p>
-				<div class="flex flex-wrap gap-3">
-					<button type="button" class="btn btn-primary" onclick={revealEndGame}>
-						{$messages.gameplay.revealFinale}
-					</button>
-					<button type="button" class="btn btn-ghost" onclick={toggleEndGameAutoplay}>
-						{$controller.endGame?.autoplay_enabled
-							? $messages.gameplay.disableAutoplay
-							: $messages.gameplay.enableAutoplay}
-					</button>
-				</div>
-			</section>
-		{/if}
-
-		{#if $controller.isHost && !gameFinished && !$controller.endGame?.revealed && $controller.activeItem?.type_ === 'round_intro'}
-			<section class="card text-center">
-				<p class="text-lg">{$messages.gameplay.noPhoneInput}</p>
-			</section>
-		{/if}
-
-		{#if $controller.isHost && !gameFinished && !$controller.endGame?.revealed && $controller.activeItem?.type_ !== 'round_intro'}
-			<HostControlsPanel
+			{/if}
+		{:else}
+			<PlayerInputPanel
+				bind:this={playerInputPanel}
 				activeStep={$controller.activeStep}
+				baseInputDisabled={basePlayerInputDisabled}
 				buzzerActive={$controller.buzzerActive}
+				buzzedPlayerId={$controller.buzzedPlayerId}
+				players={playerMap}
+				{canContinueHostlessInfoSlide}
 				disabledBuzzerPlayerIds={$controller.disabledBuzzerPlayerIds}
 				displayPhase={$controller.displayPhase}
-				hostEnabled={$controller.hostEnabled}
-				lobbyPhase={$controller.lobbyPhase}
-				nextHostAction={$controller.nextHostAction}
-				pendingReviewCount={$controller.pendingReviewCount}
-				{pendingSubmissionPlayerNames}
-				reviewingHistory={$controller.reviewingHistory}
-				canReviewPrevious={$controller.canReviewPrevious}
-				scoreboardVisible={$controller.scoreboardVisible}
-				submissionCount={$controller.submissionCount}
-				{submittedPlayerNames}
-				onEvaluateStep={evaluateStep}
-				onNextStep={nextStep}
-				onPreviousStep={previousStep}
-				onResetStep={resetStep}
-				onRestartMedia={restartMedia}
-				onSetMediaVolume={setMediaVolume}
-				onToggleBuzzer={toggleBuzzerState}
-				onToggleMediaPlayback={toggleMediaPlayback}
-				onToggleScoreboardVisibility={toggleScoreboardVisibility}
+				drawingItems={$controller.drawingItems ?? []}
+				ownDrawingId={$controller.ownDrawingId}
+				hasSubmitted={$controller.hasSubmitted}
+				playerId={$controller.id}
+				showPriceReady={priceReadyVisible}
+				priceReady={$controller.priceReadyPlayerIds.includes($controller.id)}
+				onTogglePriceReady={togglePriceReady}
+				submissionError={$controller.submissionError}
+				result={$controller.stepResults?.find((entry) => entry.player_id === $controller.id)}
+				revealedAnswer={$controller.revealedAnswer}
+				answerResult={$controller.answerResult}
+				place={currentPlayerStanding?.place}
+				{placeBefore}
+				onContinueInfoSlide={nextStep}
+				onSubmitAnswer={submitAnswer}
+				onSubmitDrawingVote={submitDrawingVote}
 			/>
-
-			{#if $controller.activeStep?.price_mode || $controller.activeStep?.calorie_mode}
-				<QuestionCard
-					step={$controller.activeStep}
-					displayPhase={$controller.displayPhase}
-					showCoach={false}
-				/>
-			{/if}
-
-			{#if !['price_guessing', 'calorie_guessing'].includes(lobby().game_type ?? 'trivia')}
-				{#if $controller.activeStep?.evaluation_type !== 'favorite_vote'}
-					<HostReviewQueue
-						activeStep={$controller.activeStep}
-						buzzedPlayerId={$controller.buzzedPlayerId}
-						{customScore}
-						disabledBuzzerPlayerIds={$controller.disabledBuzzerPlayerIds}
-						hostAnswer={$controller.hostAnswer}
-						{playerMap}
-						submissions={$controller.submissions}
-						{isSubmissionReviewed}
-						onRevealSubmission={revealSubmission}
-						onReviewSubmission={reviewSubmission}
-					/>
-				{/if}
-
-				<section class="card controller-compact-card controller-manual-score stack-md">
-					<h2 class="label-title text-2xl">{$messages.gameplay.manualScore}</h2>
-					<input class="input" type="number" bind:value={customScore} min="-500" max="500" />
-					<div class="flex flex-wrap gap-2">
-						{#each $controller.players.filter((entry) => entry.id !== $controller.id) as entry}
-							<button
-								type="button"
-								class="btn btn-ghost"
-								onclick={() => adjustScore(entry.id, customScore)}
-							>
-								{entry.name}
-							</button>
-						{/each}
-					</div>
-				</section>
-			{/if}
 		{/if}
-	</div>
-{/if}
-
-{#if canSendReactions && !$controller.isHost}
-	<ReactionBar connected={isConnected} onReact={sendReaction} />
-{/if}
+	</PhoneFrame>
+</div>
 
 <style>
-	.answer-result-border {
-		position: fixed;
-		inset: 0;
-		z-index: 60;
-		pointer-events: none;
-		border: 10px solid transparent;
-		border-radius: 1.5rem;
-		animation: answer-result-pulse 420ms ease-out;
+	.phone-page {
+		background: var(--party-bg-a);
+		color: var(--party-ink);
 	}
-
-	.answer-result-border-correct {
-		border-color: rgba(34, 197, 94, 0.86);
-		box-shadow:
-			inset 0 0 32px rgba(34, 197, 94, 0.42),
-			0 0 28px rgba(34, 197, 94, 0.34);
+	.host-header {
+		display: flex;
+		height: 48px;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 12px;
 	}
-
-	.answer-result-border-wrong {
-		border-color: rgba(239, 68, 68, 0.86);
-		box-shadow:
-			inset 0 0 32px rgba(239, 68, 68, 0.4),
-			0 0 28px rgba(239, 68, 68, 0.32);
+	.host-header p {
+		flex: 1;
+		font-family: var(--font-display);
+		font-size: 22px;
+		font-weight: 700;
 	}
-
-	.answer-result-toast {
-		position: fixed;
-		left: 50%;
-		top: max(1rem, env(safe-area-inset-top));
-		z-index: 61;
-		width: min(calc(100vw - 2rem), 28rem);
-		transform: translateX(-50%);
-		border-radius: 1rem;
-		padding: 0.9rem 1rem;
-		text-align: center;
-		font-size: 1.1rem;
-		font-weight: 900;
-		line-height: 1.15;
-		box-shadow: 0 14px 30px rgba(15, 23, 42, 0.22);
-		animation: answer-result-toast-in 220ms ease-out;
+	.host-header span {
+		color: var(--party-subtle);
+		font-size: 16px;
+		font-weight: 600;
 	}
-
-	.answer-result-toast-correct {
-		box-shadow: 0 14px 30px color-mix(in srgb, var(--party-success-strong), transparent 70%);
-	}
-
-	.answer-result-toast-wrong {
-		border: 1px solid var(--party-soft-danger-border);
-		background: var(--party-soft-danger-bg);
-		color: var(--party-soft-danger-text);
-	}
-
-	.scoreboard-visible-chip {
-		position: fixed;
-		left: max(0.75rem, env(safe-area-inset-left));
-		right: 6.75rem;
-		bottom: max(0.75rem, env(safe-area-inset-bottom));
-		z-index: 69;
-		width: fit-content;
-		max-width: calc(100vw - 8rem);
-		border: 1px solid rgba(14, 165, 233, 0.24);
-		border-radius: 999px;
-		background: rgba(255, 255, 255, 0.92);
-		padding: 0.45rem 0.7rem;
-		color: rgb(51 65 85);
-		font-size: 0.68rem;
-		font-weight: 900;
-		letter-spacing: 0.08em;
+	.big {
+		font-size: 34px;
+		font-weight: 700;
 		line-height: 1.1;
-		text-transform: uppercase;
-		box-shadow: 0 10px 24px rgba(15, 23, 42, 0.14);
-		backdrop-filter: blur(10px);
-		pointer-events: none;
 	}
-
-	@keyframes answer-result-pulse {
-		0% {
-			opacity: 0;
-			transform: scale(0.985);
-		}
-		100% {
-			opacity: 1;
-			transform: scale(1);
-		}
+	.others {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: center;
+		gap: 6px;
 	}
-
-	@keyframes answer-result-toast-in {
-		0% {
-			opacity: 0;
-			transform: translate(-50%, -0.5rem);
-		}
-		100% {
-			opacity: 1;
-			transform: translate(-50%, 0);
-		}
+	.hint {
+		color: var(--party-subtle);
+		font-size: 17px;
+		font-weight: 600;
+		padding-bottom: 12px;
+		text-align: center;
 	}
-
-	.controller-stack {
+	.start {
+		height: 72px;
+		font-size: 26px;
+	}
+	.after {
 		display: flex;
 		flex-direction: column;
-		gap: 0.75rem;
-		margin-top: 0;
+		gap: 10px;
 	}
-
-	.controller-stack-host {
-		padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
+	.pair {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
 	}
-
-	.controller-score-card {
-		border-radius: 1rem;
-	}
-
-	@media (max-width: 640px) {
-		.controller-stack-player {
-			gap: 0.5rem;
-			min-height: calc(100dvh - 2rem);
-			/* Keep the final answer above the fixed reaction buttons when scrolled down. */
-			padding-bottom: calc(4.5rem + env(safe-area-inset-bottom));
-		}
-
-		.controller-player-input {
-			min-height: 0;
-		}
-
-		.controller-player-input-map {
-			flex: 1;
-			display: flex;
-			min-height: 0;
-		}
-
-		.controller-player-input-map :global(.map-answer-card) {
-			flex: 1;
-		}
-
-		.controller-score-card {
-			box-shadow: none;
-		}
-
-		.controller-manual-score {
-			gap: 0.6rem;
-		}
-	}
-
-	@media (min-width: 641px) {
-		.scoreboard-visible-chip {
-			right: auto;
-			max-width: min(28rem, calc(100vw - 2rem));
-		}
+	.after [aria-pressed='true'] {
+		box-shadow: inset 0 0 0 2px var(--party-primary-ink);
 	}
 </style>

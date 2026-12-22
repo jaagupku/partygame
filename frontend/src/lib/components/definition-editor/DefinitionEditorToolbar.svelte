@@ -60,9 +60,7 @@
 	});
 </script>
 
-<div
-	class="theme-surface-raised flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4"
->
+<div class="flex flex-wrap items-center justify-between gap-4 border-b px-5 py-4">
 	<div class="min-w-0 flex-1">
 		<nav
 			class="editor-text-muted mb-2 flex flex-wrap items-center gap-2 text-sm"
@@ -103,10 +101,10 @@
 	</div>
 
 	<div class="flex flex-wrap items-center gap-2">
-		<button class="btn btn-accent px-4 py-2 text-sm" type="button" onclick={onAddRound}>
+		<button class="btn btn-ghost px-4 py-2 text-sm" type="button" onclick={onAddRound}>
 			{$messages.editor.newRound}
 		</button>
-		<button class="btn btn-primary px-4 py-2 text-sm" type="button" onclick={onAddStep}>
+		<button class="btn btn-ghost px-4 py-2 text-sm" type="button" onclick={onAddStep}>
 			{$messages.editor.newStep}
 		</button>
 		<button class="btn btn-ghost px-4 py-2 text-sm" type="button" onclick={onOpenDetails}>

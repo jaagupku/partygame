@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import DrawingDisplay from '#lib/components/DrawingDisplay.svelte';
+	import ArtGrid from '#lib/components/tv/ArtGrid.svelte';
+	import ArtTile from '#lib/components/tv/ArtTile.svelte';
 	import { messages } from '#lib/i18n.js';
 	import { drawingText } from './helpers';
 	let {
@@ -61,28 +62,34 @@
 	});
 </script>
 
-<aside class="card stack-md gallery-card" aria-label={$messages.drawingMashup.gallery}>
-	<h2 class="text-xl font-bold">{$messages.drawingMashup.gallery} · {index + 1}/{items.length}</h2>
+<aside class="gallery" aria-label={$messages.drawingMashup.gallery}>
 	{#if item}
-		<h3 class="gallery-topic text-xl font-bold">{drawingText(item.topic, 'topic', language)}</h3>
-		<p>{$messages.drawingMashup.criterion}: {drawingText(item.criterion, 'criterion', language)}</p>
-		{#if value}<div class="gallery-image"><DrawingDisplay drawing={value} animate /></div>{:else}<p
-				role="status"
-			>
-				{failed ? $messages.drawingMashup.galleryError : $messages.common.loading}
-			</p>{/if}
-		<p>
-			<strong>{item.player_name}</strong> · {item.points}
-			{$messages.drawingMashup.points} · {$messages.drawingMashup.voteCount(item.vote_count)}
-		</p>
+		<h2>{drawingText(item.topic, 'topic', language)}</h2>
+		<p class="criterion">{drawingText(item.criterion, 'criterion', language)}</p>
+		<div class="art">
+			{#if value}
+				<ArtGrid items={[{ id: item.id, value }]}>
+					{#snippet children(shown)}
+						<ArtTile
+							drawing={shown.value}
+							letter={String(index + 1)}
+							artistName={item.player_name ?? ''}
+							points={item.points ? `+${item.points}` : '0'}
+							animate
+						/>
+					{/snippet}
+				</ArtGrid>
+			{:else}
+				<p role="status">
+					{failed ? $messages.drawingMashup.galleryError : $messages.common.loading}
+				</p>
+			{/if}
+		</div>
 	{/if}
-	<!-- For a host with a mouse; on the TV stage they hide while the cursor is idle. -->
-	<div class="gallery-controls flex flex-wrap gap-2">
-		<button class="btn btn-ghost" onclick={() => move(-1)}>
-			{$messages.drawingMashup.previous}
-		</button>
+	<!-- For a host with a mouse; hidden while the cursor is idle. -->
+	<div class="controls">
+		<button onclick={() => move(-1)} aria-label={$messages.drawingMashup.previous}>‹</button>
 		<button
-			class="btn btn-ghost"
 			onclick={() => {
 				paused = !paused;
 				nextAt = Date.now() + 7000;
@@ -90,57 +97,61 @@
 		>
 			{paused ? $messages.drawingMashup.resume : $messages.drawingMashup.pause}
 		</button>
-		<button class="btn btn-ghost" onclick={() => move(1)}>{$messages.drawingMashup.next}</button>
+		<button onclick={() => move(1)} aria-label={$messages.drawingMashup.next}>›</button>
 	</div>
 </aside>
 
 <style>
-	.gallery-card {
-		min-width: 0;
+	.gallery {
+		position: relative;
+		display: flex;
+		width: 980px;
 		min-height: 0;
-		overflow: auto;
-	}
-	.gallery-image {
 		flex-shrink: 0;
-		width: 100%;
-		min-height: 0;
+		flex-direction: column;
 	}
-	/* Each drawing keeps its own shape (landscape or portrait) within the height budget. */
-	.gallery-image :global(canvas) {
-		width: min(100%, calc(55 * var(--stage-vh) * var(--drawing-aspect, 4 / 3)));
-		margin-inline: auto;
-	}
-	/* The TV stage: the drawing takes the height the captions leave, nothing scrolls. */
-	:global(.game-stage) .gallery-card {
+	h2 {
 		overflow: hidden;
-		font-size: var(--tv-body);
+		font-size: 48px;
+		font-weight: 700;
+		line-height: 1.15;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
-	:global(.game-stage) .gallery-topic {
-		font-size: var(--tv-subtitle);
+	.criterion {
+		overflow: hidden;
+		color: var(--party-primary-ink);
+		font-size: 34px;
+		font-weight: 600;
+		line-height: 1.3;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
-	:global(.game-stage) .gallery-image {
-		flex: 1 1 0;
-		container-type: size;
-		display: grid;
-		align-content: center;
+	.art {
+		display: flex;
+		min-height: 0;
+		margin-top: 20px;
+		flex: 1;
+		font-size: 32px;
 	}
-	:global(.game-stage) .gallery-image :global(canvas) {
-		width: min(100cqw, calc(100cqh * var(--drawing-aspect, 4 / 3)));
+	.controls {
+		position: absolute;
+		top: 170px;
+		right: 14px;
+		display: flex;
+		gap: 8px;
 	}
-	:global(.game-stage) .gallery-controls :global(.btn) {
-		font-size: var(--tv-caption);
+	button {
+		min-width: 56px;
+		height: 56px;
+		border-radius: 18px;
+		background: rgb(16 17 28 / 0.9);
+		color: #f4f4f8;
+		padding: 0 18px;
+		font-size: 26px;
+		font-weight: 700;
 	}
-	/* Faded rather than removed: moving the mouse to click wakes the cursor and shows them. */
-	:global(.game-stage) .gallery-controls {
-		transition: opacity 200ms ease-out;
-	}
-	:global(.game-stage [data-cursor-idle]) .gallery-controls {
-		opacity: 0;
-	}
-	@media (max-width: 760px) {
-		.gallery-card:not(:global(.game-stage *)) {
-			height: max-content;
-			overflow: visible;
-		}
+	:global([data-cursor-idle]) .controls {
+		display: none;
 	}
 </style>

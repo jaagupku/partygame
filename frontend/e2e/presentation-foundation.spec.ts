@@ -1,4 +1,5 @@
 import { expect, test, type Page, type WebSocketRoute } from '@playwright/test';
+import { loadedModule } from './stage';
 
 // Profiles are injected into Vite's served module only. No fixture identity enters production.
 async function fixture(page: Page, phone = false) {
@@ -52,7 +53,7 @@ async function fixture(page: Page, phone = false) {
 		const response = await route.fetch();
 		await route.fulfill({
 			response,
-			body: `${(await response.text()).replace('registerPresentation(pricePresentation);', '')}\nregisterPresentation({gameType:'price_guessing',appearance:{palette:{primary:'#123456',background:'#eef2f6'}}, audio:{music:'/fixture-audio.wav',effects:{submissionReceived:{src:'/fixture-audio.wav'},answerReveal:{src:'/fixture-audio.wav'}}}, variants:{receipt:{appearance:{palette:{primary:'#654321'}},music:'/fixture-audio.wav'}},adapt:(state)=>({variant:state.displayPhase==='answer_reveal'?'receipt':'default'})});`
+			body: `${(await response.text()).replace('registerPresentation(pricePresentation);', '')}\nregisterPresentation({gameType:'price_guessing',audio:{music:'/fixture-audio.wav',effects:{submissionReceived:{src:'/fixture-audio.wav'},answerReveal:{src:'/fixture-audio.wav'}}}});`
 		});
 	});
 	const lobby = {
@@ -130,20 +131,18 @@ async function fixture(page: Page, phone = false) {
 	};
 }
 
-test('opt-in display activates real Web Audio, scopes variants and restores neutral navigation', async ({
+test('a game with sounds activates real Web Audio on the display and closes it for a quiz', async ({
 	page
 }, testInfo) => {
 	const errors: string[] = [];
 	page.on('pageerror', (error) => errors.push(error.message));
 	const app = await fixture(page);
 	await page.goto('/create?game=price_guessing');
-	await expect(page.locator('body')).toHaveAttribute('data-presentation', 'price_guessing');
 	await expect(page.locator('[data-presentation-audio]')).toHaveCount(0);
-	await page.getByRole('button', { name: 'Start Game', exact: true }).click();
+	await page.getByRole('button', { name: 'Create lobby', exact: true }).click();
 	await expect(page).toHaveURL(/\/host\/ABCDE$/);
 	await expect.poll(() => page.evaluate(() => document.fullscreenElement !== null)).toBe(true);
 	app.patch({ lobby: { state: 'waiting_for_players' } });
-	await expect(page.locator('body')).toHaveCSS('--party-primary', '#123456');
 	const sound = page.locator('[data-presentation-audio] summary');
 	await sound.focus();
 	await page.keyboard.press('Enter');
@@ -191,37 +190,23 @@ test('opt-in display activates real Web Audio, scopes variants and restores neut
 			)
 		)
 		.toBe(1);
-	await expect(page.locator('body')).toHaveCSS('--party-primary', '#654321');
-	const authoredStyle = await page.locator('body').getAttribute('style');
-	await page.evaluate(async () => {
-		const path = '/src/lib/theme.ts';
-		const theme = await import(/* @vite-ignore */ path);
-		theme.appColorMode.set('dark');
-	});
-	await expect(page.locator('body')).toHaveAttribute('style', authoredStyle!);
-	await expect(page.locator('body')).toHaveCSS('color-scheme', 'light');
-	await page.emulateMedia({ colorScheme: 'dark' });
-	await page.evaluate(async () => {
-		const path = '/src/lib/theme.ts';
-		const theme = await import(/* @vite-ignore */ path);
-		theme.appColorMode.set('system');
-	});
-	await expect(page.locator('body')).toHaveCSS('--party-primary', '#654321');
-	await page.emulateMedia({ colorScheme: 'light' });
-	await expect(page.locator('body')).toHaveCSS('--party-primary', '#654321');
-	await page.emulateMedia({ colorScheme: 'dark' });
-	await expect(page.locator('body')).toHaveCSS('--party-primary', '#654321');
-	await expect(page.locator('body')).toHaveAttribute('style', authoredStyle!);
-	await page.evaluate(async () => {
-		const path = '/src/lib/i18n.ts';
-		const i18n = await import(/* @vite-ignore */ path);
-		i18n.locale.set('et');
-	});
+	// The display follows the app's own light and dark mode.
+	const ground = () =>
+		page.locator('.tv').evaluate((el) => getComputedStyle(el).getPropertyValue('--party-bg-a'));
+	const light = await ground();
+	await page.evaluate(
+		async (path) => (await import(/* @vite-ignore */ path)).appColorMode.set('dark'),
+		await loadedModule(page, '/src/lib/theme.ts')
+	);
+	await expect.poll(ground).not.toBe(light);
+	await page.evaluate(
+		async (path) => (await import(/* @vite-ignore */ path)).locale.set('et'),
+		await loadedModule(page, '/src/lib/i18n.ts')
+	);
 	app.patch({ lobby: { state: 'waiting_for_players' } });
 	await page.locator('[data-presentation-audio] summary').click();
 	await expect(page.getByLabel('Muusika helitugevus')).toBeVisible();
 	app.patch({ lobby: { game_type: 'trivia', run_id: 'quiz' } });
-	await expect(page.locator('body')).not.toHaveAttribute('data-presentation');
 	await expect(page.locator('[data-presentation-audio]')).toHaveCount(0);
 	await expect
 		.poll(() =>
@@ -238,7 +223,7 @@ test('opt-in display activates real Web Audio, scopes variants and restores neut
 	expect(errors).toEqual([]);
 });
 
-test('narrow phones default personal effects on in the lobby, portal scope and keyboard controls', async ({
+test('narrow phones default personal effects on in the lobby, with keyboard controls', async ({
 	page
 }, testInfo) => {
 	await page.setViewportSize({ width: 390, height: 844 });
@@ -257,24 +242,13 @@ test('narrow phones default personal effects on in the lobby, portal scope and k
 	app.patch({ lobby: { state: 'running' } });
 	await expect(controls).toHaveCount(0);
 	await expect(page.locator('.reaction-dock')).toBeVisible();
-	await expect(page.locator('.reaction-dock')).toHaveCSS('--party-primary', '#123456');
-	app.patch({ display_phase: 'answer_reveal' });
-	await expect(page.locator('.reaction-dock')).toHaveCSS('--party-primary', '#654321');
 	await page.screenshot({ path: testInfo.outputPath('phone-audio.png') });
 });
 
-test('homepage cards isolate an enabled profile and stay silent', async ({ page }) => {
+test('the home page stays silent', async ({ page }) => {
 	await fixture(page);
 	await page.goto('/');
-	const price = page
-		.locator('.card')
-		.filter({ has: page.getByRole('heading', { name: 'Price Guessing', exact: true }) });
-	const trivia = page
-		.locator('.card')
-		.filter({ has: page.getByRole('heading', { name: 'Trivia', exact: true }) });
-	await expect(price).toHaveCSS('--party-primary', '#123456');
-	await expect(trivia).toHaveCSS('--party-primary', '#0ea5e9');
-	await expect(page.locator('body')).not.toHaveAttribute('data-presentation');
+	await expect(page.getByRole('link', { name: /Price Guessing/ })).toBeVisible();
 	await expect(page.locator('[data-presentation-audio]')).toHaveCount(0);
 	expect(
 		await page.evaluate(

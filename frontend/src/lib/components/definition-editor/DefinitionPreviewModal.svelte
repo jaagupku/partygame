@@ -22,7 +22,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div use:modalPortal class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/55 p-4 md:p-8">
+<div use:modalPortal class="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 md:p-8">
 	<div
 		class="theme-surface mx-auto w-full max-w-[90rem] rounded-[2rem] border p-6 shadow-2xl md:p-8"
 	>

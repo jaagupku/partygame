@@ -279,6 +279,8 @@ class RuntimeRoundState(BaseModel):
     title: str | None = None
     number: int
     total: int
+    step_number: int = 1
+    step_total: int = 1
 
 
 class RuntimeStepItemState(BaseModel):
@@ -338,6 +340,15 @@ class SubmissionItem(BaseModel):
     reviewed: bool = False
 
 
+class StepResult(BaseModel):
+    """What one player answered and earned, public once the answer is revealed."""
+
+    player_id: str
+    value: Any = None
+    # None until the host has judged the answer.
+    points: int | None = None
+
+
 class DrawingVoteItem(BaseModel):
     id: str
     label: str
@@ -385,6 +396,7 @@ class RuntimeSnapshotEvent(BaseEvent):
     revealed_answer: RevealedAnswer | None = None
     host_answer: RevealedAnswer | None = None
     submissions: list[SubmissionItem] = Field(default_factory=list)
+    step_results: list[StepResult] = Field(default_factory=list)
     end_game: EndGameState | None = None
 
 

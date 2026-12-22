@@ -23,7 +23,7 @@
 
 <div
 	use:modalPortal
-	class="editor-template-modal fixed inset-0 z-50 overflow-y-auto bg-slate-950/45 p-4 md:p-8"
+	class="editor-template-modal fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 md:p-8"
 >
 	<div
 		class="editor-template-shell theme-surface mx-auto w-full max-w-5xl rounded-[2rem] border p-6 shadow-2xl md:p-8"
@@ -47,7 +47,7 @@
 			{#each templates as template}
 				<button
 					type="button"
-					class="editor-template-card theme-surface-muted group rounded-[1.75rem] border p-5 text-left shadow-sm transition hover:-translate-y-1 hover:border-sky-300 hover:shadow-lg"
+					class="editor-template-card theme-surface-muted group rounded-[1.75rem] border p-5 text-left transition hover:border-(--party-primary-ink)"
 					onclick={() => onSelectTemplate(template.id)}
 				>
 					<div class="flex items-start justify-between gap-4">

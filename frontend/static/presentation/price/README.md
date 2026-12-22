@@ -1,7 +1,7 @@
-# Price Guessing assets
+# Price Guessing audio
 
-All SVG artwork and musical material in this directory were authored for Mänguõhtu.
-No stock artwork, recordings, samples, external audio services or runtime synthesis.
+All musical material in this directory was authored for Mänguõhtu.
+No stock recordings, samples, external audio services or runtime synthesis.
 
 Rebuild the bundled WAV files from the repository root:
 
@@ -31,6 +31,3 @@ There is deliberately no shared sound for aggregate submissions and no sound for
 The runtime exposes submitted-player membership, not individual revision acknowledgements;
 answer corrections remain allowed and silent after the first accepted answer. Repeated
 snapshots and reconnects do not replay acknowledgements. Selector/setup screens load no audio.
-
-The storefront and shopping-bag SVGs have no embedded text; visible labels are localized
-in `frontend/src/lib/i18n.ts`. Colors are authored, fixed, and independent of the app theme.

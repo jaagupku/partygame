@@ -1,5 +1,4 @@
 import type { PresentationProfile } from '../registry';
-import StudioDecoration from './StudioDecoration.svelte';
 const asset = (name: string, prominent = false) => ({
 	src: `/presentation/calorie/audio/${name}.wav`,
 	prominent
@@ -7,34 +6,6 @@ const asset = (name: string, prominent = false) => ({
 
 export const caloriePresentation: PresentationProfile = {
 	gameType: 'calorie_guessing',
-	appearance: {
-		colorScheme: 'light',
-		palette: {
-			background: '#fff4df',
-			backgroundAlt: '#ede0f3',
-			backgroundWarm: '#ffe4d8',
-			surface: '#fffbf2',
-			surfaceStrong: '#ffffff',
-			border: '#b8a9c6',
-			ink: '#34234e',
-			subtle: '#63556f',
-			primary: '#654399',
-			primaryStrong: '#4c2c7c',
-			accent: '#37c3b5',
-			accentStrong: '#126c65',
-			danger: '#b33832',
-			dangerStrong: '#872921'
-		},
-		tokens: {
-			'--presentation-heading-font': "'Baloo 2', 'Nunito', system-ui, sans-serif",
-			'--presentation-font': "'Nunito', system-ui, sans-serif",
-			'--presentation-card-radius': '1.5rem',
-			'--presentation-border-width': '2px',
-			'--presentation-card-shadow': '0 5px 0 #65439918',
-			'--presentation-transition': '180ms ease-out'
-		},
-		Decoration: StudioDecoration
-	},
 	audio: {
 		music: '/presentation/calorie/audio/studio-loop.wav',
 		effects: {

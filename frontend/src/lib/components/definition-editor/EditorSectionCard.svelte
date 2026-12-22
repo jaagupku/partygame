@@ -5,19 +5,18 @@
 	type Props = {
 		id?: string;
 		icon: string;
-		iconClass: string;
 		title: string;
 		description: string;
 		children?: Snippet;
 	};
 
-	let { id, icon, iconClass, title, description, children }: Props = $props();
+	let { id, icon, title, description, children }: Props = $props();
 </script>
 
-<section {id} class="editor-section-card rounded-[2rem] border p-5 shadow-sm">
+<section {id} class="editor-section-card rounded-3xl border p-5">
 	<div class="flex items-start gap-3">
 		<div
-			class={`inline-flex h-12 w-12 items-center justify-center rounded-2xl text-2xl ${iconClass}`}
+			class="editor-icon-tile inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-2xl"
 		>
 			<iconify-icon {icon}></iconify-icon>
 		</div>

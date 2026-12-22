@@ -2,13 +2,20 @@
 	import { onMount, type Snippet } from 'svelte';
 	import { STAGE_HEIGHT, STAGE_WIDTH, stageScale } from './stage';
 
-	let { children }: { children: Snippet } = $props();
+	let {
+		children,
+		embedded = false
+	}: {
+		children: Snippet;
+		/** A small copy inside another page, e.g. the editor. */ embedded?: boolean;
+	} = $props();
 	let width = $state(0);
 	let height = $state(0);
 	const scale = $derived(stageScale(width, height));
 
 	// `rem` follows the browser's font-size preference; pin it so every display lays out alike.
 	onMount(() => {
+		if (embedded) return;
 		const root = document.documentElement;
 		const previous = root.style.fontSize;
 		root.style.fontSize = '16px';

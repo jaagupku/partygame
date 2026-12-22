@@ -48,6 +48,7 @@ export function applyHostSnapshot(state: HostGameState, event: RuntimeSnapshotEv
 	state.revealedSubmission = event.revealed_submission;
 	state.revealedAnswer = event.revealed_answer;
 	state.submissions = event.submissions;
+	state.stepResults = event.step_results ?? [];
 	state.endGame = event.end_game;
 }
 
@@ -172,6 +173,9 @@ export function applyHostPatch(state: HostGameState, event: RuntimePatchEvent): 
 	if ('submissions' in changes) {
 		state.submissions = changes.submissions ?? [];
 	}
+	if (changes.step_results !== undefined) {
+		state.stepResults = changes.step_results;
+	}
 	if ('end_game' in changes) {
 		state.endGame = changes.end_game;
 	}
@@ -228,6 +232,7 @@ export function applyControllerSnapshot(state: ControllerState, event: RuntimeSn
 	state.revealedAnswer = event.revealed_answer;
 	state.hostAnswer = event.host_answer;
 	state.submissions = event.submissions;
+	state.stepResults = event.step_results ?? [];
 	state.endGame = event.end_game;
 }
 
@@ -363,6 +368,9 @@ export function applyControllerPatch(state: ControllerState, event: RuntimePatch
 	}
 	if (changes.submissions !== undefined) {
 		state.submissions = changes.submissions;
+	}
+	if (changes.step_results !== undefined) {
+		state.stepResults = changes.step_results;
 	}
 	if ('end_game' in changes) {
 		state.endGame = changes.end_game;

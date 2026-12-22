@@ -516,9 +516,12 @@ async def test_invalid_artwork_preserves_previous_draft(room):
         {"w": 512, "h": 384, "s": []},
         {"w": 512, "h": 384, "s": [[0, 8, {}, [1, 1]]]},
         valid_drawing() | {"padding": "x" * 240_000},
-        # Portrait points are bounded by the portrait size, and only the two orientations exist.
+        # Points are bounded by the canvas; its long side is 512 and it is at most twice as long as wide.
         {"w": 384, "h": 512, "s": [[0, 8, 0, [500, 10, 10, 10]]]},
         {"w": 400, "h": 400, "s": [[0, 8, 0, [10, 10, 20, 20]]]},
+        {"w": 255, "h": 512, "s": [[0, 8, 0, [10, 10, 20, 20]]]},
+        {"w": 600, "h": 512, "s": [[0, 8, 0, [10, 10, 20, 20]]]},
+        {"w": 300.5, "h": 512, "s": [[0, 8, 0, [10, 10, 20, 20]]]},
     ):
         with pytest.raises(DrawingError, match="invalid_drawing"):
             await act(room, art["owner"], "draw", assignment_id=aid, revision=1, value=invalid)
@@ -526,6 +529,11 @@ async def test_invalid_artwork_preserves_previous_draft(room):
     portrait = {"w": 384, "h": 512, "s": [[0, 8, 0, [10, 500, 380, 20]]]}
     await act(room, art["owner"], "draw", assignment_id=aid, revision=1, value=portrait)
     assert (await runtime.load(lobby))["artworks"][aid]["value"] == portrait
+    # Every phone draws on a canvas shaped like its own screen.
+    for revision, (width, height) in enumerate(((377, 512), (256, 512), (512, 512), (512, 256)), 2):
+        value = {"w": width, "h": height, "s": [[0, 8, 0, [width, height, 0, 0]]]}
+        await act(room, art["owner"], "draw", assignment_id=aid, revision=revision, value=value)
+        assert (await runtime.load(lobby))["artworks"][aid]["value"] == value
 
 
 @pytest.mark.asyncio

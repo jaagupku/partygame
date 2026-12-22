@@ -66,7 +66,7 @@
 		const mode = resolveThemeMode(normalizedTheme.mode);
 		const colors = palette[mode];
 		if (key === 'surface') {
-			return mode === 'dark' ? '#1e293b' : '#ffffff';
+			return mode === 'dark' ? '#1c1e30' : '#ffffff';
 		}
 		return colors[key];
 	}
@@ -87,10 +87,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div
-	use:modalPortal
-	class="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/35 p-4"
->
+<div use:modalPortal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
 	<div class="theme-surface w-full max-w-2xl rounded-[2rem] border p-6 shadow-2xl">
 		<div class="flex items-start justify-between gap-4">
 			<div>
@@ -148,7 +145,7 @@
 								type="button"
 								class={`px-3 py-1.5 text-sm font-black transition ${
 									normalizedTheme.mode === mode
-										? 'rounded-full bg-sky-500 text-white'
+										? 'rounded-full bg-(--party-primary) text-(--party-on-primary)'
 										: 'theme-text-muted hover:opacity-80'
 								}`}
 								aria-pressed={normalizedTheme.mode === mode}
@@ -191,7 +188,7 @@
 						</p>
 						<button
 							type="button"
-							class="text-sm font-bold text-sky-700"
+							class="text-sm font-bold text-(--party-primary-ink)"
 							onclick={resetCustomColors}
 						>
 							{$messages.theme.resetCustomColors}

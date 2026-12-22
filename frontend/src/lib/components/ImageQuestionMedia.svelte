@@ -15,10 +15,13 @@
 
 	interface ImageQuestionMediaProps {
 		step: RuntimeStepState;
+		/** The TV: fills the frame its parent sized to the picture. */
 		stageVariant?: boolean;
+		/** Width divided by height, once the picture has loaded. */
+		onratio?: (ratio: number) => void;
 	}
 
-	let { step, stageVariant = false }: ImageQuestionMediaProps = $props();
+	let { step, stageVariant = false, onratio }: ImageQuestionMediaProps = $props();
 
 	let nowMs = $state(Date.now());
 	let frameHandle: number | null = null;
@@ -255,6 +258,10 @@
 				src={step.media.src}
 				alt={step.title}
 				class={`media-image ${stageVariant ? 'media-image-stage' : ''}`}
+				onload={(event) => {
+					const { naturalWidth, naturalHeight } = event.currentTarget as HTMLImageElement;
+					if (naturalWidth && naturalHeight) onratio?.(naturalWidth / naturalHeight);
+				}}
 				style={`${imageStyle}; width:100%; height:100%; object-fit:contain;`}
 			/>
 			{#if imageMedia?.reveal === 'blur_circle' && (revealState !== 'revealed' || revealFinishActive)}
@@ -275,7 +282,7 @@
 		overflow: hidden;
 		border-radius: 1rem;
 		background: rgba(15, 23, 42, 0.08);
-		height: clamp(14rem, 46vh, 34rem);
+		height: clamp(12rem, 34dvh, 24rem);
 		min-height: 0;
 		min-width: 0;
 		max-height: 100%;
@@ -315,7 +322,6 @@
 
 	.media-image-stage {
 		position: relative;
-		/* width: 100%; */
 		height: 100%;
 		min-width: 0;
 		min-height: 0;
@@ -323,13 +329,10 @@
 	}
 
 	.stage-media-frame {
-		position: relative;
-		min-height: 0;
-		min-width: 0;
+		width: 100%;
 		height: 100%;
-		/* width: 100%; */
-		max-width: 100%;
-		max-height: min(100%, 65vh);
+		border-radius: inherit;
+		background: transparent;
 	}
 
 	.reveal-blur_to_clear .media-image {

@@ -1,10 +1,9 @@
 <script lang="ts">
 	import { onDestroy, onMount } from 'svelte';
 	import {
+		DEFAULT_DRAWING_CANVAS,
 		decodeDrawingSubmission,
-		drawingCanvasSize,
-		isDrawingCanvasSize,
-		type DrawingOrientation
+		isDrawingCanvasSize
 	} from '#lib/drawing-codec.js';
 
 	interface DrawingDisplayProps {
@@ -13,8 +12,6 @@
 		animate?: boolean;
 		durationMs?: number;
 		replayKey?: string;
-		/** Shape of the blank canvas; a drawing always shows in its own orientation. */
-		orientation?: DrawingOrientation;
 	}
 
 	let {
@@ -22,10 +19,11 @@
 		className = '',
 		animate = false,
 		durationMs = 1500,
-		replayKey = '',
-		orientation = 'landscape'
+		replayKey = ''
 	}: DrawingDisplayProps = $props();
-	const size = $derived(getSubmission(drawing) ?? drawingCanvasSize(orientation));
+	const size = $derived(getSubmission(drawing) ?? DEFAULT_DRAWING_CANVAS);
+	/** Drawn at twice its own size, so lines stay sharp on a TV. */
+	const DETAIL = 2;
 	let canvas: HTMLCanvasElement;
 	let animationFrame: number | null = null;
 
@@ -99,6 +97,7 @@
 			return;
 		}
 		const { w: width, h: height } = size;
+		context.setTransform?.(DETAIL, 0, 0, DETAIL, 0, 0);
 		context.clearRect(0, 0, width, height);
 		context.fillStyle = '#ffffff';
 		context.fillRect(0, 0, width, height);
@@ -166,8 +165,8 @@
 <canvas
 	bind:this={canvas}
 	class={`drawing-display ${className}`}
-	width={size.w}
-	height={size.h}
+	width={size.w * DETAIL}
+	height={size.h * DETAIL}
 	style:--drawing-aspect={size.w / size.h}
 	aria-hidden="true"
 ></canvas>

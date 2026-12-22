@@ -42,7 +42,6 @@
 <EditorSectionCard
 	id="player-answer"
 	icon="fluent:people-community-16-filled"
-	iconClass="bg-emerald-100 text-emerald-700"
 	title={$messages.editor.howPlayersAnswer}
 	description={$messages.editor.howPlayersAnswerHelp}
 >

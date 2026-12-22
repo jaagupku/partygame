@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { getAvatarSrc } from '#lib/avatar-presets.js';
+	import { avatarColor, getAvatarSrc } from '#lib/avatar-presets.js';
 	import { messages } from '#lib/i18n.js';
 
 	interface AvatarProps {
@@ -33,11 +33,12 @@
 
 <div
 	class={`avatar-shell ${sizeClass} ${className}`}
+	style:background={avatarColor(name)}
 	aria-label={`${$messages.join.avatar}: ${name}`}
 	role="img"
 >
 	{#if src}
-		<img class="avatar-image" {src} alt={`${$messages.join.avatar}: ${name}`} />
+		<img class="avatar-image" class:preset={avatarKind !== 'custom'} {src} alt="" />
 	{:else}
 		<span class="avatar-fallback">{initials}</span>
 	{/if}
@@ -46,15 +47,11 @@
 <style>
 	.avatar-shell {
 		display: grid;
+		container-type: size;
 		place-items: center;
 		flex: none;
 		overflow: hidden;
 		border-radius: 999px;
-		background:
-			radial-gradient(circle at top, rgb(255 255 255 / 0.9), rgb(255 255 255 / 0.4)),
-			linear-gradient(135deg, #dbeafe, #fef3c7);
-		border: 2px solid rgb(255 255 255 / 0.9);
-		box-shadow: 0 10px 25px rgb(15 23 42 / 0.12);
 	}
 
 	.avatar-image {
@@ -62,19 +59,16 @@
 		height: 100%;
 		object-fit: cover;
 	}
+	/* Leaves a ring of the player's colour: several players can pick the same animal. */
+	.preset {
+		width: 86%;
+		height: 86%;
+	}
 
 	.avatar-fallback {
-		font-size: 0.95rem;
-		font-weight: 900;
-		letter-spacing: 0.08em;
-		color: #0f172a;
-	}
-
-	/* The TV stage: initials grow with the avatar so they read from across the room. */
-	:global(.game-stage) .avatar-shell {
-		container-type: size;
-	}
-	:global(.game-stage) .avatar-fallback {
-		font-size: max(var(--tv-caption), 34cqmin);
+		font-family: var(--font-display);
+		font-size: 42cqmin;
+		font-weight: 700;
+		color: #10111c;
 	}
 </style>

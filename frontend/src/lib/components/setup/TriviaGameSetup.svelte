@@ -6,12 +6,15 @@
 	import { loadGameCatalog, type GameType } from '#lib/game-catalog.js';
 	import { messages } from '#lib/i18n.js';
 	const {
+		startWith,
 		initialSettings,
 		frozenTitle,
 		onsubmit,
 		oncancel,
 		submitLabel
 	}: {
+		/** The game chosen in the library. */
+		startWith?: string;
 		initialSettings?: GameSetupSettings;
 		frozenTitle?: string;
 		onsubmit?: (settings: GameSetupSettings) => Promise<void>;
@@ -64,6 +67,7 @@
 			}
 			definitionId =
 				initialSettings?.definition_id ??
+				definitions.find((definition) => definition.id === startWith)?.id ??
 				definitions.find((definition) => definition.id === 'quiz_demo')?.id ??
 				definitions[0]?.id ??
 				'';
@@ -72,6 +76,11 @@
 		} finally {
 			loading = false;
 		}
+	}
+
+	/** Brings the chosen game into view in a long list. */
+	function reveal(node: HTMLElement, chosen: boolean) {
+		if (chosen) node.scrollIntoView?.({ block: 'nearest' });
 	}
 
 	onMount(() => {
@@ -149,134 +158,220 @@
 	{#if !onsubmit}<title>{$messages.create.title} | {$messages.common.appName}</title>{/if}
 </svelte:head>
 
-<div class="flex flex-wrap items-start justify-between gap-4">
-	<div>
-		<h1 class="page-title text-left">
-			{onsubmit ? $messages.continueGame.nextGame : $messages.create.title}
-		</h1>
-		<p class="page-subtitle text-left">{$messages.create.subtitle}</p>
-	</div>
-</div>
-
 {#if loading}
 	<p role="status">{$messages.gameCatalog.loading}</p>
 {:else if setupFailed}
-	<div class="card stack-md" role="alert">
+	<div class="problem" role="alert">
 		<p>{$messages.gameCatalog.setupFailed}</p>
-		<button class="btn btn-primary" onclick={loadSetup}>{$messages.gameCatalog.retry}</button>
+		<button class="btn btn-ghost" onclick={loadSetup}>{$messages.gameCatalog.retry}</button>
 	</div>
 {:else if !available}
-	<div class="card stack-md">
-		<p role="status">{$messages.gameCatalog.unavailable}</p>
-		<a class="btn btn-ghost" href="/">{$messages.common.back}</a>
-	</div>
+	<p role="status">{$messages.gameCatalog.unavailable}</p>
 {:else}
-	<div class="stack-lg">
-		<section class="card stack-md">
-			<label class="input-wrap">
-				<span class="label-title">{$messages.create.gameDefinition}</span>
-				<div class="select-shell">
-					<select bind:value={definitionId} disabled={creating} class="input select-input text-lg">
-						{#each definitions as definition}
-							<option value={definition.id}>{definition.title}</option>
-						{/each}
-					</select>
-					<span class="select-chevron" aria-hidden="true">▾</span>
+	<div class="layout">
+		<fieldset class="games" disabled={creating}>
+			<legend class="sr-only">{$messages.create.games}</legend>
+			{#each definitions as definition (definition.id)}
+				<label use:reveal={definition.id === definitionId}>
+					<input
+						class="sr-only"
+						type="radio"
+						name="definition"
+						value={definition.id}
+						bind:group={definitionId}
+					/>
+					{definition.title}
+				</label>
+			{/each}
+		</fieldset>
+		<section>
+			<h1 class="page-heading">
+				{selectedDefinition?.title ?? selectedDefinitionSummary?.title ?? $messages.create.title}
+			</h1>
+			{#if previewFailed && !frozenSelected}
+				<div class="problem" role="alert">
+					<p>{$messages.gameCatalog.previewFailed}</p>
+					<button class="btn btn-ghost" onclick={() => loadDefinition(definitionId)}>
+						{$messages.gameCatalog.retry}
+					</button>
 				</div>
-				{#if selectedDefinitionSummary}
-					<p class="theme-text-muted text-sm font-semibold">
-						{$messages.common.selected}: {selectedDefinitionSummary.title}
-					</p>
-				{/if}
-			</label>
-
-			<label
-				class="theme-surface-muted flex items-center justify-between gap-4 rounded-2xl border px-4 py-3"
-			>
-				<div>
-					<p class="theme-text label-title text-xl">{$messages.create.hostEnabledMode}</p>
-					<p class="theme-text-muted text-sm">{$messages.create.hostEnabledHelp}</p>
-				</div>
-				<input bind:checked={hostEnabled} disabled={creating} type="checkbox" class="h-6 w-6" />
-			</label>
-		</section>
-
-		<section class="card stack-md">
-			<div class="flex items-start justify-between gap-4">
-				<div>
-					<h2 class="label-title text-2xl">{$messages.create.definitionPreview}</h2>
-					{#if loadingDefinition}
-						<p class="theme-text-muted">{$messages.create.loadingDefinitionDetails}</p>
-					{:else if previewFailed && !frozenSelected}
-						<p role="alert">{$messages.gameCatalog.previewFailed}</p>
-						<button class="btn btn-ghost" onclick={() => loadDefinition(definitionId)}>
-							{$messages.gameCatalog.retry}
-						</button>
-					{:else if selectedDefinition}
-						<p class="theme-text-muted">
-							{selectedDefinition.description ?? $messages.create.noDescriptionProvided}
-						</p>
-					{:else if frozenSelected}
-						<p class="theme-text-muted">{frozenTitle}</p>
-					{:else}
-						<p class="theme-text-muted">{$messages.create.noDefinitionSelected}</p>
-					{/if}
-				</div>
-				{#if selectedDefinition}
-					<div class="theme-soft-primary rounded-2xl border px-4 py-3 text-right">
-						<p class="text-sm uppercase tracking-wide">{$messages.common.rounds}</p>
-						<p class="text-3xl font-extrabold">{selectedDefinition.rounds.length}</p>
-					</div>
+			{:else if selectedDefinition}
+				<ol>
+					{#each selectedDefinition.rounds as round, index (round.id)}
+						<li>
+							<b>{index + 1}</b>
+							<span>{round.title ?? $messages.hostPhone.round(index + 1)}</span>
+							<small>{$messages.create.questions(round.steps.length)}</small>
+						</li>
+					{/each}
+				</ol>
+			{/if}
+			{#if definitions.length === 0}<p role="status">{$messages.gameCatalog.empty}</p>{/if}
+			<fieldset class="runs" disabled={creating}>
+				<legend class="sr-only">{$messages.create.whoRuns}</legend>
+				<label>
+					<input class="sr-only" type="radio" value={false} bind:group={hostEnabled} />
+					{$messages.create.runsItself}
+				</label>
+				<label>
+					<input class="sr-only" type="radio" value={true} bind:group={hostEnabled} />
+					{$messages.create.hostOnPhone}
+				</label>
+			</fieldset>
+			{#if createFailed}<p role="alert">{$messages.gameCatalog.createFailed}</p>{/if}
+			<div class="buttons">
+				<button
+					type="button"
+					class="phone-action"
+					onclick={createGame}
+					disabled={creating || loadingDefinition || (!selectedDefinition && !frozenSelected)}
+				>
+					{creating
+						? onsubmit
+							? $messages.continueGame.preparing
+							: $messages.gameCatalog.creating
+						: (submitLabel ?? $messages.create.createLobby)}
+				</button>
+				{#if oncancel}
+					<button type="button" class="phone-action quiet" disabled={creating} onclick={oncancel}>
+						{$messages.common.back}
+					</button>
 				{/if}
 			</div>
-
-			{#if selectedDefinition}
-				<div class="grid gap-3 md:grid-cols-2">
-					{#each selectedDefinition.rounds as round}
-						<div class="theme-surface-muted rounded-2xl border p-4">
-							<h3 class="theme-text text-xl font-bold">{round.title ?? round.id}</h3>
-							<p class="theme-text-muted mt-1 text-sm">
-								{round.steps.length}
-								{$messages.common.steps}
-							</p>
-							<ul class="mt-3 space-y-2">
-								{#each round.steps.slice(0, 3) as step}
-									<li class="theme-surface rounded-xl border px-3 py-2">
-										<div class="theme-text font-semibold">{step.title}</div>
-										<div class="theme-text-muted text-sm">
-											{step.player_input.kind} · {step.evaluation.type_} ·
-											{step.timer.seconds ?? 0}s
-										</div>
-									</li>
-								{/each}
-							</ul>
-						</div>
-					{/each}
-				</div>
-			{/if}
 		</section>
-
-		{#if definitions.length === 0}<p role="status">{$messages.gameCatalog.empty}</p>{/if}
-		{#if createFailed}<p role="alert">{$messages.gameCatalog.createFailed}</p>{/if}
-		<div class="flex flex-wrap gap-4">
-			<button
-				class="btn btn-ghost min-h-16 flex-1 text-2xl"
-				disabled={creating}
-				onclick={() => (oncancel ? oncancel() : goto('/'))}
-			>
-				{$messages.common.back}
-			</button>
-			<button
-				class="btn btn-primary min-h-16 flex-[2] text-3xl"
-				onclick={createGame}
-				disabled={creating || loadingDefinition || (!selectedDefinition && !frozenSelected)}
-			>
-				{creating
-					? onsubmit
-						? $messages.continueGame.preparing
-						: $messages.gameCatalog.creating
-					: (submitLabel ?? $messages.common.createGame)}
-			</button>
-		</div>
 	</div>
 {/if}
+
+<style>
+	.layout {
+		display: grid;
+		width: 100%;
+		max-width: 70rem;
+		gap: 28px;
+		margin-inline: auto;
+	}
+	.problem {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 16px;
+	}
+	.games {
+		display: flex;
+		max-height: 240px;
+		flex-direction: column;
+		gap: 4px;
+		overflow-y: auto;
+		border-radius: 24px;
+		background: var(--party-surface);
+		padding: 12px;
+	}
+	.games label {
+		flex-shrink: 0;
+		border-radius: 14px;
+		cursor: pointer;
+		font-size: 16px;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+		padding: 14px 16px;
+	}
+	.games label:hover {
+		background: color-mix(in srgb, var(--party-ink) 5%, transparent);
+	}
+	.games label:has(:checked) {
+		background: color-mix(in srgb, var(--party-ink) 6%, transparent);
+		box-shadow: inset 0 0 0 2px var(--party-primary-ink);
+		font-weight: 700;
+	}
+	section {
+		display: flex;
+		min-width: 0;
+		max-width: 760px;
+		flex-direction: column;
+		gap: 28px;
+	}
+	ol {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+	}
+	li {
+		display: flex;
+		min-height: 56px;
+		align-items: center;
+		gap: 16px;
+		border-radius: 14px;
+		background: var(--party-surface);
+		padding: 8px 20px;
+	}
+	li b {
+		width: 24px;
+		color: var(--party-primary-ink);
+		font-family: var(--font-display);
+		font-size: 20px;
+	}
+	li span {
+		min-width: 0;
+		flex: 1;
+		font-size: 17px;
+		font-weight: 600;
+		overflow-wrap: anywhere;
+	}
+	li small {
+		color: var(--party-subtle);
+		font-size: 15px;
+		white-space: nowrap;
+	}
+	.runs {
+		display: flex;
+		align-self: flex-start;
+		gap: 4px;
+		border-radius: 16px;
+		background: var(--party-surface);
+		padding: 6px;
+	}
+	.runs label {
+		display: flex;
+		min-height: 48px;
+		align-items: center;
+		border-radius: 12px;
+		color: var(--party-subtle);
+		cursor: pointer;
+		font-size: 16px;
+		font-weight: 600;
+		line-height: 1.15;
+		padding: 0 22px;
+		text-align: center;
+	}
+	.runs label:has(:checked) {
+		background: var(--party-muted-control);
+		color: var(--party-ink);
+	}
+	label:has(:focus-visible) {
+		outline: 3px solid var(--party-primary-ink);
+		outline-offset: 2px;
+	}
+	.buttons {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+	}
+	@media (min-width: 860px) {
+		.layout {
+			align-items: start;
+			grid-template-columns: 300px minmax(0, 1fr);
+			gap: 48px;
+		}
+		.games {
+			max-height: calc(100dvh - 10rem);
+		}
+		.buttons {
+			flex-direction: row;
+		}
+		.buttons .phone-action {
+			width: auto;
+			height: 64px;
+			padding: 0 44px;
+		}
+	}
+</style>

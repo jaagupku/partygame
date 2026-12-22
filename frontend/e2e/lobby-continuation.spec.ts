@@ -16,10 +16,10 @@ async function join(context: BrowserContext, code: string, name: string) {
 async function finishPriceGame(host: Page, players: Page[]) {
 	for (let question = 0; question < 5; question++) {
 		for (const phone of players) {
-			await phone.locator('input[inputmode="decimal"]').fill('2.50');
-			await phone.getByRole('button', { name: 'Submit price', exact: true }).click();
+			await phone.getByLabel('Your answer', { exact: true }).fill('2.50');
+			await phone.getByRole('button', { name: 'Lock in', exact: true }).click();
 		}
-		await expect(players[0].getByText('Answers and points', { exact: true })).toBeVisible();
+		await expect(players[0].locator('[data-screen="result"]')).toBeVisible();
 		await host
 			.getByRole('button', { name: question === 4 ? /^Final results/ : /^Next question/ })
 			.click();
@@ -69,7 +69,7 @@ test('same lobby replays fresh content, preserves players, and switches game and
 			await join(contexts[2], lobby.join_code, 'Replay two')
 		];
 		const original = await (await page.request.get(`/api/v1/lobby/${lobby.id}`)).json();
-		await host.getByRole('button', { name: 'Start Game', exact: true }).click();
+		await host.getByRole('button', { name: 'Start game', exact: true }).click();
 		await finishPriceGame(host, phones);
 		await expect(phones[0].getByRole('button', { name: 'Play again', exact: true })).toHaveCount(0);
 		expect((await phones[0].request.get(`/api/v1/lobby/${lobby.id}/setup`)).status()).toBe(403);
@@ -98,22 +98,22 @@ test('same lobby replays fresh content, preserves players, and switches game and
 		);
 		expect(replay.players.every((p: { score: number }) => p.score === 0)).toBeTruthy();
 		for (const phone of phones)
-			await expect(phone.getByText('Waiting for game to start.', { exact: true })).toBeVisible();
+			await expect(phone.getByRole('heading', { name: 'You’re in', exact: true })).toBeVisible();
 		await phones[1].reload();
-		await expect(phones[1].getByText('Waiting for game to start.', { exact: true })).toBeVisible();
-		await host.getByRole('button', { name: 'Start Game', exact: true }).click();
+		await expect(phones[1].getByRole('heading', { name: 'You’re in', exact: true })).toBeVisible();
+		await host.getByRole('button', { name: 'Start game', exact: true }).click();
 		await finishPriceGame(host, phones);
 		await host.getByRole('button', { name: 'Choose another game', exact: true }).click();
 		await host.getByRole('combobox', { name: 'Choose a game', exact: true }).selectOption('trivia');
-		await host.getByLabel('Host-enabled mode').uncheck();
+		await host.getByRole('radio', { name: 'Runs itself', exact: true }).check({ force: true });
 		await host.screenshot({ path: testInfo.outputPath('next-game-mobile.png'), fullPage: true });
 		await host.getByRole('button', { name: 'Prepare next game', exact: true }).click();
-		await expect(page.getByRole('heading', { name: 'Demo Quiz', exact: true })).toBeVisible();
-		await expect(host.getByRole('button', { name: 'Start Game', exact: true })).toBeVisible();
+		await expect(page.locator('.lobby .game')).toHaveText('Demo Quiz');
+		await expect(host.getByRole('button', { name: 'Start game', exact: true })).toBeVisible();
 		const trivia = await (await page.request.get(`/api/v1/lobby/${lobby.id}`)).json();
 		expect(trivia.game_type).toBe('trivia');
 		expect(trivia.host_id).toBeNull();
-		await host.getByRole('button', { name: 'Start Game', exact: true }).click();
+		await host.getByRole('button', { name: 'Start game', exact: true }).click();
 		await expect
 			.poll(async () => (await (await page.request.get(`/api/v1/lobby/${lobby.id}`)).json()).state)
 			.toBe('running');
@@ -154,12 +154,12 @@ test('automatic starter can replay unchanged settings and start again after reco
 	await context.addInitScript(() => localStorage.setItem('partygame-locale', JSON.stringify('en')));
 	try {
 		const starter = await join(context, lobby.join_code, 'Automatic starter');
-		await starter.getByRole('button', { name: 'Start Game', exact: true }).click();
+		await starter.getByRole('button', { name: 'Start game', exact: true }).click();
 		for (let i = 0; i < 5; i++) {
-			await starter.locator('input[inputmode="decimal"]').fill('2.50');
-			await starter.getByRole('button', { name: 'Submit price', exact: true }).click();
-			await expect(starter.getByText('Answers and points', { exact: true })).toBeVisible();
-			await expect(starter.getByText('Answers and points', { exact: true })).toHaveCount(0);
+			await starter.getByLabel('Your answer', { exact: true }).fill('2.50');
+			await starter.getByRole('button', { name: 'Lock in', exact: true }).click();
+			await expect(starter.locator('[data-screen="result"]')).toBeVisible();
+			await expect(starter.locator('[data-screen="result"]')).toHaveCount(0);
 		}
 		await expect(page.getByRole('region', { name: 'Keep playing', exact: true })).toHaveCount(0);
 		await starter.getByRole('button', { name: 'Play again', exact: true }).click();
@@ -175,11 +175,11 @@ test('automatic starter can replay unchanged settings and start again after reco
 		await starter.getByRole('button', { name: 'Prepare next game', exact: true }).click();
 		expect((await prepared).ok()).toBeTruthy();
 		await starter.reload();
-		await starter.getByRole('button', { name: 'Start Game', exact: true }).click();
-		await expect(starter.locator('input[inputmode="decimal"]')).toHaveValue('');
-		await starter.locator('input[inputmode="decimal"]').fill('2.50');
-		await starter.getByRole('button', { name: 'Submit price', exact: true }).click();
-		await expect(starter.getByText('Answers and points', { exact: true })).toBeVisible();
+		await starter.getByRole('button', { name: 'Start game', exact: true }).click();
+		await expect(starter.getByLabel('Your answer', { exact: true })).toHaveValue('');
+		await starter.getByLabel('Your answer', { exact: true }).fill('2.50');
+		await starter.getByRole('button', { name: 'Lock in', exact: true }).click();
+		await expect(starter.locator('[data-screen="result"]')).toBeVisible();
 	} finally {
 		await context.close();
 	}

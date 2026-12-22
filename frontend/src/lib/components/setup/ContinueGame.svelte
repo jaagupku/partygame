@@ -1,12 +1,20 @@
 <script lang="ts">
-	import { presentationScope } from '#lib/presentation/scope.js';
 	import DrawingGameSetup from '#lib/components/drawing/DrawingGameSetup.svelte';
 	import CalorieGameSetup from '#lib/components/calories/CalorieGameSetup.svelte';
 	import { messages } from '#lib/i18n.js';
 	import { loadGameCatalog, type GameType } from '#lib/game-catalog.js';
 	import TriviaGameSetup from './TriviaGameSetup.svelte';
 	import PriceGameSetup from '#lib/components/prices/PriceGameSetup.svelte';
-	const { lobbyId, onprepared }: { lobbyId: string; onprepared: () => void } = $props();
+	const {
+		lobbyId,
+		quiet = false,
+		onprepared
+	}: {
+		lobbyId: string;
+		/** While another button is the main one. */
+		quiet?: boolean;
+		onprepared: () => void;
+	} = $props();
 	type Setup = {
 		run_id: string;
 		settings: GameSetupSettings;
@@ -84,19 +92,17 @@
 	}
 </script>
 
-<section class="card stack-md my-4" aria-label={$messages.continueGame.title}>
+<section class:open aria-label={$messages.continueGame.title}>
 	{#if !open}
-		<h2 class="text-2xl font-bold">{$messages.continueGame.title}</h2>
-		<div class="flex flex-wrap gap-3">
-			<button class="btn btn-primary" onclick={() => configure(false)}>
+		<div class="choices">
+			<button type="button" class="phone-action" class:quiet onclick={() => configure(false)}>
 				{$messages.continueGame.playAgain}
 			</button>
-			<button class="btn btn-ghost" onclick={() => configure(true)}>
+			<button type="button" class="phone-action quiet" onclick={() => configure(true)}>
 				{$messages.continueGame.chooseAnother}
 			</button>
 		</div>
 	{:else}
-		<p>{$messages.continueGame.help}</p>
 		{#if loading}<p role="status">{$messages.gameCatalog.loading}</p>
 		{:else if failed}
 			<p role="alert">{$messages.continueGame.loadFailed}</p>
@@ -126,42 +132,40 @@
 			{#if !setup.settings_complete && selected === setup.settings.game_type}<p role="status">
 					{$messages.continueGame.missingSettings}
 				</p>{/if}
-			<div style="display: contents" use:presentationScope={{ gameType: selected }}>
-				{#key formKey}
-					{#if selected === 'drawing_mashup'}
-						<DrawingGameSetup
-							initialSettings={selected === setup.settings.game_type ? setup.settings : undefined}
-							onsubmit={prepare}
-							oncancel={cancel}
-							submitLabel={$messages.continueGame.prepare}
-						/>
-					{:else if selected === 'calorie_guessing'}
-						<CalorieGameSetup
-							initialSettings={selected === setup.settings.game_type ? setup.settings : undefined}
-							onsubmit={prepare}
-							oncancel={cancel}
-							submitLabel={$messages.continueGame.prepare}
-						/>
-					{:else if selected === 'price_guessing'}
-						<PriceGameSetup
-							initialSettings={selected === setup.settings.game_type ? setup.settings : undefined}
-							onsubmit={prepare}
-							oncancel={cancel}
-							submitLabel={$messages.continueGame.prepare}
-						/>
-					{:else if selected === 'trivia'}
-						<TriviaGameSetup
-							initialSettings={selected === setup.settings.game_type ? setup.settings : undefined}
-							frozenTitle={setup.settings.game_type === 'trivia'
-								? (setup.definition_title ?? setup.settings.definition_id)
-								: undefined}
-							onsubmit={prepare}
-							oncancel={cancel}
-							submitLabel={$messages.continueGame.prepare}
-						/>
-					{/if}
-				{/key}
-			</div>
+			{#key formKey}
+				{#if selected === 'drawing_mashup'}
+					<DrawingGameSetup
+						initialSettings={selected === setup.settings.game_type ? setup.settings : undefined}
+						onsubmit={prepare}
+						oncancel={cancel}
+						submitLabel={$messages.continueGame.prepare}
+					/>
+				{:else if selected === 'calorie_guessing'}
+					<CalorieGameSetup
+						initialSettings={selected === setup.settings.game_type ? setup.settings : undefined}
+						onsubmit={prepare}
+						oncancel={cancel}
+						submitLabel={$messages.continueGame.prepare}
+					/>
+				{:else if selected === 'price_guessing'}
+					<PriceGameSetup
+						initialSettings={selected === setup.settings.game_type ? setup.settings : undefined}
+						onsubmit={prepare}
+						oncancel={cancel}
+						submitLabel={$messages.continueGame.prepare}
+					/>
+				{:else if selected === 'trivia'}
+					<TriviaGameSetup
+						initialSettings={selected === setup.settings.game_type ? setup.settings : undefined}
+						frozenTitle={setup.settings.game_type === 'trivia'
+							? (setup.definition_title ?? setup.settings.definition_id)
+							: undefined}
+						onsubmit={prepare}
+						oncancel={cancel}
+						submitLabel={$messages.continueGame.prepare}
+					/>
+				{/if}
+			{/key}
 		{/if}
 		{#if error}<p role="alert">{$messages.continueGame[error]}</p>{/if}
 		{#if !selected || loading || failed}<button
@@ -173,3 +177,27 @@
 			</button>{/if}
 	{/if}
 </section>
+
+<style>
+	.choices {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 10px;
+	}
+	.choices .phone-action {
+		font-size: 19px;
+		line-height: 1.1;
+	}
+	/* The setup takes over the phone until it is sent or closed. */
+	.open {
+		position: fixed;
+		inset: 0;
+		z-index: 60;
+		display: flex;
+		flex-direction: column;
+		gap: 20px;
+		overflow-y: auto;
+		background: var(--party-bg-a);
+		padding: 24px 18px;
+	}
+</style>

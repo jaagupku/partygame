@@ -112,6 +112,8 @@ class GameRuntimeService:
                         round_definition=round_definition,
                         round_number=round_index + 1,
                         total_rounds=total_rounds,
+                        step_number=index + 1,
+                        total_steps=len(compatible_steps),
                         is_round_end=index == len(compatible_steps) - 1,
                     )
                 )
@@ -214,6 +216,7 @@ class GameRuntimeService:
                 "drawing_votes": {},
                 "drawing_vote_order": [],
                 "drawing_score_updates": {},
+                "points_awarded": {},
                 "evaluated": False,
                 "buzzer_active": lobby.host_enabled
                 and step.player_input.kind == PlayerInputKind.BUZZER,
@@ -794,6 +797,7 @@ class GameRuntimeService:
                     schemas.UpdateScoreEvent(player_id=event.player_id, add_score=points),
                 )
                 updates.update(self.timing.reveal_answer_state(step))
+                updates["points_awarded"] = {event.player_id: points}
                 updates["display_phase"] = "answer_reveal"
                 updates["buzzed_player_id"] = event.player_id
                 await self.repo.set_step_cache(lobby.id, updates)
@@ -861,6 +865,10 @@ class GameRuntimeService:
                 schemas.UpdateScoreEvent(player_id=event.player_id, add_score=points),
             )
             events.append(score_event)
+            await self.repo.set_step_cache(
+                lobby.id,
+                {"points_awarded": state.get("points_awarded", {}) | {event.player_id: points}},
+            )
 
         if (
             self.snapshots.pending_review_count(
@@ -891,6 +899,17 @@ class GameRuntimeService:
             for player_id in answers
         }
         accepted_player_ids: set[str] = set()
+        points_awarded: dict[str, int] = {}
+
+        async def award(player_id: str, points: int):
+            new_score = await self.repo.get_player_score(lobby.id, player_id) + points
+            await self.repo.set_player_score(lobby.id, player_id, new_score)
+            updates[player_id] = new_score
+            points_awarded[player_id] = points
+            accepted_player_ids.add(player_id)
+            metric_updates[player_id]["correct_count"] = 1
+            metric_updates[player_id]["wrong_count"] = 0
+
         evaluation_type = await self.evaluation.resolve_evaluation_type(lobby, step)
 
         if evaluation_type == EvaluationType.EXACT_TEXT:
@@ -902,15 +921,7 @@ class GameRuntimeService:
             )
             for player_id, value in answers.items():
                 if self.evaluation.matches_exact_text_answer(value, accepted_answers, max_distance):
-                    new_score = (
-                        await self.repo.get_player_score(lobby.id, player_id)
-                        + step.evaluation.points
-                    )
-                    await self.repo.set_player_score(lobby.id, player_id, new_score)
-                    updates[player_id] = new_score
-                    accepted_player_ids.add(player_id)
-                    metric_updates[player_id]["correct_count"] = 1
-                    metric_updates[player_id]["wrong_count"] = 0
+                    await award(player_id, step.evaluation.points)
         elif evaluation_type == EvaluationType.EXACT_NUMBER:
             try:
                 expected = float(step.evaluation.answer)
@@ -923,15 +934,7 @@ class GameRuntimeService:
                     except TypeError, ValueError:
                         continue
                     if numeric == expected:
-                        new_score = (
-                            await self.repo.get_player_score(lobby.id, player_id)
-                            + step.evaluation.points
-                        )
-                        await self.repo.set_player_score(lobby.id, player_id, new_score)
-                        updates[player_id] = new_score
-                        accepted_player_ids.add(player_id)
-                        metric_updates[player_id]["correct_count"] = 1
-                        metric_updates[player_id]["wrong_count"] = 0
+                        await award(player_id, step.evaluation.points)
         elif evaluation_type in {
             EvaluationType.PRICE_CLOSENESS,
             EvaluationType.CALORIE_CLOSENESS,
@@ -943,12 +946,7 @@ class GameRuntimeService:
                     else price_points
                 )(value, step.evaluation.answer)
                 if delta > 0:
-                    new_score = await self.repo.get_player_score(lobby.id, player_id) + delta
-                    await self.repo.set_player_score(lobby.id, player_id, new_score)
-                    updates[player_id] = new_score
-                    accepted_player_ids.add(player_id)
-                    metric_updates[player_id]["correct_count"] = 1
-                    metric_updates[player_id]["wrong_count"] = 0
+                    await award(player_id, delta)
         elif evaluation_type == EvaluationType.CLOSEST_NUMBER:
             try:
                 target = float(step.evaluation.answer)
@@ -977,26 +975,13 @@ class GameRuntimeService:
                                 break
                     if delta <= 0:
                         continue
-                    new_score = await self.repo.get_player_score(lobby.id, player_id) + delta
-                    await self.repo.set_player_score(lobby.id, player_id, new_score)
-                    updates[player_id] = new_score
-                    accepted_player_ids.add(player_id)
-                    metric_updates[player_id]["correct_count"] = 1
-                    metric_updates[player_id]["wrong_count"] = 0
+                    await award(player_id, delta)
         elif evaluation_type == EvaluationType.ORDERING_MATCH:
             expected = step.evaluation.answer
             if isinstance(expected, list):
                 for player_id, value in answers.items():
                     if value == expected:
-                        new_score = (
-                            await self.repo.get_player_score(lobby.id, player_id)
-                            + step.evaluation.points
-                        )
-                        await self.repo.set_player_score(lobby.id, player_id, new_score)
-                        updates[player_id] = new_score
-                        accepted_player_ids.add(player_id)
-                        metric_updates[player_id]["correct_count"] = 1
-                        metric_updates[player_id]["wrong_count"] = 0
+                        await award(player_id, step.evaluation.points)
         elif evaluation_type == EvaluationType.MULTI_SELECT_WEIGHTED:
             answer = step.evaluation.answer
             option_scores = answer.get("option_scores") if isinstance(answer, dict) else None
@@ -1014,23 +999,13 @@ class GameRuntimeService:
                         continue
                     delta = sum(score_by_option.get(option, 0) for option in set(value))
                     if delta > 0:
-                        new_score = await self.repo.get_player_score(lobby.id, player_id) + delta
-                        await self.repo.set_player_score(lobby.id, player_id, new_score)
-                        updates[player_id] = new_score
-                        accepted_player_ids.add(player_id)
-                        metric_updates[player_id]["correct_count"] = 1
-                        metric_updates[player_id]["wrong_count"] = 0
+                        await award(player_id, delta)
         elif evaluation_type == EvaluationType.MAP_DISTANCE:
             for player_id, value in answers.items():
                 delta = self.evaluation.score_map_distance_answer(step, value)
                 if delta <= 0:
                     continue
-                new_score = await self.repo.get_player_score(lobby.id, player_id) + delta
-                await self.repo.set_player_score(lobby.id, player_id, new_score)
-                updates[player_id] = new_score
-                accepted_player_ids.add(player_id)
-                metric_updates[player_id]["correct_count"] = 1
-                metric_updates[player_id]["wrong_count"] = 0
+                await award(player_id, delta)
 
         await self.end_game.apply_player_metric_updates(lobby.id, metric_updates)
 
@@ -1039,6 +1014,7 @@ class GameRuntimeService:
             {
                 "evaluated": True,
                 "reviewed_player_ids": reviewed_player_ids,
+                "points_awarded": points_awarded,
             },
         )
         batch_id = uuid4().hex
@@ -1104,6 +1080,7 @@ class GameRuntimeService:
                 "evaluated": True,
                 "reviewed_player_ids": list(answers.keys()),
                 "drawing_score_updates": score_updates_by_player,
+                "points_awarded": score_updates_by_player,
             },
         )
         return [schemas.ScoresUpdatedEvent(updates=updates)]

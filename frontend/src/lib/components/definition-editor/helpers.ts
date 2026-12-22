@@ -1,4 +1,4 @@
-import { getMessages, formatSeconds } from '#lib/i18n.js';
+import { getMessages } from '#lib/i18n.js';
 import type { FlatStepItem } from './types';
 
 export type InputKindPresentation = {
@@ -712,26 +712,9 @@ export function buildFlatSteps(
 	return items;
 }
 
-export function stepPreview(step: StepDefinition): string {
-	if (step.body?.trim()) {
-		return step.body.trim();
-	}
-	if (step.player_input.prompt?.trim()) {
-		return step.player_input.prompt.trim();
-	}
-	return getMessages().editor.previewFallback;
-}
-
-export function stepBadges(step: StepDefinition): string[] {
-	const badges = [`${step.player_input.kind}`, `${step.evaluation.type_}`];
-	if (step.timer.seconds !== undefined) {
-		badges.push(formatSeconds(step.timer.seconds));
-	}
-	if (step.media) {
-		badges.push(step.media.type_);
-	}
-	return badges;
-}
+/** The boards have eight colours and shapes, and more answers would be too small on a TV. */
+export const MAX_OPTIONS = 8;
+export const MIN_OPTIONS = 2;
 
 export function getOrderingAnswer(step: StepDefinition): string[] {
 	const availableOptions = [...step.player_input.options];

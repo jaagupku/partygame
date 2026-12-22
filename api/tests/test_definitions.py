@@ -197,6 +197,21 @@ async def test_file_definition_provider_refreshes_cache_when_definition_changes(
 
 
 @pytest.mark.asyncio
+async def test_file_definition_provider_lists_question_counts(tmp_path):
+    provider = FileDefinitionProvider(games_dir=tmp_path)
+    definition = _music_definition()
+    second_round = definition.rounds[0].model_copy(deep=True)
+    second_round.id = "round2"
+    second_round.steps[0].id = "step2"
+    definition.rounds.append(second_round)
+    await provider.create(definition)
+
+    summaries = await provider.list_definitions()
+
+    assert [(item.id, item.question_count) for item in summaries] == [("music_night", 2)]
+
+
+@pytest.mark.asyncio
 async def test_file_definition_provider_creates_new_definition(tmp_path):
     provider = FileDefinitionProvider(games_dir=tmp_path)
     definition = _music_definition()
@@ -546,6 +561,7 @@ async def test_postgres_definition_provider_creates_loads_and_lists(postgres_pro
             id="music_night",
             title="Music Night",
             description="Songs and sounds",
+            question_count=1,
         )
     ]
 

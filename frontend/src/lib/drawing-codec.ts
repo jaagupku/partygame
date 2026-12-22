@@ -1,18 +1,27 @@
-export const DRAWING_CANVAS_WIDTH = 512;
-export const DRAWING_CANVAS_HEIGHT = 384;
-/** Classic questions draw landscape; Drawing Mashup turns the same canvas portrait. */
-export type DrawingOrientation = 'landscape' | 'portrait';
+/** The canvas takes the shape of the free space on each phone; its long side is always 512. */
+export type DrawingCanvasSize = { w: number; h: number };
+export const DRAWING_CANVAS_LONG_SIDE = 512;
+export const DRAWING_CANVAS_MIN_SHORT_SIDE = 256;
+/** A blank sheet, until the space for it is known. */
+export const DEFAULT_DRAWING_CANVAS: DrawingCanvasSize = { w: 384, h: 512 };
 
-export function drawingCanvasSize(orientation: DrawingOrientation = 'landscape') {
-	return orientation === 'portrait'
-		? ({ w: DRAWING_CANVAS_HEIGHT, h: DRAWING_CANVAS_WIDTH } as const)
-		: ({ w: DRAWING_CANVAS_WIDTH, h: DRAWING_CANVAS_HEIGHT } as const);
+/** The canvas that fills a space of this shape, from 1:2 to 2:1. */
+export function drawingCanvasFor(width: number, height: number): DrawingCanvasSize {
+	if (!(width > 0 && height > 0)) return DEFAULT_DRAWING_CANVAS;
+	const long = DRAWING_CANVAS_LONG_SIDE;
+	const short = Math.max(
+		DRAWING_CANVAS_MIN_SHORT_SIDE,
+		Math.round((long * Math.min(width, height)) / Math.max(width, height))
+	);
+	return width > height ? { w: long, h: short } : { w: short, h: long };
 }
 
 export function isDrawingCanvasSize(w: unknown, h: unknown): boolean {
 	return (
-		(w === DRAWING_CANVAS_WIDTH && h === DRAWING_CANVAS_HEIGHT) ||
-		(w === DRAWING_CANVAS_HEIGHT && h === DRAWING_CANVAS_WIDTH)
+		Number.isInteger(w) &&
+		Number.isInteger(h) &&
+		Math.max(w as number, h as number) === DRAWING_CANVAS_LONG_SIDE &&
+		Math.min(w as number, h as number) >= DRAWING_CANVAS_MIN_SHORT_SIDE
 	);
 }
 export const DRAWING_COLORS = [
@@ -88,10 +97,10 @@ export function encodeDrawingSubmission(
 	strokes: DrawingStroke[],
 	{
 		simplify = true,
-		orientation = 'landscape'
-	}: { simplify?: boolean; orientation?: DrawingOrientation } = {}
+		size = DEFAULT_DRAWING_CANVAS
+	}: { simplify?: boolean; size?: DrawingCanvasSize } = {}
 ): DrawingSubmission {
-	const { w, h } = drawingCanvasSize(orientation);
+	const { w, h } = size;
 	return {
 		w,
 		h,

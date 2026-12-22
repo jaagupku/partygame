@@ -27,7 +27,6 @@ function setup(activeStep = step) {
 		disabledBuzzerPlayerIds: [],
 		displayPhase: 'question_active',
 		drawingItems: [],
-		drawingVotedPlayerIds: [],
 		hasSubmitted: false,
 		playerId: 'p1',
 		onContinueInfoSlide: vi.fn(),
@@ -43,11 +42,11 @@ describe('reset question input', () => {
 		await fireEvent.input(view.getByRole('textbox'), { target: { value: 'first answer' } });
 		await fireEvent.click(view.getByRole('button'));
 		expect(onSubmitAnswer).toHaveBeenCalledWith('first answer');
-		expect((view.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
+		expect(view.getByText('Locked in')).toBeTruthy();
+		expect(view.queryByRole('textbox')).toBeNull();
 		await view.rerender({
 			activeStep: { ...step, timer: { ...step.timer, started_at: 200, ends_at: 230 } }
 		});
-		expect((view.getByRole('button') as HTMLButtonElement).disabled).toBe(false);
 		expect((view.getByRole('textbox') as HTMLInputElement).value).toBe('');
 		await fireEvent.input(view.getByRole('textbox'), { target: { value: 'second answer' } });
 		await fireEvent.click(view.getByRole('button'));
@@ -70,6 +69,8 @@ describe('reset question input', () => {
 			},
 			baseInputDisabled: true
 		});
+		expect(view.getByText('Time’s up')).toBeTruthy();
+		await view.rerender({ activeStep: step, baseInputDisabled: false });
 		expect((view.getByRole('textbox') as HTMLInputElement).value).toBe('draft');
 	});
 });
@@ -82,7 +83,7 @@ describe('editable answers', () => {
 			expect(view.component.autosubmitDraft(step.id)).toBe(false);
 			expect(onSubmitAnswer).not.toHaveBeenCalled();
 		}
-		await fireEvent.click(view.getByRole('button'));
+		await fireEvent.click(view.getByRole('button', { name: 'Lock in' }));
 		expect(onSubmitAnswer).toHaveBeenCalledWith('12.50');
 	});
 
@@ -93,13 +94,17 @@ describe('editable answers', () => {
 			input_options: ['A', 'B']
 		});
 		await fireEvent.click(view.getByRole('button', { name: 'A' }));
+		await fireEvent.click(view.getByRole('button', { name: 'Change answer' }));
+		expect(view.getByRole('button', { name: 'A' }).getAttribute('aria-pressed')).toBe('true');
 		await fireEvent.click(view.getByRole('button', { name: 'B' }));
 		expect(onSubmitAnswer.mock.calls.map(([value]) => value)).toEqual(['A', 'B']);
 		await view.rerender({ hasSubmitted: true });
+		expect(view.getByText('B · B')).toBeTruthy();
+		await fireEvent.click(view.getByRole('button', { name: 'Change answer' }));
 		await fireEvent.click(view.getByRole('button', { name: 'A' }));
 		expect(onSubmitAnswer).toHaveBeenLastCalledWith('A');
 		await view.rerender({ baseInputDisabled: true });
-		expect((view.getByRole('button', { name: 'B' }) as HTMLButtonElement).disabled).toBe(true);
+		expect(view.queryByRole('button')).toBeNull();
 	});
 
 	it('keeps a drawing vote selected and allows a different vote while voting is open', async () => {
@@ -114,7 +119,7 @@ describe('editable answers', () => {
 			]
 		});
 		await fireEvent.click(view.getByRole('button', { name: 'A' }));
-		await view.rerender({ drawingVotedPlayerIds: ['p1'] });
+		await view.rerender({ hasSubmitted: true });
 		expect(view.getByRole('button', { name: 'A' }).getAttribute('aria-pressed')).toBe('true');
 		await fireEvent.click(view.getByRole('button', { name: 'B' }));
 		expect(onSubmitDrawingVote.mock.calls.map(([value]) => value)).toEqual(['a', 'b']);

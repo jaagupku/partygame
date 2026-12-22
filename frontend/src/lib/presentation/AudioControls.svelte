@@ -8,7 +8,7 @@
 
 <details class="presentation-audio card" class:phone data-presentation-audio>
 	<summary>{$messages.presentationAudio.title}</summary>
-	<div class="grid gap-3 pt-3">
+	<div class="panel grid gap-3 pt-3">
 		{#if $blocked}<button class="btn btn-primary" onclick={() => system.activate()}>
 				{$messages.presentationAudio.enable}
 			</button>{/if}
@@ -67,15 +67,27 @@
 		max-width: min(20rem, calc(100 * var(--stage-vw) - 1.5rem));
 		font-size: 0.875rem;
 		background: var(--party-surface-strong);
-		backdrop-filter: blur(16px);
 	}
 	/* The TV stage: the sound menu reads from across the room too. */
 	:global(.game-stage) .presentation-audio {
-		top: 1.25rem;
-		right: 1.25rem;
-		padding: 0.75rem 1.1rem;
-		max-width: 28rem;
-		font-size: var(--tv-caption);
+		position: relative;
+		top: auto;
+		right: auto;
+		padding: 12px 24px;
+		border-radius: 20px;
+		color: var(--party-ink);
+		font-size: 26px;
+	}
+	/* Opens upwards from the lobby's bottom corner. */
+	:global(.game-stage) .panel {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + 12px);
+		width: 460px;
+		border: 1px solid var(--party-border);
+		border-radius: 20px;
+		background: var(--party-surface-strong);
+		padding: 24px;
 	}
 	.presentation-audio.phone {
 		position: relative;

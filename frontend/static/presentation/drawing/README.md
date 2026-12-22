@@ -1,10 +1,7 @@
-# Sketchbook and judging-stage assets
+# Drawing Mashup audio
 
-Original project artwork and synthesized audio, with no third-party samples.
-`sketchbook.svg` is the open spiral pad used on the home card, setup and lobby;
-`plot-twist.svg` is the comic burst shown when the judging stage takes over.
-All artwork is decorative. Topics, criteria, drawings and controls remain HTML
-or canvas.
+Original synthesized audio, with no third-party samples. The game has no artwork
+of its own: it is drawn with the shared design.
 
 Regenerate every WAV file from the repository root:
 

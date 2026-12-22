@@ -53,12 +53,12 @@ afterEach(() => {
 describe('drawing draft recovery', () => {
 	it('restores an unsent writing draft after a remount', async () => {
 		const first = player();
-		await fireEvent.input(first.component.getByLabelText('Drawing topic'), {
+		await fireEvent.input(first.component.getByLabelText('Topic to draw'), {
 			target: { value: 'A strange journey' }
 		});
 		first.component.unmount();
 		const second = player();
-		expect((second.component.getByLabelText('Drawing topic') as HTMLTextAreaElement).value).toBe(
+		expect((second.component.getByLabelText('Topic to draw') as HTMLTextAreaElement).value).toBe(
 			'A strange journey'
 		);
 		await pump();
@@ -68,12 +68,12 @@ describe('drawing draft recovery', () => {
 	});
 	it('saves edits made during an in-flight save using the acknowledged revision', async () => {
 		const { component, send } = player();
-		await fireEvent.input(component.getByLabelText('Drawing topic'), {
+		await fireEvent.input(component.getByLabelText('Topic to draw'), {
 			target: { value: 'First' }
 		});
 		await pump();
 		const first = send.mock.calls[0][0];
-		await fireEvent.input(component.getByLabelText('Drawing topic'), {
+		await fireEvent.input(component.getByLabelText('Topic to draw'), {
 			target: { value: 'Second' }
 		});
 		await pump();
@@ -94,18 +94,18 @@ describe('drawing draft recovery', () => {
 	});
 	it('keeps a newer local edit when refresh follows a save whose acknowledgement was lost', async () => {
 		const first = player();
-		await fireEvent.input(first.component.getByLabelText('Drawing topic'), {
+		await fireEvent.input(first.component.getByLabelText('Topic to draw'), {
 			target: { value: 'First' }
 		});
 		await pump();
-		await fireEvent.input(first.component.getByLabelText('Drawing topic'), {
+		await fireEvent.input(first.component.getByLabelText('Topic to draw'), {
 			target: { value: 'Second' }
 		});
 		first.component.unmount();
 		const next = view();
 		next.prompt = { topic: 'First', criterion: '', revision: 1 };
 		const second = player(next);
-		expect((second.component.getByLabelText('Drawing topic') as HTMLTextAreaElement).value).toBe(
+		expect((second.component.getByLabelText('Topic to draw') as HTMLTextAreaElement).value).toBe(
 			'Second'
 		);
 		await pump();
@@ -115,7 +115,7 @@ describe('drawing draft recovery', () => {
 	});
 	it('retains an in-flight local draft when the organizer pauses and retries after resume', async () => {
 		const { component, send } = player();
-		await fireEvent.input(component.getByLabelText('Drawing topic'), {
+		await fireEvent.input(component.getByLabelText('Topic to draw'), {
 			target: { value: 'Journey' }
 		});
 		await pump();
@@ -134,10 +134,11 @@ describe('drawing draft recovery', () => {
 		});
 		await pump();
 		expect(send).toHaveBeenCalledTimes(1);
-		expect((component.getByLabelText('Drawing topic') as HTMLTextAreaElement).value).toBe(
+		expect(component.getByText('Paused')).toBeTruthy();
+		await component.rerender({ view: view() });
+		expect((component.getByLabelText('Topic to draw') as HTMLTextAreaElement).value).toBe(
 			'Journey'
 		);
-		await component.rerender({ view: view() });
 		await pump();
 		expect(send).toHaveBeenLastCalledWith(
 			expect.objectContaining({ action: 'prompt', topic: 'Journey', revision: 0 })
@@ -145,10 +146,10 @@ describe('drawing draft recovery', () => {
 	});
 	it('waits for the draft acknowledgement before marking the player ready', async () => {
 		const { component, send } = player();
-		await fireEvent.input(component.getByLabelText('Drawing topic'), {
+		await fireEvent.input(component.getByLabelText('Topic to draw'), {
 			target: { value: 'Journey' }
 		});
-		await fireEvent.input(component.getByLabelText('Voting criterion'), {
+		await fireEvent.input(component.getByLabelText('Plot twist to vote on'), {
 			target: { value: 'Most chaotic' }
 		});
 		await fireEvent.click(component.getByRole('button', { name: 'Done' }));
@@ -199,14 +200,14 @@ it('rotates the gallery at seven seconds and supports pause and manual navigatio
 		language: 'en'
 	});
 	await vi.advanceTimersByTimeAsync(6000);
-	expect(getByRole('heading', { name: 'Drawing gallery · 1/3' })).toBeTruthy();
+	expect(getByRole('heading', { name: 'Topic 0' })).toBeTruthy();
 	await vi.advanceTimersByTimeAsync(1000);
-	expect(getByRole('heading', { name: 'Drawing gallery · 2/3' })).toBeTruthy();
+	expect(getByRole('heading', { name: 'Topic 1' })).toBeTruthy();
 	await fireEvent.click(getByRole('button', { name: 'Pause' }));
 	await vi.advanceTimersByTimeAsync(8000);
-	expect(getByRole('heading', { name: 'Drawing gallery · 2/3' })).toBeTruthy();
+	expect(getByRole('heading', { name: 'Topic 1' })).toBeTruthy();
 	await fireEvent.click(getByRole('button', { name: 'Next' }));
-	expect(getByRole('heading', { name: 'Drawing gallery · 3/3' })).toBeTruthy();
+	expect(getByRole('heading', { name: 'Topic 2' })).toBeTruthy();
 });
 
 it('does not save again when the pointer leaves an idle canvas', async () => {
@@ -247,7 +248,7 @@ it('blocks the entire ballot for artists and restores voting on the next matchup
 		}
 	};
 	const { component, send } = player(current);
-	expect(component.getByText("You can't vote right now")).toBeTruthy();
+	expect(component.getByText('You sit this vote out')).toBeTruthy();
 	expect(component.queryAllByRole('button')).toHaveLength(0);
 	expect(component.queryAllByRole('checkbox')).toHaveLength(0);
 	await pump();
@@ -263,8 +264,8 @@ it('blocks the entire ballot for artists and restores voting on the next matchup
 			}
 		}
 	});
-	expect(component.queryByText("You can't vote right now")).toBeNull();
-	await fireEvent.click(component.getByRole('button', { name: /^A$/ }));
+	expect(component.queryByText('You sit this vote out')).toBeNull();
+	await fireEvent.click(component.getByRole('button', { name: 'Drawing A' }));
 	await pump();
 	expect(send).toHaveBeenCalledWith(
 		expect.objectContaining({

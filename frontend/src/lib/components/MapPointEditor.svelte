@@ -42,6 +42,8 @@
 		showGuesses?: boolean;
 		showLines?: boolean;
 		showBounds?: boolean;
+		/** Points written on the scoring circles. */
+		showRadiusLabels?: boolean;
 		editableBounds?: boolean;
 		scoringAnswer?: MapDistanceAnswer | null;
 		editableScoring?: boolean;
@@ -72,6 +74,7 @@
 		showGuesses = undefined,
 		showLines = undefined,
 		showBounds = undefined,
+		showRadiusLabels = true,
 		editableBounds = undefined,
 		scoringAnswer = null,
 		editableScoring = undefined,
@@ -294,7 +297,8 @@
 		if (!map || !effectiveLockViewToBounds) {
 			return configuredMinZoom;
 		}
-		const lockedMinZoom = map.getBoundsZoom(mapBoundsTuple, true);
+		// The whole area stays reachable, also on a tall phone.
+		const lockedMinZoom = map.getBoundsZoom(mapBoundsTuple, false);
 		if (!Number.isFinite(lockedMinZoom)) {
 			return configuredMinZoom;
 		}
@@ -366,7 +370,9 @@
 		}
 		const latLng: [number, number] = [correctPoint.lat, correctPoint.lng];
 		if (!correctMarker) {
-			correctMarker = leaflet.marker(latLng, { icon: pointIcon('correct') }).addTo(map);
+			correctMarker = leaflet
+				.marker(latLng, { icon: pointIcon('correct'), zIndexOffset: 1000 })
+				.addTo(map);
 			return;
 		}
 		correctMarker.setLatLng(latLng);
@@ -469,7 +475,9 @@
 				})
 				.addTo(scoringLayer)
 				.bindTooltip(radius.label, { sticky: true });
-			for (const labelPoint of labelPointsAroundDistance(center, radius.distance_m)) {
+			for (const labelPoint of showRadiusLabels
+				? labelPointsAroundDistance(center, radius.distance_m)
+				: []) {
 				leaflet
 					.marker([labelPoint.lat, labelPoint.lng], {
 						interactive: false,

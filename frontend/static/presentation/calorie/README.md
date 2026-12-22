@@ -1,10 +1,7 @@
-# Retro fitness studio assets
+# Calorie Guessing audio
 
-Original project artwork and synthesized audio, with no third-party samples.
-The thinking, reveal and celebrate coach SVGs share the same sweatband, outfit
-and rounded silhouette; `studio.svg` combines the welcoming pose with a mirror,
-clock, mats and weights.
-All artwork is decorative. Nutrition information and player controls remain HTML.
+Original synthesized audio, with no third-party samples. The game has no artwork
+of its own: it is drawn with the shared design.
 
 Regenerate all nine WAV files from the repository root:
 
@@ -27,5 +24,5 @@ The shared presentation engine owns mute/volume preferences, autoplay activation
 cue deduplication, ducking, pause/disconnection/visibility fades and cleanup.
 
 The complete bundle is about 1.8 MB. Browser decoding/playback can be checked with
-`e2e/calorie-style.spec.ts`. Automated peak/seam and playback checks do not replace
+`e2e/calorie-sound.spec.ts`. Automated peak/seam and playback checks do not replace
 listening on actual speakers to judge mix, transitions and conversational volume.

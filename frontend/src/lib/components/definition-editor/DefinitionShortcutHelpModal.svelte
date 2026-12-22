@@ -27,7 +27,7 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<div use:modalPortal class="fixed inset-0 z-50 overflow-y-auto bg-slate-950/55 p-4 md:p-8">
+<div use:modalPortal class="fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 md:p-8">
 	<div class="theme-surface mx-auto w-full max-w-2xl rounded-[2rem] border p-6 shadow-2xl">
 		<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
 			<div>

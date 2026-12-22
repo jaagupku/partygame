@@ -27,6 +27,11 @@ const catalog = [
 	}
 ];
 const definition = { id: 'quiz_demo', title: 'Demo', rounds: [] };
+const preview = (id: string, round: string) => ({
+	...definition,
+	id,
+	rounds: [{ id: 'r1', title: round, steps: [] }]
+});
 const response = (body: unknown, ok = true) => ({ ok, json: async () => body });
 let fetchMock: ReturnType<typeof vi.fn>;
 
@@ -49,7 +54,7 @@ afterEach(() => {
 });
 
 describe('game selector', () => {
-	it('links both playable games and Join', async () => {
+	it('links both playable games and joins with a typed code', async () => {
 		render(Home);
 		expect((await screen.findByRole('link', { name: 'Trivia' })).getAttribute('href')).toBe(
 			'/create?game=trivia'
@@ -57,7 +62,9 @@ describe('game selector', () => {
 		expect(screen.getByRole('link', { name: 'Price Guessing' }).getAttribute('href')).toBe(
 			'/create?game=price_guessing'
 		);
-		expect(screen.getByRole('link', { name: 'Join' }).getAttribute('href')).toBe('/play');
+		await fireEvent.input(screen.getByRole('textbox'), { target: { value: 'abcde' } });
+		await fireEvent.click(screen.getByRole('button', { name: 'Join' }));
+		expect(goto).toHaveBeenCalledWith('/play?code=ABCDE');
 	});
 
 	it('recovers from a catalog request failure', async () => {
@@ -72,14 +79,16 @@ describe('game selector', () => {
 		page.url = new URL(`http://localhost/create?game=${id}`);
 		render(Create);
 		await screen.findByText('This game is not available yet.');
-		expect(screen.queryByRole('button', { name: 'Start Game' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Create lobby' })).toBeNull();
 	});
 
 	it.each([true, false])('creates Trivia in hosted=%s mode from a legacy URL', async (hosted) => {
 		render(Create);
-		const start = await screen.findByRole('button', { name: 'Start Game' });
+		const start = await screen.findByRole('button', { name: 'Create lobby' });
 		await waitFor(() => expect((start as HTMLButtonElement).disabled).toBe(false));
-		if (!hosted) await fireEvent.click(screen.getByRole('checkbox'));
+		await fireEvent.click(
+			screen.getByRole('radio', { name: hosted ? 'Host on a phone' : 'Runs itself' })
+		);
 		await fireEvent.click(start);
 		await waitFor(() => expect(goto).toHaveBeenCalledWith('/host/ABCDE'));
 		const call = fetchMock.mock.calls.find(([url]) => url === '/api/v1/lobby/create');
@@ -92,7 +101,7 @@ describe('game selector', () => {
 
 	it('keeps setup available after failed creation and allows retry', async () => {
 		render(Create);
-		const start = await screen.findByRole('button', { name: 'Start Game' });
+		const start = await screen.findByRole('button', { name: 'Create lobby' });
 		await waitFor(() => expect((start as HTMLButtonElement).disabled).toBe(false));
 		fetchMock.mockResolvedValueOnce(response({}, false));
 		await fireEvent.click(start);
@@ -109,7 +118,7 @@ describe('game selector', () => {
 		await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 		await waitFor(() =>
 			expect(
-				(screen.getByRole('button', { name: 'Start Game' }) as HTMLButtonElement).disabled
+				(screen.getByRole('button', { name: 'Create lobby' }) as HTMLButtonElement).disabled
 			).toBe(false)
 		);
 	});
@@ -124,16 +133,16 @@ describe('game selector', () => {
 				return new Promise<ReturnType<typeof response>>((resolve) => {
 					resolveOld = resolve;
 				});
-			return response({ ...definition, id: 'second', description: 'New pack preview' });
+			return response(preview('second', 'New pack round'));
 		});
 		render(Create);
-		await screen.findByRole('combobox');
+		await screen.findByRole('radio', { name: 'Second' });
 		await waitFor(() => expect(fetchMock).toHaveBeenCalledWith('/api/v1/definitions/quiz_demo'));
-		await fireEvent.change(screen.getByRole('combobox'), { target: { value: 'second' } });
-		await screen.findByText('New pack preview');
-		resolveOld(response({ ...definition, description: 'Stale pack preview' }));
-		await waitFor(() => expect(screen.queryByText('Stale pack preview')).toBeNull());
-		expect(screen.getByText('New pack preview')).toBeTruthy();
+		await fireEvent.click(screen.getByRole('radio', { name: 'Second' }));
+		await screen.findByText('New pack round');
+		resolveOld(response(preview('quiz_demo', 'Stale pack round')));
+		await waitFor(() => expect(screen.queryByText('Stale pack round')).toBeNull());
+		expect(screen.getByText('New pack round')).toBeTruthy();
 	});
 
 	it('retries a failed preview before permitting creation', async () => {
@@ -144,14 +153,14 @@ describe('game selector', () => {
 		});
 		render(Create);
 		await screen.findByText('Could not load this game pack. Please try again.');
-		expect((screen.getByRole('button', { name: 'Start Game' }) as HTMLButtonElement).disabled).toBe(
-			true
-		);
+		expect(
+			(screen.getByRole('button', { name: 'Create lobby' }) as HTMLButtonElement).disabled
+		).toBe(true);
 		fetchMock.mockResolvedValueOnce(response(definition));
 		await fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
 		await waitFor(() =>
 			expect(
-				(screen.getByRole('button', { name: 'Start Game' }) as HTMLButtonElement).disabled
+				(screen.getByRole('button', { name: 'Create lobby' }) as HTMLButtonElement).disabled
 			).toBe(false)
 		);
 	});

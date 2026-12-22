@@ -1,68 +1,47 @@
 <script lang="ts">
-	import 'iconify-icon';
 	import { appColorMode, type AppColorMode } from '#lib/theme.js';
 	import { messages } from '#lib/i18n.js';
 
-	const modes: { value: AppColorMode; icon: string }[] = [
-		{ value: 'light', icon: 'fluent:weather-sunny-16-filled' },
-		{ value: 'dark', icon: 'fluent:weather-moon-16-filled' },
-		{ value: 'system', icon: 'fluent:desktop-16-filled' }
-	];
-
-	function modeLabel(mode: AppColorMode) {
-		if (mode === 'light') {
-			return $messages.theme.light;
-		}
-		if (mode === 'dark') {
-			return $messages.theme.dark;
-		}
-		return $messages.theme.system;
-	}
+	/** One button: each press moves on to the next of light, dark and "same as the device". */
+	const order: AppColorMode[] = ['light', 'dark', 'system'];
+	const icons: Record<AppColorMode, string> = {
+		light:
+			'M12 8a4 4 0 1 0 0.01 0ZM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5',
+		dark: 'M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z',
+		system: 'M3 4h18v12H3zM9 20h6M12 16v4'
+	};
+	const label = $derived($messages.theme[$appColorMode]);
 </script>
 
-<div class="theme-mode-toggle" aria-label={$messages.theme.appTheme}>
-	{#each modes as mode}
-		<button
-			type="button"
-			class:theme-mode-active={$appColorMode === mode.value}
-			aria-label={modeLabel(mode.value)}
-			aria-pressed={$appColorMode === mode.value}
-			title={modeLabel(mode.value)}
-			onclick={() => appColorMode.set(mode.value)}
-		>
-			<iconify-icon icon={mode.icon}></iconify-icon>
-		</button>
-	{/each}
-</div>
+<button
+	type="button"
+	class="theme-mode-toggle"
+	aria-label={`${$messages.theme.appTheme}: ${label}`}
+	title={`${$messages.theme.appTheme}: ${label}`}
+	onclick={() => appColorMode.set(order[(order.indexOf($appColorMode) + 1) % order.length])}
+>
+	<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icons[$appColorMode]} /></svg>
+</button>
 
-<style lang="postcss">
-	.theme-mode-toggle {
-		display: inline-flex;
-		align-items: center;
-		gap: 0.15rem;
-		border: 1px solid var(--party-border);
-		border-radius: 999px;
-		background: var(--party-surface-strong);
-		padding: 0.15rem;
-		box-shadow: 0 10px 25px rgb(15 23 42 / 0.08);
-	}
-
-	.theme-mode-toggle button {
+<style>
+	button {
 		display: grid;
-		width: 2rem;
-		height: 2rem;
-		place-items: center;
-		border-radius: 999px;
+		width: 44px;
+		height: 44px;
+		border-radius: 50%;
 		color: var(--party-subtle);
-		transition:
-			background 150ms ease,
-			color 150ms ease,
-			box-shadow 150ms ease;
+		place-items: center;
 	}
-
-	.theme-mode-toggle button.theme-mode-active {
-		background: var(--party-primary);
-		color: white;
-		box-shadow: 0 3px 10px rgb(15 23 42 / 0.14);
+	button:hover {
+		color: var(--party-ink);
+	}
+	svg {
+		width: 22px;
+		height: 22px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
 	}
 </style>

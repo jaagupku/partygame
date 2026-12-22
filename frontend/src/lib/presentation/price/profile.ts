@@ -1,5 +1,4 @@
 import type { PresentationProfile } from '../registry';
-import StoreDecoration from './StoreDecoration.svelte';
 const asset = (name: string, prominent = false) => ({
 	src: `/presentation/price/audio/${name}.wav`,
 	prominent
@@ -7,35 +6,6 @@ const asset = (name: string, prominent = false) => ({
 
 export const pricePresentation: PresentationProfile = {
 	gameType: 'price_guessing',
-	appearance: {
-		colorScheme: 'light',
-		palette: {
-			background: '#f8f1df',
-			backgroundAlt: '#f0e7cf',
-			backgroundWarm: '#fff7e5',
-			surface: '#fffaf0',
-			surfaceStrong: '#fffdf7',
-			border: '#b9c5b5',
-			ink: '#183e3a',
-			subtle: '#52635b',
-			primary: '#17665b',
-			primaryStrong: '#104c43',
-			accent: '#efbb45',
-			accentStrong: '#855900',
-			danger: '#b63f32',
-			dangerStrong: '#8e2d23'
-		},
-		tokens: {
-			'--presentation-heading-font':
-				"'Barlow Condensed', 'Arial Narrow', 'Liberation Sans Narrow', 'Nunito', sans-serif",
-			'--presentation-font': "'Nunito', system-ui, sans-serif",
-			'--presentation-card-radius': '0.8rem',
-			'--presentation-border-width': '2px',
-			'--presentation-card-shadow': '0 5px 0 #183e3a12',
-			'--presentation-transition': '180ms ease-out'
-		},
-		Decoration: StoreDecoration
-	},
 	audio: {
 		music: '/presentation/price/audio/store-loop.wav',
 		effects: {

@@ -6,7 +6,6 @@ import type { AudioVoice } from './audio-driver';
 import type { PresentationProfile } from './registry';
 const profile: PresentationProfile = {
 	gameType: 'price_guessing',
-	appearance: { palette: {} },
 	audio: { music: 'lobby.wav', effects: { reveal: { src: 'reveal.wav', prominent: true } } },
 	variants: { finale: { music: 'finale.wav' } }
 };

@@ -76,3 +76,25 @@ export function normalizePlayerProfile(
 		avatar_asset_id: null
 	};
 }
+
+const AVATAR_COLORS = [
+	'#7cc8ff',
+	'#ffb36b',
+	'#c4a8ff',
+	'#7de0b8',
+	'#ff9fb8',
+	'#f4e07a',
+	'#9aa8ff',
+	'#e4e4ee',
+	'#5fd4e6',
+	'#ff8f6b',
+	'#b6e36b',
+	'#e58bff'
+];
+
+/** The same player gets the same colour on every screen; tells apart players who share an animal. */
+export function avatarColor(name: string): string {
+	let hash = 0;
+	for (const letter of name.trim()) hash = (hash * 31 + letter.codePointAt(0)!) >>> 0;
+	return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}

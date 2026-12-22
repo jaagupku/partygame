@@ -24,6 +24,7 @@ class DefinitionSummary(BaseModel):
     owner_user_id: str | None = None
     owner_display_name: str | None = None
     can_edit: bool = False
+    question_count: int = 0
 
 
 class GameDefinitionPayload(GameDefinition):
@@ -141,6 +142,7 @@ class FileDefinitionProvider(DefinitionProvider):
                     id=definition.id,
                     title=definition.title,
                     description=definition.description,
+                    question_count=sum(len(item.steps) for item in definition.rounds),
                 )
             )
         return definitions
@@ -277,6 +279,9 @@ class PostgresDefinitionProvider(DefinitionProvider):
                     owner_user_id=record.owner_user_id,
                     owner_display_name=owner_display_name,
                     can_edit=self._can_edit(record, user),
+                    question_count=sum(
+                        len(item.get("steps", [])) for item in record.payload.get("rounds", [])
+                    ),
                 )
             )
         return definitions
