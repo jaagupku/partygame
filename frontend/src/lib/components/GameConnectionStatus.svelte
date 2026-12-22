@@ -1,5 +1,4 @@
 <script lang="ts">
-	import { presentationPortal } from '#lib/presentation/scope.js';
 	import { messages } from '#lib/i18n.js';
 
 	interface Props {
@@ -35,10 +34,25 @@
 {/if}
 
 {#if showStatusChip}
-	<div
-		use:presentationPortal
-		class="theme-soft-danger fixed bottom-4 left-4 z-20 rounded-full border px-4 py-2 text-sm font-bold uppercase tracking-[0.16em] shadow-lg backdrop-blur"
-	>
+	<div class="chip">
 		{normalizedLabel}
 	</div>
 {/if}
+
+<style>
+	.chip {
+		position: fixed;
+		bottom: 1rem;
+		left: 1rem;
+		z-index: 20;
+		border-radius: 999px;
+		background: var(--party-danger);
+		color: var(--party-on-danger);
+		padding: 0.5rem 1rem;
+		font-size: 0.875rem;
+		font-weight: 700;
+	}
+	:global(.game-stage) .chip {
+		font-size: 28px;
+	}
+</style>

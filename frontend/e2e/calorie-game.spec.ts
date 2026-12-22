@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type BrowserContext, type Page } from '@playwright/test';
+import { expectStageReadable } from './stage';
 
 type Mode = 'guess' | 'compare' | 'mixed';
 const imageSelector = 'img[src^="/api/v1/media/"]';
@@ -33,7 +34,7 @@ async function start(
 	await page.getByLabel('Progression').selectOption(String(hosted));
 	if (!hosted) await page.getByLabel('Correct calorie reveal time').selectOption(revealSeconds);
 	const creation = page.waitForResponse((r) => r.url().endsWith('/api/v1/lobby/create'));
-	await page.getByRole('button', { name: 'Start Game', exact: true }).click();
+	await page.getByRole('button', { name: 'Create lobby', exact: true }).click();
 	const lobby = await (await creation).json();
 	const contexts: BrowserContext[] = [];
 	let host: Page | undefined;
@@ -64,27 +65,30 @@ async function start(
 		})
 	);
 	await phone.goto(`/play/${lobby.join_code}`);
-	await (host ?? phone).getByRole('button', { name: 'Start Game', exact: true }).click();
-	await expect(phone.locator(imageSelector)).not.toHaveCount(0, { timeout: 20_000 });
+	await (host ?? phone).getByRole('button', { name: 'Start game', exact: true }).click();
+	await expectQuestion(phone, 20_000);
 	return { phone, host, contexts, frames };
 }
 
+/** The phone's number field, in either language. */
+const keypad = (phone: Page) => phone.getByLabel(/^(Your answer|Sinu vastus)$/);
+const compareOptions = (phone: Page) => phone.locator('.panel button[aria-pressed]:has(img)');
+
+/** The question is on the phone and can be answered. */
+async function expectQuestion(phone: Page, timeout = 10_000) {
+	await expect(keypad(phone).or(compareOptions(phone)).first()).toBeEnabled({ timeout });
+}
+
 async function answer(phone: Page, locale = 'en') {
-	const input = phone.locator('input[inputmode="numeric"]');
+	await expectQuestion(phone);
+	const input = keypad(phone);
 	if (await input.count()) {
 		await input.fill('250');
 		await phone
-			.getByRole('button', {
-				name: locale === 'en' ? 'Submit guess' : 'Saada pakkumine',
-				exact: true
-			})
+			.getByRole('button', { name: locale === 'en' ? 'Lock in' : 'Kinnita', exact: true })
 			.click();
 	} else {
-		const option = phone
-			.locator('button')
-			.filter({ has: phone.locator(imageSelector) })
-			.first();
-		await option.focus();
+		await compareOptions(phone).first().focus();
 		await phone.keyboard.press('Enter');
 	}
 }
@@ -98,34 +102,33 @@ for (const mode of ['guess', 'compare', 'mixed'] as const) {
 			const { phone, host, contexts, frames } = await start(browser, page, mode, hosted);
 			try {
 				await phone.reload();
-				await expect(phone.locator(imageSelector)).not.toHaveCount(0);
+				await expectQuestion(phone);
 				expect(JSON.stringify(frames)).not.toContain('source_url');
-				await expect(phone.getByText(/kcal per 100 (g|ml)/).first()).toBeVisible();
 				expect(JSON.stringify(frames)).not.toContain('"kcal":');
-				const displayTitles = await page
-					.locator('.price-stage-products img')
-					.evaluateAll((images) => images.map((img) => img.getAttribute('alt')));
-				expect(
-					await phone
-						.locator(imageSelector)
-						.evaluateAll((images) => images.map((img) => img.getAttribute('alt')))
-				).toEqual(displayTitles);
-				const boxes = await page.locator('.price-stage-products img').evaluateAll((images) =>
-					images.map((img) => {
-						const r = img.getBoundingClientRect();
-						return {
-							y: r.y,
-							width: r.width,
-							height: r.height,
-							loaded: (img as HTMLImageElement).naturalWidth > 0
-						};
-					})
+				const images = page.locator('.game-stage').locator(imageSelector);
+				const titles = await images.evaluateAll((nodes) =>
+					nodes.map((node) => node.getAttribute('alt')!)
 				);
-				expect(boxes.length).toBeGreaterThan(0);
+				expect(titles.length).toBeGreaterThan(0);
+				// The phone names the same products in the same order; only comparisons repeat pictures.
+				if (titles.length === 1)
+					await expect(phone.locator('.panel .product')).toHaveText(titles[0]);
+				else await expect(compareOptions(phone).locator('b')).toHaveText(titles);
+				const boxes = await images.evaluateAll((nodes) => {
+					const scale = 1920 / document.querySelector('.game-stage')!.getBoundingClientRect().width;
+					return nodes.map((node) => {
+						const r = node.getBoundingClientRect();
+						return {
+							y: r.y * scale,
+							width: r.width * scale,
+							height: r.height * scale,
+							loaded: (node as HTMLImageElement).naturalWidth > 0
+						};
+					});
+				});
 				for (const box of boxes) {
 					expect(box.loaded).toBeTruthy();
-					expect(box.height).toBeGreaterThan(400);
-					expect(box.y).toBeGreaterThan(200);
+					expect(box.height).toBeGreaterThan(350);
 				}
 				if (boxes.length === 2) {
 					expect(Math.abs(boxes[0].width - boxes[1].width)).toBeLessThan(1);
@@ -134,64 +137,36 @@ for (const mode of ['guess', 'compare', 'mixed'] as const) {
 				await page.screenshot({ path: testInfo.outputPath('display.png') });
 				await phone.screenshot({ path: testInfo.outputPath('phone.png'), fullPage: true });
 				if (mode === 'guess') {
-					await phone.locator('input[inputmode="numeric"]').fill('1.001');
-					await expect(
-						phone.getByRole('button', { name: 'Submit guess', exact: true })
-					).toBeDisabled();
+					await keypad(phone).fill('1.001');
+					await expect(phone.getByRole('button', { name: 'Lock in', exact: true })).toBeDisabled();
 				}
-				// Reduced motion shows the final choice placement without travel.
-				if (mode === 'compare' && hosted) await page.emulateMedia({ reducedMotion: 'reduce' });
 				await answer(phone);
-				await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible();
-				await expect(page.getByText('Answers and points', { exact: true })).toBeVisible();
-				if (mode === 'compare') {
-					// Avatars travel to their chosen product before the winner is marked.
-					const choice = page.locator('.choice-reveal');
-					await expect(choice).toBeVisible();
-					await expect(choice.locator('.choice-player')).not.toHaveCount(0);
-					if (hosted) {
-						await expect(page.locator('.choice-reveal.choice-revealed')).toBeVisible({
-							timeout: 1000
-						});
-					} else {
-						await page.screenshot({ path: testInfo.outputPath('choice-moving.png') });
-					}
-					await expect(choice.locator('.choice-correct .choice-ribbon')).toHaveText(
-						'More calories'
-					);
-					await expect(choice.locator('.choice-option')).toHaveCount(2);
-					await expect(choice.locator('.choice-wrong')).toHaveCount(1);
-					await expect(phone.locator('.guess-reveal-correct')).toContainText('More calories');
-				}
+				await expect(phone.locator('[data-screen="result"]')).toBeVisible();
+				await expect(page.getByText('Answer reveal', { exact: true })).toBeVisible();
+				if (titles.length === 2) {
+					// The tiles stay where they were; the winner is marked and faces join their choice.
+					const tiles = page.locator('[data-product]');
+					await expect(tiles).toHaveCount(2);
+					await expect(page.locator('[data-product][data-correct="true"]')).toHaveCount(1);
+					await expect(tiles.first().locator('.voters .face')).toHaveCount(1);
+					expect(
+						await images.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('alt')))
+					).toEqual(titles);
+				} else await expect(page.locator('[data-answer]').first()).toBeVisible();
+				await expect(page.locator('.tray [data-player-id]')).toHaveCount(1);
 				await page.screenshot({ path: testInfo.outputPath('reveal.png') });
-				await page.evaluate(async () => {
-					if (document.fullscreenElement) await document.exitFullscreen();
-				});
-				await page.setViewportSize({ width: 1280, height: 720 });
-				// The stage rescales a frame after the window does.
-				await expect
-					.poll(async () => {
-						const result = await page
-							.locator('.calorie-reveal .guess-result')
-							.first()
-							.boundingBox();
-						return result!.y + result!.height;
-					})
-					.toBeLessThan(720);
-				await page.screenshot({ path: testInfo.outputPath('reveal-1280.png') });
-
+				await expect(page.getByText(/per 100 (g|ml)/).first()).toBeVisible();
+				await expectStageReadable(page);
 				await phone.reload();
-				await expect(phone.getByRole('link', { name: 'View product' })).not.toHaveCount(0);
+				await expect(phone.locator('[data-screen="result"]')).toBeVisible();
 				expect(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
 					false
 				);
 				if (host) {
-					await expect(host.getByText('Manual score', { exact: true })).toHaveCount(0);
-					await expect(
-						host.getByRole('button', { name: 'Reset Question', exact: true })
-					).toBeDisabled();
+					await expect(host.getByRole('button', { name: 'Points', exact: true })).toHaveCount(0);
+					await expect(host.getByRole('button', { name: 'Restart', exact: true })).toBeDisabled();
 					await host.getByRole('button', { name: /^Next question/ }).click();
-					await expect(phone.getByText('Answers and points', { exact: true })).toHaveCount(0);
+					await expect(phone.locator('[data-screen="result"]')).toHaveCount(0);
 				}
 			} finally {
 				for (const context of contexts) await context.close();
@@ -204,8 +179,7 @@ test('Estonian phone instructions and reveal', async ({ browser, page }) => {
 	const { phone, contexts } = await start(browser, page, 'mixed', true, 'et');
 	try {
 		await answer(phone, 'et');
-		await expect(phone.getByText('Vastused ja punktid', { exact: true })).toBeVisible();
-		await expect(phone.getByRole('link', { name: 'Vaata toodet' })).not.toHaveCount(0);
+		await expect(phone.locator('[data-screen="result"]')).toContainText(/Seekord mitte|\+/);
 	} finally {
 		for (const context of contexts) await context.close();
 	}
@@ -223,7 +197,7 @@ test('empty content and request failures keep launch disabled and allow retry', 
 	});
 	await page.goto('/create?game=calorie_guessing');
 	await page.getByRole('button', { name: 'Try again', exact: true }).click();
-	await expect(page.getByRole('button', { name: 'Start Game', exact: true })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Create lobby', exact: true })).toBeDisabled();
 	expect(attempts).toBe(2);
 });
 
@@ -234,14 +208,15 @@ test('automatic mixed game reaches finale, including a missing timed-out answer'
 	const { phone, contexts, frames } = await start(browser, page, 'mixed', false, 'en', '15');
 	try {
 		for (let question = 0; question < 5; question++) {
-			await expect(phone.locator(imageSelector)).not.toHaveCount(0);
+			await expectQuestion(phone, 20_000);
 			if (question < 4) await answer(phone);
-			await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible({
+			await expect(phone.locator('[data-screen="result"]')).toBeVisible({
 				timeout: 20_000
 			});
-			if (question === 4) await expect(phone.getByText('No answer', { exact: true })).toBeVisible();
+			if (question === 4)
+				await expect(phone.getByRole('heading', { name: 'Not this time' })).toBeVisible();
 			if (question < 4) {
-				await expect(phone.getByText('Answers and points', { exact: true })).toHaveCount(0, {
+				await expect(phone.locator('[data-screen="result"]')).toHaveCount(0, {
 					timeout: 20_000
 				});
 			}
@@ -254,16 +229,16 @@ test('automatic mixed game reaches finale, including a missing timed-out answer'
 		await phone.getByRole('button', { name: 'Prepare next game', exact: true }).click();
 		expect((await continued).ok()).toBeTruthy();
 		await phone.reload();
-		await phone.getByRole('button', { name: 'Start Game', exact: true }).click();
-		await expect(phone.locator(imageSelector)).not.toHaveCount(0, { timeout: 20_000 });
+		await phone.getByRole('button', { name: 'Start game', exact: true }).click();
+		await expectQuestion(phone, 20_000);
 		await answer(phone);
-		await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible();
+		await expect(phone.locator('[data-screen="result"]')).toBeVisible();
 	} finally {
 		for (const context of contexts) await context.close();
 	}
 });
 
-test('automatic calorie reveal Ready toggles the countdown speed', async ({ browser, page }) => {
+test('automatic calorie reveal Ready toggles and survives a reload', async ({ browser, page }) => {
 	const { phone, contexts } = await start(
 		browser,
 		page,
@@ -276,10 +251,9 @@ test('automatic calorie reveal Ready toggles the countdown speed', async ({ brow
 	);
 	try {
 		await answer(phone);
-		await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible({
+		await expect(phone.locator('[data-screen="result"]')).toBeVisible({
 			timeout: 20_000
 		});
-		await expect(phone.locator('p').filter({ hasText: 'Time remaining' })).toContainText('1.00×');
 		const ready = phone.getByRole('button', { name: 'Ready', exact: true });
 		await ready.click();
 		await expect(phone.getByRole('button', { name: 'Not ready', exact: true })).toHaveAttribute(
@@ -288,14 +262,12 @@ test('automatic calorie reveal Ready toggles the countdown speed', async ({ brow
 		);
 		await phone.reload();
 		await expect(phone.getByRole('button', { name: 'Not ready', exact: true })).toBeVisible();
-		await expect(phone.locator('p').filter({ hasText: 'Time remaining' })).toContainText('1.15×');
 		await phone.getByRole('button', { name: 'Not ready', exact: true }).click();
 		await expect(phone.getByRole('button', { name: 'Ready', exact: true })).toHaveAttribute(
 			'aria-pressed',
 			'false'
 		);
-		await expect(phone.locator('p').filter({ hasText: 'Time remaining' })).toContainText('1.00×');
-		await expect(phone.getByText('Answers and points', { exact: true })).toHaveCount(0, {
+		await expect(phone.locator('[data-screen="result"]')).toHaveCount(0, {
 			timeout: 20_000
 		});
 	} finally {

@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { resolvePresentation, selectPresentation } from '../registry';
-import { presentationVariables } from '../scope';
 import { appColorMode } from '#lib/theme.js';
 import { drawingPresentation } from './profile';
 
@@ -18,26 +17,6 @@ const display = (changes = {}) =>
 	({ game_type: 'drawing_mashup', state: 'running', run_id: 'one', ...changes }) as HostGameState;
 
 describe('sketchbook presentation', () => {
-	it('registers Drawing Mashup and keeps both variants fixed across app preferences', () => {
-		expect(resolvePresentation('drawing_mashup')).toBe(drawingPresentation);
-		expect(resolvePresentation('trivia')).toBeUndefined();
-		for (const variant of [undefined, 'judging']) {
-			const styles = presentationVariables({ gameType: 'drawing_mashup', variant });
-			for (const mode of ['light', 'dark', 'system'] as const) {
-				appColorMode.set(mode);
-				expect(presentationVariables({ gameType: 'drawing_mashup', variant })).toEqual(styles);
-			}
-		}
-		const paper = presentationVariables({ gameType: 'drawing_mashup' }) as Record<string, string>;
-		const stage = presentationVariables({
-			gameType: 'drawing_mashup',
-			variant: 'judging'
-		}) as Record<string, string>;
-		expect(paper['--party-surface']).toBe('#ffffff');
-		expect(stage['--party-surface']).toBe('#4a1d86');
-		expect(stage['--party-accent']).toBe('#ffd23f');
-	});
-
 	it('switches to the judging stage at the criterion reveal and back for the next showcase', () => {
 		expect(selectPresentation(display({ state: 'waiting_for_players' })).variant).toBe('welcome');
 		const variants = Object.fromEntries(

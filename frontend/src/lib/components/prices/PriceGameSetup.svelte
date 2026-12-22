@@ -1,8 +1,6 @@
 <script lang="ts">
-	import { presentationScope } from '#lib/presentation/scope.js';
 	import { resolvePresentation } from '#lib/presentation/registry.js';
 	import { primePresentationAudio } from '#lib/presentation/audio-driver.js';
-	import PresentationDecoration from '#lib/presentation/PresentationDecoration.svelte';
 	import { beginDisplayFullscreen } from '#lib/display-fullscreen.js';
 	import { onMount, untrack } from 'svelte';
 	import { goto } from '$app/navigation';
@@ -127,24 +125,18 @@
 	}
 </script>
 
-<div class="store-setup" use:presentationScope={{ gameType: 'price_guessing', screen: !onsubmit }}>
-	<PresentationDecoration gameType="price_guessing" />
-
-	<h1 class="page-title">{$messages.priceGame.title}</h1>
-	<p class="store-eyebrow">{$messages.priceStore.trip}</p>
-	<p class="page-subtitle">{$messages.priceGame.subtitle}</p>
-	<div class="stack-lg">
-		<p>{$messages.priceGame.rules}</p>
-		<p class="theme-text-muted">{$messages.priceGame.priceBasis}</p>
+<div class="setup-page">
+	<h1 class="page-heading">{$messages.priceGame.title}</h1>
+	<div class="flex flex-col gap-6">
 		{#if loading}<p role="status">{$messages.priceGame.loading}</p>
 		{:else if failed}<div role="alert">
 				<p>{$messages.priceGame.loadFailed}</p>
 				<button class="btn btn-primary" onclick={load}>{$messages.priceGame.retry}</button>
 			</div>
 		{:else}
-			<fieldset disabled={creating} class="card grid min-w-0 gap-4 sm:grid-cols-2">
+			<fieldset disabled={creating} class="grid min-w-0 gap-5 sm:grid-cols-2">
 				<label class="input-wrap">
-					<span class="label-title">{$messages.priceGame.mode}</span><select
+					<span class="field-label">{$messages.priceGame.mode}</span><select
 						class="input"
 						bind:value={mode}
 					>
@@ -154,37 +146,35 @@
 					</select>
 				</label>
 				<fieldset class="min-w-0 sm:col-span-2">
-					<legend class="label-title">{$messages.priceStore.departments}</legend>
+					<legend class="field-label">{$messages.priceGame.productRange}</legend>
 					<div class="grid gap-2 sm:grid-cols-2">
 						{#each availability?.ranges ?? [] as range}
-							<label
-								class="store-department flex min-h-12 items-center gap-3 rounded-lg border p-3"
-							>
+							<label class="setup-option flex min-h-12 items-center gap-3 rounded-lg border p-3">
 								<input
 									type="checkbox"
 									value={range.product_range}
 									bind:group={productRanges}
 									disabled={!range.available}
-									aria-describedby={!range.available
-										? `unavailable-${range.product_range}`
-										: undefined}
+									aria-label={$messages.priceGame[range.product_range]}
+									aria-describedby={`dataset-${range.product_range}`}
 								/>
 								<span>
 									{$messages.priceGame[range.product_range]}
-									{#if !range.available}<span
-											id={`unavailable-${range.product_range}`}
-											class="block text-sm theme-text-muted"
-										>
-											{$messages.priceGame.noDataset}
-										</span>{/if}
+									<span
+										id={`dataset-${range.product_range}`}
+										class="theme-text-muted block text-sm font-medium"
+									>
+										{range.available && range.captured_at
+											? new Date(range.captured_at).toLocaleDateString($locale)
+											: $messages.priceGame.noDataset}
+									</span>
 								</span>
 							</label>
 						{/each}
 					</div>
-					<p class="mt-2 text-sm theme-text-muted">{$messages.priceGame.categoryMixing}</p>
 				</fieldset>
 				<label class="input-wrap">
-					<span class="label-title">{$messages.priceGame.questions}</span><select
+					<span class="field-label">{$messages.priceGame.questions}</span><select
 						class="input"
 						bind:value={questions}
 					>
@@ -192,7 +182,7 @@
 					</select>
 				</label>
 				<label class="input-wrap">
-					<span class="label-title">{$messages.priceGame.answerTime}</span><select
+					<span class="field-label">{$messages.priceGame.answerTime}</span><select
 						class="input"
 						bind:value={seconds}
 					>
@@ -204,7 +194,7 @@
 				</label>
 				{#if !hostEnabled}
 					<label class="input-wrap">
-						<span class="label-title">{$messages.priceGame.revealTime}</span><select
+						<span class="field-label">{$messages.priceGame.revealTime}</span><select
 							class="input"
 							bind:value={revealSeconds}
 						>
@@ -216,7 +206,7 @@
 					</label>
 				{/if}
 				<label class="input-wrap">
-					<span class="label-title">{$messages.priceGame.progression}</span><select
+					<span class="field-label">{$messages.priceGame.progression}</span><select
 						class="input"
 						bind:value={hostEnabled}
 					>
@@ -226,24 +216,21 @@
 					</select>
 				</label>
 			</fieldset>
-			{#each availability?.ranges ?? [] as range}<p class="theme-text-muted text-sm">
-					{$messages.priceGame[range.product_range]}: {range.captured_at
-						? `${$messages.priceGame.captured} ${new Date(range.captured_at).toLocaleDateString($locale)}`
-						: $messages.priceGame.noDataset}
-				</p>{/each}
 			{#if !playable}<p role="status">{$messages.priceGame.unavailable}</p>
 				<button class="btn btn-ghost" onclick={load}>{$messages.priceGame.retry}</button>{/if}
 			{#if createError}<p role="alert">{$messages.priceGame[createError]}</p>{/if}
-			<button class="btn btn-primary min-h-16" disabled={!playable || creating} onclick={create}>
+			<button class="phone-action" disabled={!playable || creating} onclick={create}>
 				{creating
 					? onsubmit
 						? $messages.continueGame.preparing
 						: $messages.gameCatalog.creating
-					: (submitLabel ?? $messages.common.createGame)}
+					: (submitLabel ?? $messages.create.createLobby)}
 			</button>
 		{/if}
-		{#if oncancel}<button class="btn btn-ghost" disabled={creating} onclick={oncancel}>
+		{#if oncancel}
+			<button type="button" class="phone-action quiet" disabled={creating} onclick={oncancel}>
 				{$messages.common.back}
-			</button>{:else}<a class="btn btn-ghost" href="/">{$messages.common.back}</a>{/if}
+			</button>
+		{/if}
 	</div>
 </div>

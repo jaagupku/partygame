@@ -9,4 +9,6 @@ class FlattenedStep:
     round_definition: RoundDefinition
     round_number: int
     total_rounds: int
+    step_number: int
+    total_steps: int
     is_round_end: bool

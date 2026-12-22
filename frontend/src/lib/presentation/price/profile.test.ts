@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { resolvePresentation, selectPresentation } from '../registry';
-import { presentationVariables } from '../scope';
 import { appColorMode } from '#lib/theme.js';
 import { pricePresentation } from './profile';
 
@@ -16,17 +15,6 @@ const state = (changes = {}) =>
 	}) as ControllerState;
 
 describe('department store presentation', () => {
-	it('registers only Price and keeps every token fixed across app preferences', () => {
-		expect(resolvePresentation('price_guessing')).toBe(pricePresentation);
-		expect(resolvePresentation('trivia')).toBeUndefined();
-		expect(resolvePresentation('unknown')).toBeUndefined();
-		const styles = presentationVariables({ gameType: 'price_guessing' });
-		for (const mode of ['light', 'dark', 'system'] as const) {
-			appColorMode.set(mode);
-			expect(presentationVariables({ gameType: 'price_guessing' })).toEqual(styles);
-		}
-		expect((styles as Record<string, string>)['--party-surface']).toBe('#fffaf0');
-	});
 	it('projects the same shopping stages for displays and controllers', () => {
 		expect(selectPresentation(state({ gameState: 'waiting_for_players' })).variant).toBe('welcome');
 		expect(selectPresentation(state()).variant).toBe('browse');

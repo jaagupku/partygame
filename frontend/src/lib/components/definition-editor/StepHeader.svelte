@@ -46,7 +46,7 @@
 			</button>
 		{/each}
 		<button
-			class="btn btn-accent inline-flex items-center gap-2 px-4 py-2 text-sm"
+			class="btn btn-ghost inline-flex items-center gap-2 px-4 py-2 text-sm"
 			type="button"
 			onclick={onAddStepAfter}
 			title={`${$messages.editor.headerActionLabels.addStepAfter} — Cmd/Ctrl + Shift + A`}

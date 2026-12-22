@@ -51,36 +51,36 @@ export const THEME_PALETTES: Record<
 	party: {
 		label: 'Party',
 		light: {
-			background: '#f8fff1',
-			backgroundAlt: '#ddf2ff',
-			backgroundWarm: '#fff4db',
-			surface: 'rgba(255, 255, 255, 0.78)',
-			surfaceStrong: 'rgba(255, 255, 255, 0.92)',
-			border: 'rgba(17, 24, 39, 0.12)',
-			ink: '#1f2937',
-			subtle: '#526078',
-			primary: '#0ea5e9',
-			primaryStrong: '#0284c7',
-			accent: '#f97316',
-			accentStrong: '#ea580c',
-			danger: '#ef4444',
-			dangerStrong: '#dc2626'
+			background: '#f3f3f9',
+			backgroundAlt: '#f3f3f9',
+			backgroundWarm: '#f3f3f9',
+			surface: '#ffffff',
+			surfaceStrong: '#ffffff',
+			border: '#d9dae6',
+			ink: '#14152a',
+			subtle: '#565a77',
+			primary: '#c8f03c',
+			primaryStrong: '#4f6600',
+			accent: '#7cc8ff',
+			accentStrong: '#0b6aa8',
+			danger: '#c2401f',
+			dangerStrong: '#a93315'
 		},
 		dark: {
-			background: '#111827',
-			backgroundAlt: '#0f172a',
-			backgroundWarm: '#2a1f16',
-			surface: 'rgba(15, 23, 42, 0.78)',
-			surfaceStrong: 'rgba(30, 41, 59, 0.94)',
-			border: 'rgba(226, 232, 240, 0.18)',
-			ink: '#f8fafc',
-			subtle: '#cbd5e1',
-			primary: '#0ea5e9',
-			primaryStrong: '#0369a1',
-			accent: '#f97316',
-			accentStrong: '#c2410c',
-			danger: '#f87171',
-			dangerStrong: '#ef4444'
+			background: '#10111c',
+			backgroundAlt: '#10111c',
+			backgroundWarm: '#10111c',
+			surface: '#1c1e30',
+			surfaceStrong: '#1c1e30',
+			border: '#2a2d44',
+			ink: '#f4f4f8',
+			subtle: '#a7a9c0',
+			primary: '#d4f25a',
+			primaryStrong: '#d4f25a',
+			accent: '#7cc8ff',
+			accentStrong: '#7cc8ff',
+			danger: '#ff8a6b',
+			dangerStrong: '#ff8a6b'
 		}
 	},
 	midnight: {
@@ -297,6 +297,31 @@ function semanticThemeVariables(palette: ResolvedPalette, mode: ThemeMode): Them
 	return variables;
 }
 
+/** Relative luminance (WCAG) of a hex colour, or null for any other notation. */
+function luminance(color: string): number | null {
+	const hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(color.trim())?.[1];
+	if (!hex) return null;
+	const full = hex.length === 3 ? [...hex].map((digit) => digit + digit).join('') : hex;
+	const [r, g, b] = [0, 2, 4].map((start) => {
+		const channel = parseInt(full.slice(start, start + 2), 16) / 255;
+		return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+	});
+	return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Whether large text in one colour can be told from the other; unknown notations pass. */
+function readable(a: string, b: string): boolean {
+	const [first, second] = [luminance(a), luminance(b)];
+	if (first === null || second === null) return true;
+	return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05) >= 3;
+}
+
+/** Black or white, whichever reads on a solid fill of `color`. Falls back to white for non-hex. */
+export function readableOn(color: string): string {
+	const light = luminance(color);
+	return light !== null && light > 0.179 ? '#10111c' : '#ffffff';
+}
+
 export function paletteThemeVariables(palette: ResolvedPalette, mode: ThemeMode): ThemeVariables {
 	return {
 		'--party-bg-a': palette.background,
@@ -309,7 +334,12 @@ export function paletteThemeVariables(palette: ResolvedPalette, mode: ThemeMode)
 		'--party-subtle': palette.subtle,
 		'--party-primary': palette.primary,
 		'--party-primary-strong': palette.primaryStrong,
+		'--party-on-primary': readableOn(palette.primary),
+		// The primary colour as text or a thin line on the background.
+		'--party-primary-ink': mode === 'dark' ? palette.primary : palette.primaryStrong,
 		'--party-accent': palette.accent,
+		'--party-on-accent': readableOn(palette.accent),
+		'--party-on-danger': readableOn(palette.danger),
 		'--party-accent-strong': palette.accentStrong,
 		'--party-danger': palette.danger,
 		'--party-danger-strong': palette.dangerStrong,
@@ -339,6 +369,7 @@ export function definitionThemeStyle(theme?: DefinitionTheme | null): string {
 	const normalized = normalizeDefinitionTheme(theme);
 	const mode = resolveScopedThemeMode(normalized.mode);
 	const palette = THEME_PALETTES[normalized.palette ?? 'party'] ?? THEME_PALETTES.party;
+	let inkPrimary = '';
 	const colors: ResolvedPalette = {
 		...palette[mode],
 		background: normalized.background ?? palette[mode].background,
@@ -352,7 +383,26 @@ export function definitionThemeStyle(theme?: DefinitionTheme | null): string {
 		accent: normalized.accent ?? palette[mode].accent,
 		accentStrong: normalized.accent ?? palette[mode].accentStrong
 	};
-	return Object.entries(paletteThemeVariables(colors, mode))
+	// Text stands straight on the background. Custom colours chosen for text on cards may not
+	// read there: then the custom card colour becomes the background, or the text changes.
+	if (!readable(colors.ink, colors.background)) {
+		if (normalized.surface && readable(colors.ink, normalized.surface)) {
+			colors.background = colors.backgroundAlt = normalized.surface;
+		} else {
+			colors.ink = readableOn(colors.background);
+			colors.subtle = `color-mix(in srgb, ${colors.ink}, ${colors.background} 25%)`;
+			colors.border = `color-mix(in srgb, ${colors.background}, ${colors.ink} 22%)`;
+		}
+		colors.surface =
+			colors.surfaceStrong = `color-mix(in srgb, ${colors.background}, ${colors.ink} 8%)`;
+	}
+	if (!readable(mode === 'dark' ? colors.primary : colors.primaryStrong, colors.background)) {
+		inkPrimary = colors.ink;
+	}
+	return Object.entries({
+		...paletteThemeVariables(colors, mode),
+		...(inkPrimary ? { '--party-primary-ink': inkPrimary } : {})
+	})
 		.map(([property, value]) => `${property}:${value}`)
 		.join(';');
 }

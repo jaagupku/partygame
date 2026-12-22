@@ -1,11 +1,11 @@
 <script lang="ts">
-	import 'iconify-icon';
 	import { onDestroy, untrack } from 'svelte';
 	import DrawingDisplay from '#lib/components/DrawingDisplay.svelte';
 	import {
 		DRAWING_COLORS,
-		drawingCanvasSize,
-		type DrawingOrientation,
+		DEFAULT_DRAWING_CANVAS,
+		drawingCanvasFor,
+		type DrawingCanvasSize,
 		encodeDrawingSubmission,
 		decodeDrawingSubmission,
 		simplifyDrawingPoints
@@ -18,11 +18,9 @@
 		mode?: 'live' | 'preview';
 		resetKey?: string;
 		showSubmit?: boolean;
-		submitPosition?: 'top' | 'bottom';
 		onSubmit: (drawing: DrawingSubmission) => void;
 		initialDrawing?: DrawingSubmission | null;
 		onChange?: (drawing: DrawingSubmission | null) => void;
-		orientation?: DrawingOrientation;
 	}
 
 	let {
@@ -30,22 +28,36 @@
 		mode = 'live',
 		resetKey = '',
 		showSubmit = true,
-		submitPosition = 'bottom',
 		onSubmit,
 		initialDrawing = null,
-		onChange,
-		orientation = 'landscape'
+		onChange
 	}: DrawingInputProps = $props();
-	const canvasSize = $derived(drawingCanvasSize(orientation));
+	const BRUSHES = [
+		{ size: 4, dot: 8, label: 'thinBrush' },
+		{ size: 8, dot: 14, label: 'mediumBrush' },
+		{ size: 16, dot: 24, label: 'thickBrush' }
+	] as const;
 	let canvas: HTMLCanvasElement;
 	let selectedColor = $state('#0f172a');
 	let eraserEnabled = $state(false);
-	let brushControlsOpen = $state(false);
-	let brushSize = $state(8);
+	let brushSize = $state<number>(8);
 	let strokes = $state<DrawingStroke[]>(
 		untrack(() => (initialDrawing ? decodeDrawingSubmission(initialDrawing) : []))
 	);
 	let redoStrokes = $state<DrawingStroke[]>([]);
+	// A blank canvas takes the shape of the space it has. From the first line on it keeps that
+	// shape, so turning the phone or a sliding address bar never bends the drawing.
+	let areaWidth = $state(0);
+	let areaHeight = $state(0);
+	let canvasSize = $state.raw<DrawingCanvasSize>(
+		untrack(() =>
+			initialDrawing ? { w: initialDrawing.w, h: initialDrawing.h } : DEFAULT_DRAWING_CANVAS
+		)
+	);
+	const started = $derived(strokes.length > 0 || redoStrokes.length > 0);
+	$effect(() => {
+		if (!started && areaWidth && areaHeight) canvasSize = drawingCanvasFor(areaWidth, areaHeight);
+	});
 	let activeStroke = $state<DrawingStroke | null>(null);
 	let clearConfirming = $state(false);
 	let clearConfirmTimeout: number | null = null;
@@ -92,7 +104,7 @@
 		}
 		const stroke: DrawingStroke = {
 			color: eraserEnabled ? '#ffffff' : selectedColor,
-			size: eraserEnabled ? Math.max(Number(brushSize) * 2, 16) : Number(brushSize),
+			size: eraserEnabled ? Math.max(brushSize * 2, 16) : brushSize,
 			eraser: eraserEnabled,
 			points: [pointFromEvent(event)]
 		};
@@ -192,11 +204,11 @@
 	}
 
 	function buildSubmission(): DrawingSubmission {
-		return encodeDrawingSubmission(strokes, { orientation });
+		return encodeDrawingSubmission(strokes, { size: canvasSize });
 	}
 
 	function buildPreviewSubmission(): DrawingSubmission {
-		return encodeDrawingSubmission(strokes, { simplify: false, orientation });
+		return encodeDrawingSubmission(strokes, { simplify: false, size: canvasSize });
 	}
 
 	export function getDraftSubmission(): DrawingSubmission | undefined {
@@ -214,314 +226,267 @@
 	}
 </script>
 
+{#snippet tool(
+	label: string,
+	icon: string,
+	onclick: () => void,
+	toolDisabled: boolean,
+	active = false,
+	danger = false
+)}
+	<button
+		type="button"
+		class="tool"
+		class:active
+		class:danger
+		disabled={disabled || toolDisabled}
+		aria-label={label}
+		title={label}
+		aria-pressed={active || undefined}
+		{onclick}
+	>
+		<svg viewBox="0 0 24 24" aria-hidden="true"><path d={icon} /></svg>
+	</button>
+{/snippet}
+
 <div class="drawing-input-root">
-	{#if showSubmit && submitPosition === 'top'}
-		<button
-			type="button"
-			class="btn btn-primary controller-primary-action drawing-submit-button"
-			onclick={submitDrawing}
-			disabled={disabled || submitDisabled || !hasDrawing}
-		>
-			{$messages.gameplay.submitDrawing}
-		</button>
-	{/if}
-	<div class="drawing-input-shell" class:portrait={orientation === 'portrait'}>
-		<DrawingDisplay drawing={submission} {orientation} className="drawing-input-display" />
-		<canvas
-			bind:this={canvas}
-			class="drawing-input-canvas"
-			width={canvasSize.w}
-			height={canvasSize.h}
-			onpointerdown={beginStroke}
-			onpointermove={continueStroke}
-			onpointerup={endStroke}
-			onpointercancel={endStroke}
-			onpointerleave={endStroke}
-		></canvas>
-	</div>
-	<div class="drawing-tools">
-		<div class="drawing-colors" aria-label={$messages.gameplay.drawingAnswer}>
-			{#each DRAWING_COLORS as color}
-				<button
-					type="button"
-					class={`drawing-color ${selectedColor === color && !eraserEnabled ? 'drawing-color-active' : ''}`}
-					style={`--drawing-color: ${color}`}
-					aria-label={$messages.gameplay.drawingColor(color)}
-					{disabled}
-					onclick={() => {
-						selectedColor = color;
-						eraserEnabled = false;
-						brushControlsOpen = false;
-						resetClearConfirmation();
-					}}
-				></button>
-			{/each}
-		</div>
-		<div class="drawing-tool-actions">
-			<button
-				type="button"
-				class="controller-icon-button"
-				disabled={disabled || !canUndo}
-				onclick={undoStroke}
-				aria-label={$messages.gameplay.undoDrawingStroke}
-				title={$messages.gameplay.undoDrawingStroke}
-			>
-				<iconify-icon icon="fluent:arrow-undo-20-filled"></iconify-icon>
-			</button>
-			<button
-				type="button"
-				class="controller-icon-button"
-				disabled={disabled || !canRedo}
-				onclick={redoStroke}
-				aria-label={$messages.gameplay.redoDrawingStroke}
-				title={$messages.gameplay.redoDrawingStroke}
-			>
-				<iconify-icon icon="fluent:arrow-redo-20-filled"></iconify-icon>
-			</button>
-			<button
-				type="button"
-				class={`controller-icon-button ${eraserEnabled ? 'controller-icon-button-active' : ''}`}
-				{disabled}
-				onclick={() => {
-					eraserEnabled = !eraserEnabled;
-					brushControlsOpen = false;
-					resetClearConfirmation();
-				}}
-				aria-label={$messages.gameplay.eraser}
-				title={$messages.gameplay.eraser}
-			>
-				<iconify-icon icon="fluent:eraser-20-regular"></iconify-icon>
-			</button>
-			<button
-				type="button"
-				class={`controller-icon-button ${brushControlsOpen ? 'controller-icon-button-active' : ''}`}
-				{disabled}
-				onclick={() => {
-					brushControlsOpen = !brushControlsOpen;
-					resetClearConfirmation();
-				}}
-				aria-label={$messages.gameplay.brushSize}
-				aria-expanded={brushControlsOpen}
-				title={$messages.gameplay.brushSize}
-			>
-				<iconify-icon icon="fluent:paint-brush-20-filled"></iconify-icon>
-			</button>
-			<button
-				type="button"
-				class={`controller-icon-button drawing-clear-button ${clearConfirming ? 'drawing-clear-button-confirm' : ''}`}
-				disabled={disabled || !hasDrawing}
-				onclick={clearDrawing}
-				aria-label={clearConfirming
-					? `${$messages.gameplay.clearDrawing}?`
-					: $messages.gameplay.clearDrawing}
-				title={clearConfirming
-					? `${$messages.gameplay.clearDrawing}?`
-					: $messages.gameplay.clearDrawing}
-			>
-				<iconify-icon
-					icon={clearConfirming ? 'fluent:checkmark-20-filled' : 'fluent:delete-20-filled'}
-				></iconify-icon>
-			</button>
+	<div class="drawing-input-area" bind:clientWidth={areaWidth} bind:clientHeight={areaHeight}>
+		<div class="drawing-input-shell" style:--aspect={canvasSize.w / canvasSize.h}>
+			<DrawingDisplay drawing={submission} className="drawing-input-display" />
+			<canvas
+				bind:this={canvas}
+				class="drawing-input-canvas"
+				width={canvasSize.w}
+				height={canvasSize.h}
+				onpointerdown={beginStroke}
+				onpointermove={continueStroke}
+				onpointerup={endStroke}
+				onpointercancel={endStroke}
+				onpointerleave={endStroke}
+			></canvas>
 		</div>
 	</div>
-	{#if brushControlsOpen}
-		<label class="drawing-brush-control">
-			<span>{$messages.gameplay.brushSize}</span>
-			<input
-				class="number-slider"
-				type="range"
-				min="2"
-				max="16"
-				step="1"
-				bind:value={brushSize}
-				{disabled}
-			/>
-		</label>
-	{/if}
-	{#if hasDrawing}
+	{#if limitUsage.nearLimit || limitUsage.overLimit}
 		<p
-			class={`drawing-limit-status ${
-				limitUsage.overLimit
-					? 'drawing-limit-status-error'
-					: limitUsage.nearLimit
-						? 'drawing-limit-status-warning'
-						: ''
-			}`}
+			class="limit"
+			class:over={limitUsage.overLimit}
 			role={limitUsage.overLimit ? 'alert' : 'status'}
 		>
-			{#if limitUsage.overLimit}
-				{$messages.gameplay.drawingLimitExceeded(
-					limitUsage.strokes,
-					DRAWING_LIMITS.maxStrokes,
-					limitUsage.points,
-					DRAWING_LIMITS.maxPoints
-				)}
-			{:else if limitUsage.nearLimit}
-				{$messages.gameplay.drawingLimitWarning(
-					limitUsage.strokes,
-					DRAWING_LIMITS.maxStrokes,
-					limitUsage.points,
-					DRAWING_LIMITS.maxPoints
-				)}
-			{:else}
-				{$messages.gameplay.drawingLimitUsage(
-					limitUsage.strokes,
-					DRAWING_LIMITS.maxStrokes,
-					limitUsage.points,
-					DRAWING_LIMITS.maxPoints
-				)}
-			{/if}
+			{limitUsage.overLimit
+				? $messages.gameplay.drawingLimitExceeded(
+						limitUsage.strokes,
+						DRAWING_LIMITS.maxStrokes,
+						limitUsage.points,
+						DRAWING_LIMITS.maxPoints
+					)
+				: $messages.gameplay.drawingLimitWarning(
+						limitUsage.strokes,
+						DRAWING_LIMITS.maxStrokes,
+						limitUsage.points,
+						DRAWING_LIMITS.maxPoints
+					)}
 		</p>
 	{/if}
-	{#if showSubmit && submitPosition === 'bottom'}
-		<button
-			type="button"
-			class="btn btn-primary controller-primary-action drawing-submit-button"
-			onclick={submitDrawing}
-			disabled={disabled || submitDisabled || !hasDrawing}
-		>
-			{$messages.gameplay.submitDrawing}
-		</button>
+	<div class="drawing-colors">
+		{#each DRAWING_COLORS as color (color)}
+			<button
+				type="button"
+				class="drawing-color"
+				class:active={selectedColor === color && !eraserEnabled}
+				style:--drawing-color={color}
+				aria-label={$messages.gameplay.drawingColor(color)}
+				aria-pressed={selectedColor === color && !eraserEnabled}
+				{disabled}
+				onclick={() => {
+					selectedColor = color;
+					eraserEnabled = false;
+					resetClearConfirmation();
+				}}
+			>
+				<span></span>
+			</button>
+		{/each}
+	</div>
+	<div class="drawing-tool-actions">
+		{#each BRUSHES as brush (brush.size)}
+			<button
+				type="button"
+				class="tool"
+				class:active={brushSize === brush.size}
+				aria-label={$messages.phone[brush.label]}
+				aria-pressed={brushSize === brush.size}
+				{disabled}
+				onclick={() => (brushSize = brush.size)}
+			>
+				<span class="dot" style:width={`${brush.dot}px`} style:height={`${brush.dot}px`}></span>
+			</button>
+		{/each}
+		{@render tool(
+			$messages.gameplay.eraser,
+			'M8 20h12M5.5 13.5L14 5l6 6-8.5 8.5H8.5L5 16c-.7-.7-.7-1.8.5-2.5zM9.5 9.5l6 6',
+			() => {
+				eraserEnabled = !eraserEnabled;
+				resetClearConfirmation();
+			},
+			false,
+			eraserEnabled
+		)}
+		{@render tool(
+			$messages.gameplay.undoDrawingStroke,
+			'M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3',
+			undoStroke,
+			!canUndo
+		)}
+		{@render tool(
+			$messages.gameplay.redoDrawingStroke,
+			'M15 14l5-5-5-5M20 9H9a5 5 0 0 0 0 10h3',
+			redoStroke,
+			!canRedo
+		)}
+		{@render tool(
+			clearConfirming ? `${$messages.gameplay.clearDrawing}?` : $messages.gameplay.clearDrawing,
+			clearConfirming
+				? 'M4 12.5l5 5L20 6.5'
+				: 'M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5',
+			clearDrawing,
+			!hasDrawing,
+			false,
+			clearConfirming
+		)}
+	</div>
+	{#if showSubmit}
+		<div class="phone-actions">
+			<button
+				type="button"
+				class="phone-action"
+				onclick={submitDrawing}
+				disabled={disabled || submitDisabled || !hasDrawing}
+			>
+				{$messages.phone.done}
+			</button>
+		</div>
 	{/if}
 </div>
 
 <style>
 	.drawing-input-root {
 		display: flex;
+		min-height: 0;
+		flex: 1;
 		flex-direction: column;
-		gap: 0.65rem;
+		gap: 10px;
 	}
-
-	.drawing-submit-button {
-		width: 100%;
+	.drawing-input-area {
+		display: grid;
+		min-height: 200px;
+		flex: 1;
+		container-type: size;
+		margin-inline: -10px;
+		place-items: center;
 	}
-
 	.drawing-input-shell {
 		position: relative;
-		align-self: center;
-		width: 100%;
+		width: min(100cqw, 100cqh * var(--aspect));
 		overflow: hidden;
-		border-radius: 0.9rem;
-		border: 1px solid rgb(203 213 225);
+		border-radius: 20px;
 		background: #ffffff;
 		touch-action: none;
 	}
-
-	/* Portrait keeps the tools below the canvas within one screen. */
-	.drawing-input-shell.portrait {
-		width: min(100%, calc((100dvh - 20rem) * 3 / 4));
-		min-width: min(100%, 15rem);
-	}
-
 	.drawing-input-canvas {
 		position: absolute;
 		inset: 0;
 		width: 100%;
 		height: 100%;
-		touch-action: none;
 		cursor: crosshair;
+		touch-action: none;
 	}
-
-	.drawing-color {
-		width: 2rem;
-		height: 2rem;
-		border-radius: 999px;
-		border: 2px solid rgb(226 232 240);
-		background: var(--drawing-color);
-		box-shadow: inset 0 0 0 1px rgb(15 23 42 / 0.08);
-	}
-
-	.drawing-color-active {
-		border-color: rgb(37 99 235);
-		box-shadow:
-			0 0 0 3px rgb(191 219 254),
-			inset 0 0 0 1px rgb(15 23 42 / 0.12);
-	}
-
-	.drawing-tools {
-		display: flex;
-		flex-direction: column;
-		gap: 0.5rem;
-	}
-
-	.drawing-colors {
-		display: flex;
-		min-width: 0;
-		width: 100%;
-		gap: 0.4rem;
-		overflow-x: auto;
-		padding-block: 0.15rem;
-		scrollbar-width: none;
-	}
-
-	.drawing-colors::-webkit-scrollbar {
-		display: none;
-	}
-
+	.drawing-colors,
 	.drawing-tool-actions {
 		display: flex;
-		align-items: center;
-		gap: 0.45rem;
-		width: 100%;
+		flex-shrink: 0;
 	}
-
-	.drawing-clear-button {
-		margin-left: auto;
-	}
-
-	.drawing-clear-button-confirm {
-		border-color: rgba(239, 68, 68, 0.44);
-		background: rgb(254 226 226);
-		color: rgb(185 28 28);
-	}
-
-	.drawing-brush-control {
+	.drawing-color {
 		display: grid;
-		grid-template-columns: auto minmax(0, 1fr);
-		align-items: center;
-		gap: 0.75rem;
-		color: rgb(51 65 85);
-		font-size: 0.85rem;
-		font-weight: 800;
+		height: 38px;
+		flex: 1 1 0;
+		place-items: center;
 	}
-
-	.drawing-brush-control :global(.number-slider) {
-		min-height: 1.75rem;
+	.drawing-color span {
+		width: 27px;
+		height: 27px;
+		border: 1px solid var(--party-border);
+		border-radius: 50%;
+		background: var(--drawing-color);
 	}
-
-	.drawing-limit-status {
-		font-size: 0.75rem;
-		font-weight: 700;
-		color: rgb(71 85 105);
+	.drawing-color.active span {
+		box-shadow:
+			0 0 0 2px var(--party-bg-a),
+			0 0 0 5px var(--party-primary-ink);
 	}
-
-	.drawing-limit-status-warning {
-		color: rgb(180 83 9);
+	.drawing-tool-actions {
+		gap: 6px;
 	}
-
-	.drawing-limit-status-error {
-		color: rgb(185 28 28);
+	.tool {
+		display: grid;
+		height: 46px;
+		min-width: 0;
+		flex: 1 1 0;
+		border-radius: 14px;
+		background: var(--party-surface);
+		place-items: center;
 	}
-
-	@media (max-width: 640px) {
+	.tool.active {
+		background: var(--party-muted-control);
+		box-shadow: inset 0 0 0 2px var(--party-primary-ink);
+	}
+	.tool.danger {
+		background: var(--party-danger);
+		color: var(--party-on-danger);
+	}
+	.tool:disabled {
+		cursor: default;
+		opacity: 0.4;
+	}
+	.tool svg {
+		width: 24px;
+		height: 24px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.dot {
+		border-radius: 50%;
+		background: currentColor;
+	}
+	/* A phone held sideways: the tools stand beside the canvas. */
+	@media (orientation: landscape) and (max-height: 540px) {
 		.drawing-input-root {
-			gap: 0.5rem;
+			display: grid;
+			align-content: center;
+			gap: 8px 20px;
+			grid-template-columns: minmax(0, 1fr) min(340px, 46%);
+			grid-template-rows: minmax(0, 1fr) repeat(4, auto) minmax(0, 1fr);
 		}
-
-		/* The canvas is width-bound on phones, so it bleeds through the surrounding card
-		   padding (centred overflow); a small gutter keeps strokes clear of edge swipes. */
-		.drawing-input-shell {
-			width: calc(100vw - 0.75rem);
-			border-radius: 0.75rem;
+		.drawing-input-area {
+			min-height: 120px;
+			margin-inline: 0;
+			grid-row: 1 / -1;
 		}
-
-		.drawing-input-shell.portrait {
-			width: min(calc(100vw - 0.75rem), calc((100dvh - 16rem) * 3 / 4));
+		.drawing-input-root > :not(.drawing-input-area) {
+			grid-column: 2;
 		}
-
-		.drawing-color {
-			width: 1.85rem;
-			height: 1.85rem;
+		.drawing-input-root > :nth-child(2) {
+			grid-row: 2;
 		}
+	}
+	.limit {
+		color: var(--party-subtle);
+		font-size: 13px;
+		font-weight: 600;
+	}
+	.over {
+		color: var(--party-danger);
 	}
 </style>

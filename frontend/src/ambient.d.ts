@@ -104,9 +104,9 @@ type DrawingStroke = {
 type CompactDrawingStroke = [number, number, 0 | 1, number[]];
 
 type DrawingSubmission = {
-	/** Landscape 512×384, or the same canvas turned portrait (Drawing Mashup). */
-	w: 512 | 384;
-	h: 384 | 512;
+	/** Shaped like the phone it was drawn on: the long side is 512, the short one 256 to 512. */
+	w: number;
+	h: number;
 	s: CompactDrawingStroke[];
 };
 
@@ -155,6 +155,7 @@ type DefinitionSummary = {
 	owner_user_id?: string;
 	owner_display_name?: string;
 	can_edit: boolean;
+	question_count: number;
 };
 
 type GameDefinition = {
@@ -467,6 +468,9 @@ type RuntimeRoundState = {
 	title?: string;
 	number: number;
 	total: number;
+	/** Place of the current question in its round. */
+	step_number?: number;
+	step_total?: number;
 };
 
 type RuntimeStepItemState = {
@@ -599,6 +603,13 @@ type GameStatSummaryList = {
 	offset: number;
 };
 
+/** One player's result, sent on answer reveals. Null points: the host has not judged it yet. */
+type StepResult = {
+	player_id: string;
+	value: unknown;
+	points: number | null;
+};
+
 type RuntimeSnapshotEvent = {
 	drawing_game?: DrawingGameView | null;
 	type_: 'runtime_snapshot';
@@ -634,6 +645,7 @@ type RuntimeSnapshotEvent = {
 	revealed_answer?: RevealedAnswer;
 	host_answer?: RevealedAnswer;
 	submissions: SubmissionItem[];
+	step_results?: StepResult[];
 	end_game?: EndGameState;
 };
 
@@ -674,6 +686,7 @@ type RuntimePatchEvent = {
 		revealed_answer?: RevealedAnswer;
 		host_answer?: RevealedAnswer;
 		submissions?: SubmissionItem[];
+		step_results?: StepResult[];
 		end_game?: EndGameState;
 	};
 };
@@ -795,6 +808,7 @@ type HostGameState = Lobby & {
 	revealedSubmission?: RevealedSubmission;
 	revealedAnswer?: RevealedAnswer;
 	submissions?: SubmissionItem[];
+	stepResults?: StepResult[];
 	endGame?: EndGameState;
 	lastReaction?: PlayerReactionEvent;
 };
@@ -846,6 +860,7 @@ type ControllerState = {
 	revealedAnswer?: RevealedAnswer;
 	hostAnswer?: RevealedAnswer;
 	submissions: SubmissionItem[];
+	stepResults?: StepResult[];
 	endGame?: EndGameState;
 	lastReaction?: PlayerReactionEvent;
 };

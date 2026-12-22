@@ -1,57 +1,79 @@
 <script lang="ts">
+	import Avatar from '#lib/components/Avatar.svelte';
+	import PhoneMessage from '#lib/components/phone/PhoneMessage.svelte';
 	import { messages } from '#lib/i18n.js';
-	import { calorieFinaleReaction } from '#lib/presentation/calorie/reaction.js';
+	import CelebrationBackground from './CelebrationBackground.svelte';
 
-	interface FinaleControllerCardProps {
-		gameType?: string;
-		endGame: EndGameState;
-		playerId: string;
-	}
+	let { endGame, playerId, player }: { endGame: EndGameState; playerId: string; player?: Player } =
+		$props();
 
-	let { endGame, playerId, gameType }: FinaleControllerCardProps = $props();
-
-	const result = $derived(endGame.final_standings.find((entry) => entry.player_id === playerId));
-	const placeLabel = $derived.by(() => {
-		if (!result) {
-			return $messages.finale.finished;
-		}
-		return $messages.finale.place(result.place);
-	});
-	const headline = $derived.by(() => {
-		if (!result) {
-			return $messages.finale.gameComplete;
-		}
-		if (result.place === 1) {
-			return $messages.finale.youWonTheGame;
-		}
-		if (result.place <= 3) {
-			return $messages.finale.topThreeFinish;
-		}
-		return $messages.finale.finalStandingsIn;
-	});
+	const place = $derived(
+		endGame.final_standings.find((entry) => entry.player_id === playerId)?.place
+	);
+	/** The TV counts down from third place; the phone must not give the winner away. */
+	const known = $derived(
+		place === undefined ||
+			place > 3 ||
+			!['third_place', 'second_place'].includes(endGame.sequence_stage) ||
+			(place === 3 && endGame.sequence_stage !== 'intro') ||
+			(place === 2 && endGame.sequence_stage === 'second_place')
+	);
 </script>
 
-<section
-	class="card stack-md text-center"
-	class:store-final-receipt={gameType === 'price_guessing'}
->
-	<p class="theme-text-muted text-sm font-black uppercase tracking-[0.18em]">
-		{gameType === 'price_guessing' ? $messages.priceStore.receipt : $messages.common.finalResult}
-	</p>
-	{#if gameType === 'calorie_guessing'}<p class="font-bold">
-			{$messages.calorieStudio[calorieFinaleReaction(result?.place)]}
-		</p>{/if}
-	<h2 class="label-title text-3xl">{headline}</h2>
-	<p class="theme-text-muted text-lg">{placeLabel}</p>
-	{#if result}
-		<div class="theme-soft-primary rounded-3xl border px-5 py-6">
-			<p class="text-sm font-black uppercase tracking-[0.18em]">
-				{$messages.common.score}
-			</p>
-			<p class="mt-3 text-5xl font-black leading-none">{result.score}</p>
-			<p class="theme-text-muted mt-2">{$messages.common.pointsWord}</p>
-		</div>
-	{:else}
-		<p class="theme-text-muted">{$messages.finale.notIncludedInStandings}</p>
+{#if place === undefined}
+	<PhoneMessage title={$messages.phone.gameOver} />
+{:else if !known}
+	<PhoneMessage mark="tv" title={$messages.phone.lookAtTv} />
+{:else}
+	{#if place === 1}
+		<div class="confetti" aria-hidden="true"><CelebrationBackground stage="first_place" /></div>
 	{/if}
-</section>
+	<PhoneMessage>
+		{#if player}
+			<span class="face" class:winner={place === 1}>
+				<Avatar
+					name={player.name}
+					avatarKind={player.avatar_kind}
+					avatarPresetKey={player.avatar_preset_key}
+					avatarUrl={player.avatar_url}
+					sizeClass="h-[168px] w-[168px]"
+				/>
+			</span>
+		{/if}
+		{#if place === 1}
+			<h1>{$messages.phone.youWon}</h1>
+		{:else}
+			<h1 class="place">{$messages.phone.place(place)}</h1>
+		{/if}
+	</PhoneMessage>
+{/if}
+
+<style>
+	.confetti {
+		position: absolute;
+		inset: 0;
+		overflow: hidden;
+		pointer-events: none;
+	}
+	.face {
+		position: relative;
+		border-radius: 50%;
+	}
+	.winner {
+		box-shadow:
+			0 0 0 5px var(--party-bg-a),
+			0 0 0 10px var(--party-primary-ink);
+	}
+	h1 {
+		position: relative;
+		margin-top: 14px;
+		color: var(--party-primary-ink);
+		font-size: 56px;
+		font-weight: 700;
+		line-height: 1.05;
+	}
+	.place {
+		color: var(--party-ink);
+		font-size: 84px;
+	}
+</style>

@@ -29,18 +29,15 @@
 	<title>{$messages.auth.login} | {$messages.common.appName}</title>
 </svelte:head>
 
-<section class="card mx-auto max-w-xl stack-md">
-	<div>
-		<h1 class="page-title text-left">{$messages.auth.login}</h1>
-		<p class="page-subtitle text-left">{$messages.auth.loginSubtitle}</p>
-	</div>
-	<form class="stack-md" onsubmit={(event) => (event.preventDefault(), submit())}>
+<section class="mx-auto mt-8 flex max-w-md flex-col gap-6">
+	<h1 class="page-heading">{$messages.auth.login}</h1>
+	<form class="flex flex-col gap-5" onsubmit={(event) => (event.preventDefault(), submit())}>
 		<label class="input-wrap">
-			<span class="label-title">{$messages.auth.email}</span>
+			<span class="field-label">{$messages.auth.email}</span>
 			<input bind:value={email} class="input text-lg" type="email" autocomplete="email" required />
 		</label>
 		<label class="input-wrap">
-			<span class="label-title">{$messages.auth.password}</span>
+			<span class="field-label">{$messages.auth.password}</span>
 			<input
 				bind:value={password}
 				class="input text-lg"

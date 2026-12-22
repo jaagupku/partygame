@@ -111,7 +111,7 @@
 		{#each actions as action}
 			<button
 				type="button"
-				class="theme-surface inline-flex h-8 min-w-8 items-center justify-center rounded-xl border px-2 text-sm font-black shadow-sm transition hover:border-sky-400 hover:opacity-85 active:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sky-500"
+				class="theme-surface inline-flex h-8 min-w-8 items-center justify-center rounded-xl border px-2 text-sm font-black transition hover:border-(--party-primary-ink) hover:opacity-85 active:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--party-primary-ink)"
 				title={action.title}
 				aria-label={action.title}
 				onclick={action.run}

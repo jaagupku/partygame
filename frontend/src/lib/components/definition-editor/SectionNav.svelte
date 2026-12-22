@@ -21,14 +21,12 @@
 	}
 </script>
 
-<div
-	class="theme-surface-raised sticky top-0 z-20 mb-4 overflow-x-auto rounded-[1.75rem] border p-2 backdrop-blur"
->
+<div class="editor-section-nav sticky top-0 z-20 mb-4 overflow-x-auto py-2">
 	<div class="flex min-w-max gap-2">
 		{#each sections as section}
 			<button
 				type="button"
-				class="theme-surface-muted inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition hover:border-sky-300"
+				class="theme-surface-muted inline-flex items-center gap-2 rounded-full border px-4 py-2 text-sm font-bold transition hover:border-(--party-primary-ink)"
 				onclick={() => scrollToSection(section.id)}
 			>
 				<iconify-icon icon={section.icon}></iconify-icon>

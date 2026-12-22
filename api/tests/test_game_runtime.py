@@ -723,6 +723,8 @@ async def test_snapshot_includes_active_round_metadata_across_rounds():
     assert snapshot.active_round.title is None
     assert snapshot.active_round.number == 1
     assert snapshot.active_round.total == 2
+    assert snapshot.active_round.step_number == 1
+    assert snapshot.active_round.step_total == 1
     assert snapshot.active_item is not None
     assert snapshot.active_item.type_ == "step"
     assert snapshot.active_item.step.id == "r1s1"
@@ -927,6 +929,42 @@ async def test_review_submission_awards_points_and_completes_review():
     assert repo.steps["g1"]["display_phase"] == "answer_reveal"
     assert repo.steps["g1"]["media_reveal_state"] == "revealed"
     assert repo.steps["g1"]["revealed_answer_value"] == "Correct Answer"
+    snapshot = await service.build_snapshot(lobby)
+    assert {r.player_id: r.points for r in snapshot.step_results} == {"p1": 2, "p2": 0}
+
+
+@pytest.mark.asyncio
+async def test_step_results_stay_hidden_until_the_answer_reveal():
+    repo = FakeRepo()
+    service = GameRuntimeService(repo=repo, definition_provider=ClosestNumberBandsProvider())
+    lobby = Lobby(id="g1", join_code="ABCDE", definition_id="quiz_demo", host_enabled=False)
+
+    await service.start_game(lobby)
+    await service.submit_player_input(lobby, "p1", 1998)
+
+    assert (await service.build_snapshot(lobby)).step_results == []
+
+
+@pytest.mark.asyncio
+async def test_step_results_wait_for_the_host_to_judge():
+    repo = FakeRepo()
+    service = GameRuntimeService(repo=repo, definition_provider=HostJudgedTextProvider())
+    lobby = Lobby(id="g1", join_code="ABCDE", definition_id="quiz_demo", host_enabled=True)
+
+    await service.start_game(lobby)
+    await service.submit_player_input(lobby, "p1", "Tartu")
+    await service.show_answer_reveal(lobby)
+    before = await service.build_snapshot(lobby)
+    await service.review_submission(
+        lobby, schemas.ReviewSubmissionEvent(player_id="p1", accepted=True, points_override=7)
+    )
+    after = await service.build_snapshot(lobby)
+
+    assert {r.player_id: (r.value, r.points) for r in before.step_results} == {
+        "p1": ("Tartu", None),
+        "p2": (None, 0),
+    }
+    assert {r.player_id: r.points for r in after.step_results} == {"p1": 7, "p2": 0}
 
 
 @pytest.mark.asyncio
@@ -1247,6 +1285,12 @@ async def test_closest_number_awards_winner_and_tolerance_bands():
     assert handled is True
     assert events[-1].type_ == "runtime_snapshot"
     assert repo.scores == {"p1": 4, "p2": 3, "p3": 1, "p4": 0}
+    assert [(r.player_id, r.value, r.points) for r in events[-1].step_results] == [
+        ("p1", 1998, 4),
+        ("p2", 2004, 3),
+        ("p3", 2012, 1),
+        ("p4", 2030, 0),
+    ]
     assert repo.steps["g1"]["reviewed_player_ids"] == ["p1", "p2", "p3", "p4"]
 
 

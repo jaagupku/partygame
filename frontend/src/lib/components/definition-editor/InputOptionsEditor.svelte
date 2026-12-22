@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { messages } from '#lib/i18n.js';
-	import { getRadioCorrectOption, type CheckboxOptionScore } from './helpers';
+	import {
+		MAX_OPTIONS,
+		MIN_OPTIONS,
+		getRadioCorrectOption,
+		type CheckboxOptionScore
+	} from './helpers';
 
 	type Props = {
 		step: StepDefinition;
@@ -39,7 +44,12 @@
 					: $messages.editor.selectableAnswersHelp}
 			</p>
 		</div>
-		<button class="btn btn-ghost text-sm" type="button" onclick={() => onAddInputOption(step)}>
+		<button
+			class="btn btn-ghost text-sm"
+			type="button"
+			disabled={step.player_input.options.length >= MAX_OPTIONS}
+			onclick={() => onAddInputOption(step)}
+		>
 			{$messages.editor.addOption}
 		</button>
 	</div>
@@ -98,8 +108,9 @@
 					<div></div>
 				{/if}
 				<button
-					class="btn btn-danger text-sm"
+					class="btn btn-danger-soft text-sm"
 					type="button"
+					disabled={step.player_input.options.length <= MIN_OPTIONS}
 					onclick={() => onRemoveInputOption(step, optionIndex)}
 				>
 					{$messages.editor.removeOption}

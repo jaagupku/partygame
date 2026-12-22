@@ -2,7 +2,7 @@
 	import { tick, untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import 'iconify-icon';
-	import { stepBadges, stepPreview } from './helpers';
+	import { messages } from '#lib/i18n.js';
 	import type { FlatStepItem } from './types';
 
 	type Props = {
@@ -241,35 +241,26 @@
 />
 
 <section class="editor-sorter-panel flex h-full min-h-0 min-w-0 flex-col">
-	<div class="pb-2">
-		<h3 class="label-title text-xl">Step Sorter</h3>
-		<p class="editor-text-muted text-sm">
-			Drag slides to change the order or move them between rounds.
-		</p>
-	</div>
+	<h3 class="sr-only">{$messages.editor.stepSorter}</h3>
 
 	<div
 		bind:this={sorterScroller}
 		class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4 pr-0.5"
 	>
 		{#each rounds as round, roundIndex}
+			{@const roundLabel = round.title || $messages.gameplay.roundNumber(roundIndex + 1)}
 			<div class="relative mb-5">
-				<div class="editor-round-header sticky top-0 z-10 mb-2 rounded-2xl px-3 py-2 shadow-sm">
+				<div class="editor-round-header sticky top-0 z-10 mb-1 py-1.5 pl-3">
 					<div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
-						<div class="min-w-0 flex-1">
-							<p class="editor-text truncate text-sm font-bold uppercase tracking-wide">
-								{round.title || `Round ${roundIndex + 1}`}
-							</p>
-						</div>
+						<p class="editor-text truncate text-sm font-bold uppercase tracking-wide">
+							{roundLabel}
+						</p>
 						<div class="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-							<span class="editor-text-muted text-xs font-semibold">
-								{round.steps.length} steps
-							</span>
 							<button
 								class="theme-surface-muted inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:opacity-85"
 								type="button"
-								title={`Move ${round.title || `round ${roundIndex + 1}`} up`}
-								aria-label={`Move ${round.title || `round ${roundIndex + 1}`} up`}
+								title={$messages.editor.moveRoundUp(roundLabel)}
+								aria-label={$messages.editor.moveRoundUp(roundLabel)}
 								onclick={() => moveRound(roundIndex, -1)}
 								disabled={roundIndex === 0}
 							>
@@ -278,8 +269,8 @@
 							<button
 								class="theme-surface-muted inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:opacity-85 disabled:opacity-45"
 								type="button"
-								title={`Move ${round.title || `round ${roundIndex + 1}`} down`}
-								aria-label={`Move ${round.title || `round ${roundIndex + 1}`} down`}
+								title={$messages.editor.moveRoundDown(roundLabel)}
+								aria-label={$messages.editor.moveRoundDown(roundLabel)}
 								onclick={() => moveRound(roundIndex, 1)}
 								disabled={roundIndex === rounds.length - 1}
 							>
@@ -288,8 +279,8 @@
 							<button
 								class="theme-surface-muted inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:opacity-85"
 								type="button"
-								aria-label={`Edit ${round.title || `round ${roundIndex + 1}`}`}
-								title={`Edit ${round.title || `round ${roundIndex + 1}`}`}
+								aria-label={$messages.editor.editRound(roundLabel)}
+								title={$messages.editor.editRound(roundLabel)}
 								onclick={() => onOpenRoundModal(roundIndex)}
 							>
 								<iconify-icon icon="fluent:edit-16-filled"></iconify-icon>
@@ -297,8 +288,8 @@
 							<button
 								class="editor-danger-icon-button inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition hover:opacity-85"
 								type="button"
-								title={`Delete ${round.title || `round ${roundIndex + 1}`}`}
-								aria-label={`Delete ${round.title || `round ${roundIndex + 1}`}`}
+								title={$messages.editor.deleteRound(roundLabel)}
+								aria-label={$messages.editor.deleteRound(roundLabel)}
 								onclick={() => onRemoveRound(roundIndex)}
 							>
 								<iconify-icon icon="fluent:delete-16-filled"></iconify-icon>
@@ -319,24 +310,24 @@
 						data-empty-round-target
 						data-round-index={roundIndex}
 					>
-						No steps in this round yet. Drop one here or use New Step while this round is selected.
+						{$messages.editor.noStepsInRound}
 					</div>
 				{:else}
 					{#each flatSteps.filter((candidate) => candidate.roundIndex === roundIndex) as item, itemIndex (item.stepKey)}
 						{@const step = item.step}
-						<div class="relative min-w-0" animate:flip={{ duration: 180 }}>
+						<div class="relative mb-2 min-w-0" animate:flip={{ duration: 180 }}>
 							{#if isDropTargetActive(roundIndex, itemIndex)}
 								<div
-									class="pointer-events-none absolute inset-x-0 top-0 z-20 h-1 -translate-y-1/2 rounded-full bg-sky-400"
+									class="pointer-events-none absolute inset-x-0 top-0 z-20 h-1 -translate-y-1/2 rounded-full bg-(--party-primary-ink)"
 								></div>
 							{/if}
 							<button
-								class={`w-full min-w-0 touch-none select-none rounded-3xl border p-4 text-left shadow-sm transition-colors ${
+								class={`w-full min-w-0 touch-none select-none rounded-2xl border px-3 py-2.5 text-left transition-colors ${
 									draggedStepKey === item.stepKey
 										? 'editor-soft-accent opacity-25'
 										: selectedStepKey === item.stepKey
-											? 'editor-current-step-card shadow-md'
-											: 'editor-muted-step-card hover:border-sky-200'
+											? 'editor-current-step-card'
+											: 'editor-muted-step-card'
 								}`}
 								data-step-card
 								data-step-key={item.stepKey}
@@ -351,22 +342,18 @@
 								}}
 								onpointerdown={(event) => handlePointerDown(event, item.stepKey)}
 							>
-								<div class="flex items-start justify-between gap-3">
-									<div>
-										<p class="editor-text-muted text-xs font-bold uppercase tracking-[0.2em]">
-											Slide {item.globalIndex + 1}
-										</p>
-										<h4 class="editor-text mt-1 text-lg font-bold">
-											{step.title || 'Untitled step'}
+								<div class="flex items-center gap-3">
+									<span class="editor-text-muted w-6 shrink-0 text-sm font-bold">
+										{item.globalIndex + 1}
+									</span>
+									<div class="min-w-0">
+										<h4 class="editor-text truncate text-base font-bold">
+											{step.title || $messages.editor.untitledStep}
 										</h4>
+										<p class="editor-text-muted truncate text-sm">
+											{$messages.editor.inputKinds[step.player_input.kind].label}
+										</p>
 									</div>
-									<span class="theme-surface-muted badge">{step.player_input.kind}</span>
-								</div>
-								<p class="editor-text-muted mt-2 line-clamp-2 text-sm">{stepPreview(step)}</p>
-								<div class="mt-3 flex flex-wrap gap-2">
-									{#each stepBadges(step) as badge}
-										<span class="theme-surface-muted badge">{badge}</span>
-									{/each}
 								</div>
 							</button>
 						</div>
@@ -374,7 +361,7 @@
 
 					{#if isDropTargetActive(roundIndex, round.steps.length)}
 						<div
-							class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 translate-y-1/2 rounded-full bg-sky-400"
+							class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 translate-y-1/2 rounded-full bg-(--party-primary-ink)"
 						></div>
 					{/if}
 				{/if}
@@ -388,23 +375,19 @@
 			class="label-title pointer-events-none fixed z-50"
 			style={`left: ${dragPointerX - dragOffsetX}px; top: ${dragPointerY - dragOffsetY}px; width: ${dragCardWidth}px;`}
 		>
-			<div class="editor-soft-accent rounded-3xl border p-4 text-left shadow-2xl backdrop-blur">
-				<div class="flex items-start justify-between gap-3">
-					<div>
-						<p class="editor-text-muted text-xs font-bold uppercase tracking-[0.2em]">
-							Slide {draggedItem.globalIndex + 1}
-						</p>
-						<h4 class="editor-text mt-1 text-lg font-bold">
-							{draggedItem.step.title || 'Untitled step'}
+			<div class="editor-soft-accent rounded-2xl border px-3 py-2.5 text-left shadow-2xl">
+				<div class="flex items-center gap-3">
+					<span class="editor-text-muted w-6 shrink-0 text-sm font-bold">
+						{draggedItem.globalIndex + 1}
+					</span>
+					<div class="min-w-0">
+						<h4 class="editor-text truncate text-base font-bold">
+							{draggedItem.step.title || $messages.editor.untitledStep}
 						</h4>
+						<p class="editor-text-muted truncate text-sm">
+							{$messages.editor.inputKinds[draggedItem.step.player_input.kind].label}
+						</p>
 					</div>
-					<span class="theme-surface-muted badge">{draggedItem.step.player_input.kind}</span>
-				</div>
-				<p class="editor-text-muted mt-2 line-clamp-2 text-sm">{stepPreview(draggedItem.step)}</p>
-				<div class="mt-3 flex flex-wrap gap-2">
-					{#each stepBadges(draggedItem.step) as badge}
-						<span class="theme-surface-muted badge">{badge}</span>
-					{/each}
 				</div>
 			</div>
 		</div>

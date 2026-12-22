@@ -1,5 +1,4 @@
 import type { PresentationCue, PresentationProfile } from '../registry';
-import SketchDecoration from './SketchDecoration.svelte';
 const asset = (name: string, prominent = false) => ({
 	src: `/presentation/drawing/audio/${name}.wav`,
 	prominent
@@ -18,59 +17,8 @@ const PHASE_CUES: Record<string, string> = {
 
 export const drawingPresentation: PresentationProfile = {
 	gameType: 'drawing_mashup',
-	appearance: {
-		colorScheme: 'light',
-		palette: {
-			background: '#fbfaf5',
-			backgroundAlt: '#f1efe6',
-			backgroundWarm: '#fde7e1',
-			surface: '#ffffff',
-			surfaceStrong: '#ffffff',
-			border: '#c3cadb',
-			ink: '#1d2b53',
-			subtle: '#4f5a78',
-			primary: '#2a4a9b',
-			primaryStrong: '#1d2b53',
-			accent: '#f26b5b',
-			accentStrong: '#b4382b',
-			danger: '#b3261e',
-			dangerStrong: '#8c1d18'
-		},
-		tokens: {
-			'--presentation-heading-font': "'Caveat', 'Baloo 2', cursive",
-			'--presentation-font': "'Nunito', system-ui, sans-serif",
-			'--presentation-card-radius': '0.6rem',
-			'--presentation-border-width': '2px',
-			'--presentation-card-shadow': '3px 4px 0 #1d2b5314',
-			'--presentation-transition': '180ms ease-out'
-		},
-		Decoration: SketchDecoration
-	},
 	variants: {
 		judging: {
-			appearance: {
-				colorScheme: 'dark',
-				palette: {
-					background: '#3b1470',
-					backgroundAlt: '#4b1c8c',
-					backgroundWarm: '#5a2399',
-					surface: '#4a1d86',
-					surfaceStrong: '#5b27a0',
-					border: '#a283e0',
-					ink: '#fffbea',
-					subtle: '#e4d7ff',
-					primary: '#ffd23f',
-					primaryStrong: '#ffe27a',
-					accent: '#ffd23f',
-					accentStrong: '#f5b700',
-					danger: '#ff8a80',
-					dangerStrong: '#ffb4ab'
-				},
-				tokens: {
-					'--presentation-heading-font': "'Barlow Condensed', 'Baloo 2', sans-serif",
-					'--presentation-card-shadow': '0 0 0 3px #ffd23f33, 0 10px 30px #12002b66'
-				}
-			},
 			music: '/presentation/drawing/audio/judging-loop.wav'
 		}
 	},

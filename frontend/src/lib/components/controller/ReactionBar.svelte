@@ -1,6 +1,4 @@
 <script lang="ts">
-	import { presentationPortal } from '#lib/presentation/scope.js';
-	import 'iconify-icon';
 	import { messages } from '#lib/i18n.js';
 	import { CONTROLLER_REACTIONS, type ReactionEmoji, type ReactionOption } from '#lib/reactions.js';
 
@@ -45,14 +43,10 @@
 
 <svelte:window onkeydown={handleKeydown} />
 
-<section
-	use:presentationPortal
-	class="reaction-dock"
-	aria-label={$messages.gameplay.reactionBarTitle}
->
+<section class="reaction-dock" aria-label={$messages.gameplay.reactionBarTitle}>
 	{#if chooserOpen}
 		<div class="reaction-menu" role="menu" aria-label={$messages.gameplay.chooseReaction}>
-			{#each CONTROLLER_REACTIONS as reaction}
+			{#each CONTROLLER_REACTIONS as reaction (reaction.id)}
 				<button
 					type="button"
 					class="reaction-option"
@@ -61,14 +55,12 @@
 					disabled={!connected}
 					onclick={() => selectReaction(reaction)}
 					aria-label={$messages.gameplay.reactionLabels[reaction.id]}
-					title={$messages.gameplay.reactionLabels[reaction.id]}
 				>
 					{reaction.emoji}
 				</button>
 			{/each}
 		</div>
 	{/if}
-
 	<div class="reaction-buttons">
 		<button
 			type="button"
@@ -78,162 +70,92 @@
 			aria-label={$messages.gameplay.sendSelectedReaction(
 				$messages.gameplay.reactionLabels[selectedReaction.id]
 			)}
-			title={$messages.gameplay.reactionBarHelp}
 		>
 			{selectedReaction.emoji}
 		</button>
 		<button
 			type="button"
 			class="reaction-chooser"
-			class:active={chooserOpen}
 			disabled={!connected}
 			onclick={toggleChooser}
 			aria-label={$messages.gameplay.chooseReaction}
 			aria-expanded={chooserOpen}
-			title={$messages.gameplay.chooseReaction}
 		>
-			<iconify-icon icon={chooserOpen ? 'fluent:chevron-down-16-filled' : 'fluent:emoji-16-filled'}
-			></iconify-icon>
+			<svg viewBox="0 0 24 24" class:open={chooserOpen} aria-hidden="true">
+				<path d="M6 15l6-6 6 6" />
+			</svg>
 		</button>
 	</div>
 </section>
 
 <style>
 	.reaction-dock {
-		position: fixed;
-		right: max(0.5rem, env(safe-area-inset-right));
-		bottom: max(0.5rem, env(safe-area-inset-bottom));
-		z-index: 70;
-		display: grid;
-		justify-items: end;
-		gap: 0.55rem;
-		pointer-events: none;
+		position: relative;
 	}
-
-	.reaction-menu,
-	.reaction-buttons {
-		pointer-events: auto;
-	}
-
-	.reaction-menu {
-		display: grid;
-		grid-template-columns: repeat(3, 3.25rem);
-		gap: 0.45rem;
-		border: 1px solid var(--party-border);
-		border-radius: 1rem;
-		background: color-mix(in srgb, var(--party-surface-strong), var(--party-bg-b) 12%);
-		padding: 0.55rem;
-		box-shadow: 0 18px 42px rgba(15, 23, 42, 0.2);
-		backdrop-filter: blur(12px);
-	}
-
 	.reaction-buttons {
 		display: flex;
-		align-items: end;
-		gap: 0.45rem;
+		height: 64px;
+		align-items: center;
+		border-radius: 999px;
+		background: var(--party-surface);
+		padding-left: 6px;
 	}
-
-	.reaction-primary,
-	.reaction-chooser,
-	.reaction-option {
-		display: grid;
-		place-items: center;
-		border: 1px solid var(--party-border);
-		background: color-mix(in srgb, var(--party-surface-strong), var(--party-bg-b) 10%);
-		color: var(--party-ink);
-		box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
-		transition:
-			transform 120ms ease,
-			box-shadow 120ms ease,
-			opacity 120ms ease;
-	}
-
 	.reaction-primary {
-		width: 4.35rem;
-		height: 4.35rem;
-		border-radius: 999px;
-		font-size: 2.45rem;
+		width: 52px;
+		height: 52px;
+		border-radius: 50%;
+		background: var(--party-muted-control);
+		font-size: 28px;
+		line-height: 1;
+		touch-action: manipulation;
+		transition: transform 100ms ease;
 	}
-
+	.reaction-primary:active:enabled,
+	.reaction-option:active:enabled {
+		transform: scale(0.88);
+	}
 	.reaction-chooser {
-		width: 2.75rem;
-		height: 2.75rem;
-		border-radius: 999px;
-		font-size: 1.35rem;
+		display: grid;
+		width: 42px;
+		height: 64px;
+		place-items: center;
 	}
-
+	svg {
+		width: 22px;
+		height: 22px;
+		fill: none;
+		stroke: var(--party-subtle);
+		stroke-width: 2.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		transition: transform 150ms ease;
+	}
+	.open {
+		transform: rotate(180deg);
+	}
+	.reaction-menu {
+		position: absolute;
+		right: 0;
+		bottom: calc(100% + 12px);
+		display: flex;
+		gap: 4px;
+		border-radius: 22px;
+		background: var(--party-raised-surface);
+		box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+		padding: 8px;
+	}
 	.reaction-option {
-		width: 3.25rem;
-		height: 3.25rem;
-		border-radius: 0.85rem;
-		font-size: 1.85rem;
+		width: 48px;
+		height: 50px;
+		border-radius: 14px;
+		font-size: 28px;
+		line-height: 1;
 	}
-
-	.reaction-primary:not(:disabled):active,
-	.reaction-chooser:not(:disabled):active,
-	.reaction-option:not(:disabled):active {
-		transform: translateY(1px) scale(0.96);
+	.selected {
+		background: var(--party-muted-control);
 	}
-
-	.reaction-primary:disabled,
-	.reaction-chooser:disabled,
-	.reaction-option:disabled {
-		cursor: not-allowed;
+	button:disabled {
+		cursor: default;
 		opacity: 0.45;
-	}
-
-	.reaction-chooser.active,
-	.reaction-option.selected {
-		border-color: var(--party-soft-primary-border);
-		background: var(--party-soft-primary-bg);
-		color: var(--party-soft-primary-text);
-		box-shadow: 0 10px 26px rgba(14, 165, 233, 0.18);
-	}
-
-	@media (hover: hover) {
-		.reaction-primary:not(:disabled):hover,
-		.reaction-chooser:not(:disabled):hover,
-		.reaction-option:not(:disabled):hover {
-			transform: translateY(-1px);
-			box-shadow: 0 14px 30px rgba(15, 23, 42, 0.2);
-		}
-	}
-
-	@media (max-width: 640px) {
-		.reaction-dock {
-			right: max(0.35rem, env(safe-area-inset-right));
-			bottom: max(0.35rem, env(safe-area-inset-bottom));
-			gap: 0.35rem;
-		}
-
-		.reaction-buttons {
-			gap: 0.3rem;
-		}
-
-		.reaction-primary {
-			width: 3.65rem;
-			height: 3.65rem;
-			font-size: 2.05rem;
-		}
-
-		.reaction-chooser {
-			width: 2.25rem;
-			height: 2.25rem;
-			font-size: 1.1rem;
-		}
-
-		.reaction-menu {
-			grid-template-columns: repeat(3, 2.7rem);
-			gap: 0.35rem;
-			border-radius: 0.85rem;
-			padding: 0.4rem;
-		}
-
-		.reaction-option {
-			width: 2.7rem;
-			height: 2.7rem;
-			border-radius: 0.75rem;
-			font-size: 1.45rem;
-		}
 	}
 </style>

@@ -99,7 +99,7 @@ async function controller(page: Page, mode: 'guess' | 'compare' | 'drawing') {
 		});
 	});
 	await page.goto('/play/ANSWER');
-	await expect(page.locator('.controller-player-input')).toBeVisible();
+	await expect(page.locator('.panel[data-screen]')).toBeVisible();
 	return { sent, update, event: (event: object) => socket.send(JSON.stringify(event)) };
 }
 
@@ -107,36 +107,43 @@ test.use({ viewport: { width: 360, height: 640 }, isMobile: true, hasTouch: true
 
 test('price typing requires explicit submission and accepts a revised price', async ({ page }) => {
 	const { sent, event, update } = await controller(page, 'guess');
-	const input = page.locator('input[inputmode="decimal"]');
+	const submitted = () => sent.filter((x) => x.type_ === 'player_input_submitted');
+	const input = page.getByLabel('Your answer', { exact: true });
+	const lockIn = page.getByRole('button', { name: 'Lock in', exact: true });
+	await expect(lockIn).toBeDisabled();
 	await input.pressSequentially('12', { delay: 150 });
 	event({ type_: 'collect_player_drafts', step_id: 'step', reason: 'timer_expired' });
-	await input.pressSequentially(',50', { delay: 150 });
-	expect(sent.filter((x) => x.type_ === 'player_input_submitted')).toEqual([]);
-	await page.getByRole('button', { name: 'Submit price', exact: true }).click();
-	await expect
-		.poll(() => sent.filter((x) => x.type_ === 'player_input_submitted').map((x) => x.value))
-		.toEqual(['12.50']);
+	// The phone's own keys and a real keyboard edit the same answer.
+	for (const key of ['.', '5', '0'])
+		await page.locator('.keys').getByRole('button', { name: key, exact: true }).tap();
+	expect(submitted()).toEqual([]);
+	await lockIn.click();
+	await expect.poll(() => submitted().map((x) => x.value)).toEqual(['12.50']);
+	await expect(page.getByRole('heading', { name: 'Locked in', exact: true })).toBeVisible();
+	await page.getByRole('button', { name: 'Change answer', exact: true }).click();
 	await input.fill('13,75');
-	await page.getByRole('button', { name: 'Submit price', exact: true }).click();
-	await expect
-		.poll(() => sent.filter((x) => x.type_ === 'player_input_submitted').map((x) => x.value))
-		.toEqual(['12.50', '13.75']);
+	await lockIn.click();
+	await expect.poll(() => submitted().map((x) => x.value)).toEqual(['12.50', '13.75']);
+	await expect(page.getByRole('button', { name: 'Change answer', exact: true })).toBeVisible();
 	update({
 		lobby: { id: 'answer-test', phase: 'step_complete', state: 'running', host_enabled: true }
 	});
-	await expect(input).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Change answer', exact: true })).toHaveCount(0);
+	await expect(input).toHaveCount(0);
 });
 
 test('comparison selection can change after the server acknowledges the answer', async ({
 	page
 }) => {
 	const { sent } = await controller(page, 'compare');
-	const options = page.locator('.controller-player-input button[aria-pressed]');
+	const options = page.locator('.panel button[aria-pressed]');
 	await options.first().tap();
 	await expect.poll(() => sent.filter((x) => x.type_ === 'player_input_submitted').length).toBe(1);
-	await expect(options.last()).toBeEnabled();
+	await expect(page.locator('.panel')).toContainText('First product');
+	await page.getByRole('button', { name: 'Change answer', exact: true }).tap();
+	await expect(options.first()).toHaveAttribute('aria-pressed', 'true');
 	await options.last().tap();
-	await expect(options.last()).toHaveAttribute('aria-pressed', 'true');
+	await expect(page.locator('.panel')).toContainText('Second product');
 	await expect
 		.poll(() => sent.filter((x) => x.type_ === 'player_input_submitted').map((x) => x.value))
 		.toEqual(['a', 'b']);
@@ -164,7 +171,9 @@ test('drawing cards scroll by touch without voting and allow changing a vote', a
 		await page.waitForTimeout(20);
 	}
 	await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-	await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(50);
+	await expect
+		.poll(() => page.locator('.panel .scroll').evaluate((el) => el.scrollTop))
+		.toBeGreaterThan(50);
 	expect(sent.filter((x) => x.type_ === 'drawing_vote_submitted')).toEqual([]);
 	await cards.last().tap();
 	await expect(cards.last()).toHaveAttribute('aria-pressed', 'true');

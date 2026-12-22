@@ -2,8 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/sv
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { locale } from '#lib/i18n.js';
 import CalorieGameSetup from './CalorieGameSetup.svelte';
-import CalorieReveal from './CalorieReveal.svelte';
-import QuestionCard from '../QuestionCard.svelte';
+import StepScreen from '../tv/StepScreen.svelte';
 
 const { goto } = vi.hoisted(() => ({ goto: vi.fn() }));
 vi.mock('$app/navigation', () => ({ goto }));
@@ -30,7 +29,7 @@ it.each(['guess', 'compare', 'mixed'])(
 		render(CalorieGameSetup);
 		await screen.findByLabelText('Question mode');
 		await fireEvent.change(screen.getByLabelText('Question mode'), { target: { value: mode } });
-		await fireEvent.click(screen.getByRole('button', { name: 'Start Game' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Create lobby' }));
 		await waitFor(() => expect(goto).toHaveBeenCalledWith('/host/ABCDE'));
 		expect(JSON.parse(fetch.mock.calls[1][1].body)).toEqual({
 			game_type: 'calorie_guessing',
@@ -39,43 +38,24 @@ it.each(['guess', 'compare', 'mixed'])(
 		});
 	}
 );
-it('renders recorded whole kcal with volume units and attribution', () => {
-	render(CalorieReveal, {
-		step: {
-			calorie_mode: 'guess',
-			calorie_products: [
-				{ id: '0', title: 'Juice', basis: '100ml', detail: '1 l', image_url: '/image' }
-			],
-			calorie_reveal: [
-				{
-					id: '0',
-					kcal: 45,
-					basis: '100ml',
-					captured_at: '2026-09-27',
-					source_url: 'https://world.openfoodfacts.org/product/12345678'
-				}
-			],
-			calorie_results: [{ player_id: 'p', player_name: 'Player', answer: '50', points: 889 }]
-		} as RuntimeStepState
-	});
-	expect(screen.getByText('45').parentElement?.textContent).toMatch(/45\s+kcal per 100 ml/);
-	expect(screen.getByText('50 kcal per 100 ml')).toBeTruthy();
-	expect(
-		screen.getByRole('link', { name: 'Product data and images: Open Food Facts contributors' })
-	).toBeTruthy();
+const row = (name: string, answer: unknown, points = 0): PriceResult => ({
+	player_id: name,
+	player_name: name,
+	answer,
+	points
 });
-
-it('reveals closest calorie guesses first, keeps missing answers last, and preserves rows on snapshots', async () => {
-	const row = (name: string, answer: unknown, points = 0): PriceResult => ({
-		player_id: name,
-		player_name: name,
-		answer,
-		points
-	});
-	const step = {
+function step(over: Partial<RuntimeStepState> = {}): RuntimeStepState {
+	return {
 		id: 'calorie-1',
+		title: 'Calories',
+		input_kind: 'number',
+		input_enabled: false,
+		input_options: [],
+		evaluation_type: 'price_closeness',
+		evaluation_points: 1000,
+		timer: { seconds: 30, enforced: true },
 		calorie_mode: 'guess',
-		calorie_products: [{ id: '0', title: 'Food', basis: '100g' }],
+		calorie_products: [{ id: '0', title: 'Food', basis: '100g', detail: '', image_url: '/image' }],
 		calorie_reveal: [
 			{
 				id: '0',
@@ -85,6 +65,28 @@ it('reveals closest calorie guesses first, keeps missing answers last, and prese
 				source_url: 'https://world.openfoodfacts.org'
 			}
 		],
+		calorie_results: [],
+		...over
+	} as RuntimeStepState;
+}
+const everyone = ['Missing', 'Far', 'Near', 'Under', 'Over', 'Exact', 'Zero'].map(
+	(id) => ({ id, name: id }) as Player
+);
+
+it('shows whole kcal with the right unit and the data licence', () => {
+	const value = step({
+		calorie_products: [
+			{ id: '0', title: 'Juice', basis: '100ml', detail: '1 l', image_url: '/image' }
+		] as RuntimeStepState['calorie_products']
+	});
+	const view = render(StepScreen, { step: value, displayPhase: 'answer_reveal' });
+	expect(view.container.querySelector('[data-answer]')?.textContent?.trim()).toBe('100');
+	expect(screen.getByText('kcal per 100 ml')).toBeTruthy();
+	expect(screen.getByText('Open Food Facts · CC BY-SA')).toBeTruthy();
+});
+
+it('lists the closest guesses first and missing answers last, keeping rows on snapshots', async () => {
+	const value = step({
 		calorie_results: [
 			row('Missing', null),
 			row('Far', 900),
@@ -94,94 +96,18 @@ it('reveals closest calorie guesses first, keeps missing answers last, and prese
 			row('Exact', 100, 1000),
 			row('Zero', 0)
 		]
-	} as RuntimeStepState;
-	const view = render(CalorieReveal, { step });
-	const rows = () =>
-		[...view.container.querySelectorAll('.guess-result-player .font-bold')].map(
-			(node) => node.textContent
-		);
-	expect(rows()).toEqual(['Exact', 'Under', 'Over', 'Zero', 'Near', 'Far', 'Missing']);
-	expect(view.container.querySelector('details')).toBeNull();
-	expect(screen.getByRole('link', { name: 'View product' })).toBeTruthy();
-	const first = view.container.querySelector('li');
-	const last = view.container.querySelector('li:last-child') as HTMLElement;
-	expect(first?.getAttribute('style')).toContain('450ms');
-	expect(Number.parseFloat(last.style.getPropertyValue('--reveal-delay'))).toBeGreaterThan(450);
-	await view.rerender({
-		step: { ...step, calorie_results: step.calorie_results?.map((r) => ({ ...r })) }
 	});
-	expect(view.container.querySelector('li')).toBe(first);
-	await view.rerender({
-		step: {
-			...step,
-			calorie_mode: 'compare',
-			calorie_results: [row('Missing', null), row('Wrong', '1'), row('Right', '0', 1000)]
-		}
-	});
-	expect(rows()).toEqual(['Right', 'Wrong', 'Missing']);
-});
-
-it('shows one coach on the display while answering and during the reveal', async () => {
-	const step = {
-		id: 'calorie-coach',
-		title: 'Calories',
-		input_kind: 'number',
-		input_enabled: true,
-		input_options: [],
-		calorie_mode: 'guess',
-		calorie_products: [{ id: '0', title: 'Food', basis: '100g' }],
-		calorie_reveal: [],
-		calorie_results: [],
-		evaluation_points: 1000,
-		max_points: 1000,
-		timer: { seconds: 30, enforced: true }
-	} as unknown as RuntimeStepState;
-	const view = render(QuestionCard, { step, displayPhase: 'question_active' });
-	expect(view.container.querySelectorAll('.studio-coach')).toHaveLength(1);
-	await view.rerender({
-		step: {
-			...step,
-			calorie_reveal: [
-				{
-					id: '0',
-					kcal: 100,
-					basis: '100g',
-					captured_at: '2026-09-27',
-					source_url: 'https://world.openfoodfacts.org'
-				}
-			],
-			calorie_results: [{ player_id: 'p', player_name: 'P', answer: '95', points: 950 }]
-		} as RuntimeStepState,
+	const view = render(StepScreen, {
+		step: value,
+		players: everyone,
 		displayPhase: 'answer_reveal'
 	});
-	const coaches = view.container.querySelectorAll('.studio-coach');
-	expect(coaches).toHaveLength(1);
-	expect(coaches[0].getAttribute('data-coach-pose')).toBe('celebrate');
-	await view.rerender({ showCoach: false });
-	expect(view.container.querySelectorAll('.studio-coach')).toHaveLength(0);
-});
-
-it('separates comparison titles from their capture dates', () => {
-	const item = (id: string) => ({
-		id,
-		kcal: 100,
-		basis: '100g' as const,
-		captured_at: '2026-09-27',
-		source_url: 'https://world.openfoodfacts.org'
+	const rows = () => [...view.container.querySelectorAll<HTMLElement>('.tray [data-player-id]')];
+	const names = () => rows().map((node) => node.dataset.playerId);
+	expect(names()).toEqual(['Exact', 'Under', 'Over', 'Zero', 'Near', 'Far', 'Missing']);
+	const first = rows()[0];
+	await view.rerender({
+		step: { ...value, calorie_results: value.calorie_results?.map((r) => ({ ...r })) }
 	});
-	const view = render(CalorieReveal, {
-		step: {
-			id: 'calorie-compare',
-			calorie_mode: 'compare',
-			calorie_products: [
-				{ id: '0', title: 'Oats', basis: '100g' },
-				{ id: '1', title: 'Rice', basis: '100g' }
-			],
-			calorie_reveal: [item('0'), item('1')],
-			calorie_results: []
-		} as unknown as RuntimeStepState
-	});
-	expect(view.container.querySelector('.calorie-product-details li')?.textContent).toMatch(
-		/Oats · Nutrition recorded/
-	);
+	expect(rows()[0]).toBe(first);
 });

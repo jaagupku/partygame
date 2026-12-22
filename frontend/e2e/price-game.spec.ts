@@ -36,7 +36,7 @@ async function start(
 	await page.getByLabel('Progression').selectOption(String(hosted));
 	if (!hosted) await page.getByLabel('Correct price reveal time').selectOption(revealSeconds);
 	const creation = page.waitForResponse((r) => r.url().endsWith('/api/v1/lobby/create'));
-	await page.getByRole('button', { name: 'Start Game', exact: true }).click();
+	await page.getByRole('button', { name: 'Create lobby', exact: true }).click();
 	const lobby = await (await creation).json();
 	const contexts: BrowserContext[] = [];
 	let host: Page | undefined;
@@ -82,25 +82,30 @@ async function start(
 		await extra.goto(`/play/${lobby.join_code}`);
 		extraPhones.push(extra);
 	}
-	await (host ?? phone).getByRole('button', { name: 'Start Game', exact: true }).click();
-	await expect(phone.locator(imageSelector)).not.toHaveCount(0, { timeout: 20_000 });
+	await (host ?? phone).getByRole('button', { name: 'Start game', exact: true }).click();
+	await expectQuestion(phone, 20_000);
 	return { phone, host, contexts, frames, extraPhones };
 }
 
+/** The phone's number field, in either language. */
+const keypad = (phone: Page) => phone.getByLabel(/^(Your answer|Sinu vastus)$/);
+const compareOptions = (phone: Page) => phone.locator('.panel button[aria-pressed]:has(img)');
+
+/** The question is on the phone and can be answered. */
+async function expectQuestion(phone: Page, timeout = 10_000) {
+	await expect(keypad(phone).or(compareOptions(phone)).first()).toBeEnabled({ timeout });
+}
+
 async function answer(phone: Page, locale = 'en') {
-	const input = phone.locator('input[inputmode="decimal"]');
+	await expectQuestion(phone);
+	const input = keypad(phone);
 	if (await input.count()) {
 		await input.fill('2,50');
 		await phone
-			.getByRole('button', { name: locale === 'en' ? 'Submit price' : 'Saada hind', exact: true })
+			.getByRole('button', { name: locale === 'en' ? 'Lock in' : 'Kinnita', exact: true })
 			.click();
 	} else {
-		const option = phone
-			.locator('button')
-			.filter({ has: phone.locator(imageSelector) })
-			.first();
-		await expect(option).toBeEnabled();
-		await option.focus();
+		await compareOptions(phone).first().focus();
 		await phone.keyboard.press('Enter');
 	}
 }
@@ -109,63 +114,41 @@ for (const viewport of [
 	{ width: 360, height: 640 },
 	{ width: 390, height: 844 }
 ]) {
-	test(`mobile comparison lower option stays reachable at ${viewport.width}x${viewport.height}`, async ({
+	test(`mobile comparison fits without scrolling at ${viewport.width}x${viewport.height}`, async ({
 		browser,
 		page
 	}, testInfo) => {
 		const { phone, contexts } = await start(browser, page, 'compare', true, 'en', '60', viewport);
 		try {
-			const options = phone.locator('.controller-player-input button[aria-pressed]');
+			const options = compareOptions(phone);
 			await expect(options).toHaveCount(2);
 			if (viewport.width === 390) {
-				// Stress the rendered cards with wrapping titles and the real image-error fallback.
+				// Stress the rendered cards with wrapping titles.
 				await options.evaluateAll((buttons) => {
-					for (const button of buttons) {
-						button.querySelector('p')!.textContent =
+					for (const button of buttons)
+						button.querySelector('b')!.textContent =
 							'Extra long product title with additional model details and package information';
-						button.querySelector('img')!.dispatchEvent(new Event('error'));
-					}
 				});
-				await expect(phone.getByText('Product image unavailable', { exact: true })).toHaveCount(2);
 			}
-			const session = await phone.context().newCDPSession(phone);
-			for (let swipe = 0; swipe < 4; swipe++) {
-				const x = viewport.width / 2;
-				await session.send('Input.dispatchTouchEvent', {
-					type: 'touchStart',
-					touchPoints: [{ x, y: viewport.height * 0.8 }]
-				});
-				for (let move = 1; move <= 10; move++) {
-					await session.send('Input.dispatchTouchEvent', {
-						type: 'touchMove',
-						touchPoints: [{ x, y: viewport.height * (0.8 - move * 0.06) }]
-					});
-					await phone.waitForTimeout(20);
-				}
-				await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+			// Both products are on the first screen, clear of the reaction button, without scrolling.
+			const corner = (await phone.locator('.reaction-buttons').boundingBox())!;
+			for (const option of await options.all()) {
+				const card = (await option.boundingBox())!;
+				expect(card.y).toBeGreaterThanOrEqual(0);
+				expect(card.y + card.height).toBeLessThanOrEqual(viewport.height);
+				expect(card.y + card.height <= corner.y || card.x + card.width <= corner.x).toBe(true);
 			}
-			await phone.waitForTimeout(300);
-
-			const lowerOption = options.last();
-			const assertReachable = async () => {
-				const card = await lowerOption.boundingBox();
-				const dock = await phone.locator('.reaction-buttons').boundingBox();
-				expect(card).not.toBeNull();
-				expect(dock).not.toBeNull();
-				expect(card!.y + card!.height).toBeLessThanOrEqual(dock!.y - 4);
-			};
-			await assertReachable();
-			const scrollY = await phone.evaluate(() => window.scrollY);
-			// Let touch momentum settle and routine websocket updates arrive.
-			await phone.waitForTimeout(1500);
-			expect(await phone.evaluate(() => window.scrollY)).toBeCloseTo(scrollY, 0);
-			await assertReachable();
+			expect(
+				await phone.evaluate(() => [
+					document.documentElement.scrollWidth,
+					document.documentElement.scrollHeight
+				])
+			).toEqual([viewport.width, viewport.height]);
 			await phone.screenshot({ path: testInfo.outputPath('mobile-comparison.png') });
-			const card = (await lowerOption.boundingBox())!;
+			const card = (await options.last().boundingBox())!;
 			await phone.touchscreen.tap(card.x + card.width / 2, card.y + card.height - 8);
-			await expect(lowerOption).toHaveAttribute('aria-pressed', 'true');
-			await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible();
-			expect(await phone.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width);
+			await expect(phone.locator('[data-screen="result"]')).toBeVisible();
+			await expect(page.locator('[data-product]').last().locator('.voters .face')).toHaveCount(1);
 		} finally {
 			for (const context of contexts) await context.close();
 		}
@@ -181,33 +164,33 @@ for (const mode of ['guess', 'compare', 'mixed'] as const) {
 			const { phone, host, contexts, frames } = await start(browser, page, mode, hosted);
 			try {
 				await phone.reload();
-				await expect(phone.locator(imageSelector)).not.toHaveCount(0);
+				await expectQuestion(phone);
 				expect(JSON.stringify(frames)).not.toContain('source_url');
 				expect(JSON.stringify(frames)).not.toContain('price_minor');
-				const displayTitles = await page
-					.locator('.price-stage-products img')
-					.evaluateAll((images) => images.map((img) => img.getAttribute('alt')));
-				expect(
-					await phone
-						.locator(imageSelector)
-						.evaluateAll((images) => images.map((img) => img.getAttribute('alt')))
-				).toEqual(displayTitles);
-				const boxes = await page.locator('.price-stage-products img').evaluateAll((images) =>
-					images.map((img) => {
-						const r = img.getBoundingClientRect();
-						return {
-							y: r.y,
-							width: r.width,
-							height: r.height,
-							loaded: (img as HTMLImageElement).naturalWidth > 0
-						};
-					})
+				const images = page.locator('.game-stage').locator(imageSelector);
+				const titles = await images.evaluateAll((nodes) =>
+					nodes.map((node) => node.getAttribute('alt')!)
 				);
-				expect(boxes.length).toBeGreaterThan(0);
+				expect(titles.length).toBeGreaterThan(0);
+				// The phone names the same products in the same order; only comparisons repeat pictures.
+				if (titles.length === 1)
+					await expect(phone.locator('.panel .product')).toHaveText(titles[0]);
+				else await expect(compareOptions(phone).locator('b')).toHaveText(titles);
+				const boxes = await images.evaluateAll((nodes) => {
+					const scale = 1920 / document.querySelector('.game-stage')!.getBoundingClientRect().width;
+					return nodes.map((node) => {
+						const r = node.getBoundingClientRect();
+						return {
+							y: r.y * scale,
+							width: r.width * scale,
+							height: r.height * scale,
+							loaded: (node as HTMLImageElement).naturalWidth > 0
+						};
+					});
+				});
 				for (const box of boxes) {
 					expect(box.loaded).toBeTruthy();
-					expect(box.height).toBeGreaterThan(400);
-					expect(box.y).toBeGreaterThan(200);
+					expect(box.height).toBeGreaterThan(350);
 				}
 				if (boxes.length === 2) {
 					expect(Math.abs(boxes[0].width - boxes[1].width)).toBeLessThan(1);
@@ -216,49 +199,34 @@ for (const mode of ['guess', 'compare', 'mixed'] as const) {
 				await page.screenshot({ path: testInfo.outputPath('display.png') });
 				await phone.screenshot({ path: testInfo.outputPath('phone.png'), fullPage: true });
 				if (mode === 'guess') {
-					await phone.locator('input[inputmode="decimal"]').fill('1.001');
-					await expect(
-						phone.getByRole('button', { name: 'Submit price', exact: true })
-					).toBeDisabled();
+					await keypad(phone).fill('1.001');
+					await expect(phone.getByRole('button', { name: 'Lock in', exact: true })).toBeDisabled();
 				}
-				// Reduced motion shows the final choice placement without travel.
-				if (mode === 'compare' && hosted) await page.emulateMedia({ reducedMotion: 'reduce' });
 				await answer(phone);
-				await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible();
-				await expect(page.getByText('Answers and points', { exact: true })).toBeVisible();
-				if (mode === 'compare') {
-					// Avatars travel to their chosen product before the winner is marked.
-					const choice = page.locator('.choice-reveal');
-					await expect(choice).toBeVisible();
-					await expect(choice.locator('.choice-player')).not.toHaveCount(0);
-					if (hosted) {
-						await expect(page.locator('.choice-reveal.choice-revealed')).toBeVisible({
-							timeout: 1000
-						});
-					} else {
-						await page.screenshot({ path: testInfo.outputPath('choice-moving.png') });
-					}
-					await expect(choice.locator('.choice-correct .choice-ribbon')).toHaveText(
-						'More expensive'
-					);
-					await expect(choice.locator('.choice-option')).toHaveCount(2);
-					await expect(choice.locator('.choice-wrong')).toHaveCount(1);
-					await expect(phone.locator('.guess-reveal-correct')).toContainText('More expensive');
-				}
+				await expect(phone.locator('[data-screen="result"]')).toBeVisible();
+				await expect(page.getByText('Answer reveal', { exact: true })).toBeVisible();
+				if (titles.length === 2) {
+					// The tiles stay where they were; the winner is marked and faces join their choice.
+					const tiles = page.locator('[data-product]');
+					await expect(tiles).toHaveCount(2);
+					await expect(page.locator('[data-product][data-correct="true"]')).toHaveCount(1);
+					await expect(tiles.first().locator('.voters .face')).toHaveCount(1);
+					expect(
+						await images.evaluateAll((nodes) => nodes.map((node) => node.getAttribute('alt')))
+					).toEqual(titles);
+				} else await expect(page.locator('[data-answer]').first()).toBeVisible();
+				await expect(page.locator('.tray [data-player-id]')).toHaveCount(1);
 				await page.screenshot({ path: testInfo.outputPath('reveal.png') });
 				await phone.reload();
-				await phone.getByText('Product details', { exact: true }).click();
-				await expect(phone.getByRole('link', { name: 'View product' })).not.toHaveCount(0);
+				await expect(phone.locator('[data-screen="result"]')).toBeVisible();
 				expect(await phone.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
 					false
 				);
 				if (host) {
-					await expect(host.getByText('Manual score', { exact: true })).toHaveCount(0);
-					await expect(
-						host.getByRole('button', { name: 'Reset Question', exact: true })
-					).toBeDisabled();
+					await expect(host.getByRole('button', { name: 'Points', exact: true })).toHaveCount(0);
+					await expect(host.getByRole('button', { name: 'Restart', exact: true })).toBeDisabled();
 					await host.getByRole('button', { name: /^Next question/ }).click();
-					await expect(phone.getByText('Answers and points', { exact: true })).toHaveCount(0);
+					await expect(phone.locator('[data-screen="result"]')).toHaveCount(0);
 				}
 			} finally {
 				for (const context of contexts) await context.close();
@@ -271,9 +239,7 @@ test('Estonian phone instructions and reveal', async ({ browser, page }) => {
 	const { phone, contexts } = await start(browser, page, 'mixed', true, 'et');
 	try {
 		await answer(phone, 'et');
-		await expect(phone.getByText('Vastused ja punktid', { exact: true })).toBeVisible();
-		await phone.getByText('Toote andmed', { exact: true }).click();
-		await expect(phone.getByRole('link', { name: 'Vaata toodet' })).not.toHaveCount(0);
+		await expect(phone.locator('[data-screen="result"]')).toContainText(/Seekord mitte|\+/);
 	} finally {
 		for (const context of contexts) await context.close();
 	}
@@ -291,7 +257,7 @@ test('empty content and request failures keep launch disabled and allow retry', 
 	});
 	await page.goto('/create?game=price_guessing');
 	await page.getByRole('button', { name: 'Try again', exact: true }).click();
-	await expect(page.getByRole('button', { name: 'Start Game', exact: true })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Create lobby', exact: true })).toBeDisabled();
 	expect(attempts).toBe(2);
 });
 
@@ -302,14 +268,15 @@ test('automatic mixed game reaches finale, including a missing timed-out answer'
 	const { phone, contexts, frames } = await start(browser, page, 'mixed', false, 'en', '15');
 	try {
 		for (let question = 0; question < 5; question++) {
-			await expect(phone.locator(imageSelector)).not.toHaveCount(0);
+			await expectQuestion(phone, 20_000);
 			if (question < 4) await answer(phone);
-			await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible({
+			await expect(phone.locator('[data-screen="result"]')).toBeVisible({
 				timeout: 20_000
 			});
-			if (question === 4) await expect(phone.getByText('No answer', { exact: true })).toBeVisible();
+			if (question === 4)
+				await expect(phone.getByRole('heading', { name: 'Not this time' })).toBeVisible();
 			if (question < 4) {
-				await expect(phone.getByText('Answers and points', { exact: true })).toHaveCount(0, {
+				await expect(phone.locator('[data-screen="result"]')).toHaveCount(0, {
 					timeout: 20_000
 				});
 			}
@@ -321,7 +288,7 @@ test('automatic mixed game reaches finale, including a missing timed-out answer'
 	}
 });
 
-test('automatic price reveal Ready toggles the countdown speed', async ({ browser, page }) => {
+test('automatic price reveal Ready toggles and survives a reload', async ({ browser, page }) => {
 	const { phone, contexts } = await start(
 		browser,
 		page,
@@ -334,10 +301,9 @@ test('automatic price reveal Ready toggles the countdown speed', async ({ browse
 	);
 	try {
 		await answer(phone);
-		await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible({
+		await expect(phone.locator('[data-screen="result"]')).toBeVisible({
 			timeout: 20_000
 		});
-		await expect(phone.locator('p').filter({ hasText: 'Time remaining' })).toContainText('1.00×');
 		const ready = phone.getByRole('button', { name: 'Ready', exact: true });
 		await ready.click();
 		await expect(phone.getByRole('button', { name: 'Not ready', exact: true })).toHaveAttribute(
@@ -346,14 +312,12 @@ test('automatic price reveal Ready toggles the countdown speed', async ({ browse
 		);
 		await phone.reload();
 		await expect(phone.getByRole('button', { name: 'Not ready', exact: true })).toBeVisible();
-		await expect(phone.locator('p').filter({ hasText: 'Time remaining' })).toContainText('1.15×');
 		await phone.getByRole('button', { name: 'Not ready', exact: true }).click();
 		await expect(phone.getByRole('button', { name: 'Ready', exact: true })).toHaveAttribute(
 			'aria-pressed',
 			'false'
 		);
-		await expect(phone.locator('p').filter({ hasText: 'Time remaining' })).toContainText('1.00×');
-		await expect(phone.getByText('Answers and points', { exact: true })).toHaveCount(0, {
+		await expect(phone.locator('[data-screen="result"]')).toHaveCount(0, {
 			timeout: 20_000
 		});
 	} finally {
@@ -361,10 +325,7 @@ test('automatic price reveal Ready toggles the countdown speed', async ({ browse
 	}
 });
 
-test('correct price leads a quick closest-first reveal on display and phone', async ({
-	browser,
-	page
-}, info) => {
+test('correct price leads a closest-first reveal', async ({ browser, page }, info) => {
 	const { phone, extraPhones, contexts } = await start(
 		browser,
 		page,
@@ -378,122 +339,67 @@ test('correct price leads a quick closest-first reveal on display and phone', as
 	);
 	try {
 		for (const [index, device] of [phone, ...extraPhones].entries()) {
-			await device.locator('input[inputmode="decimal"]').fill(String(index * 0.5));
-			await device.getByRole('button', { name: 'Submit price', exact: true }).click();
+			await keypad(device).fill(String(index * 0.5));
+			await device.getByRole('button', { name: 'Lock in', exact: true }).click();
 		}
-		for (const device of [page, phone]) {
-			const receipt = device.locator('.price-receipt');
-			await expect(receipt).toBeVisible();
-			const rows = receipt.locator('.guess-result');
-			await expect(rows.locator('.guess-result-player > p:first-child')).toHaveText([
-				'Closest',
-				'Middle',
-				'Test player'
-			]);
-			await expect(receipt.getByRole('link')).toHaveCount(0);
-			const price = receipt.locator('.guess-reveal-amount');
-			const size = await price.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
-			expect(size).toBeGreaterThanOrEqual(52);
-			const frames = await rows.evaluateAll((nodes) =>
-				nodes.map((node) => {
-					const animation = node.getAnimations()[0];
-					animation.pause();
-					// Rows wait for the price to count up (0.5 s hold + 1.2 s count), then stagger.
-					animation.currentTime = 1850;
-					const style = getComputedStyle(node);
-					return { opacity: Number(style.opacity), delay: parseFloat(style.animationDelay) };
-				})
-			);
-			expect(frames[0].opacity).toBeGreaterThan(0);
-			expect(frames[2].opacity).toBe(0);
-			expect(frames[0].delay).toBeLessThan(frames[1].delay);
-			expect(frames[1].delay).toBeLessThan(frames[2].delay);
-			await rows.evaluateAll((nodes) =>
-				nodes.forEach((node) => node.getAnimations().forEach((animation) => animation.finish()))
-			);
-			await receipt.screenshot({
-				path: info.outputPath(device === page ? 'price-first-display.png' : 'price-first-phone.png')
-			});
+		const answer = page.locator('[data-answer]').first();
+		await expect(answer).toBeVisible();
+		await expect(answer).toHaveCSS('font-size', /^(1[0-9]{2})px$/);
+		// The points stay hidden until the price has counted up.
+		const list = page.locator('.tray ul');
+		const seen = () => list.evaluate((el) => Number(getComputedStyle(el).opacity));
+		const counting = page.locator('[data-answer] [aria-hidden="true"]');
+		if (await counting.count()) {
+			expect(await seen()).toBe(0);
+			await expect(phone.getByRole('heading', { name: 'Look at the TV' })).toBeVisible();
 		}
-		await phone.emulateMedia({ reducedMotion: 'reduce' });
-		await expect(phone.locator('.guess-result').first()).toHaveCSS('animation-name', 'none');
-		await expect(phone.locator('.guess-result').last()).toHaveCSS('opacity', '1');
+		await expect.poll(seen).toBe(1);
+		await expect(counting).toHaveCount(0);
+		await expect(phone.getByRole('heading', { name: 'Look at the TV' })).toHaveCount(0);
+		const rows = page.locator('.tray [data-player-id]');
+		const names = () => rows.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')));
+		expect(await names()).toEqual(['Closest', 'Middle', 'Test player']);
+		await page.screenshot({ path: info.outputPath('price-reveal.png') });
+		// A reload shows the finished reveal at once, in the same order.
+		await page.reload();
+		await expect(rows).toHaveCount(3);
+		expect(await names()).toEqual(['Closest', 'Middle', 'Test player']);
+		await expect(answer).toHaveText(/^€[\d,.]+$/);
 		await phone.reload();
-		await expect(phone.locator('.guess-result-player > p:first-child')).toHaveText([
-			'Closest',
-			'Middle',
-			'Test player'
-		]);
+		await expect(phone.locator('[data-screen="result"]')).toBeVisible();
 	} finally {
 		for (const context of contexts) await context.close();
 	}
 });
 
 for (const mode of ['guess', 'compare', 'mixed'] as const) {
-	test(`${mode} aisle transition finishes before the answer timer opens`, async ({
+	test(`${mode}: phones get ready before the next answer timer opens`, async ({
 		browser,
 		page
-	}, info) => {
+	}) => {
 		const errors: string[] = [];
 		page.on('pageerror', (error) => errors.push(error.message));
 		const { phone, host, contexts, frames } = await start(browser, page, mode, true);
 		try {
 			await answer(phone);
-			await expect(page.locator('.price-receipt')).toBeVisible();
+			await expect(page.getByText('Answer reveal', { exact: true })).toBeVisible();
 			// Record even the short-lived phase without relying on polling during its 600 ms window.
-			for (const device of [page, phone])
-				await device.evaluate(() => {
-					const captures: {
-						id: string;
-						elapsed: string;
-						outgoing: number;
-						phone: boolean;
-						disabled: boolean;
-						transform: string;
-					}[] = [];
-					Object.assign(window, { aisleCaptures: captures });
-					const observer = new MutationObserver(() => {
-						const node = document.querySelector<HTMLElement>('[data-price-transition]');
-						if (!node || captures.length > 100) return;
-						captures.push({
-							id: node.dataset.priceTransition!,
-							elapsed: node.style.getPropertyValue('--travel-elapsed'),
-							outgoing: node.querySelectorAll('.outgoing .product-card').length,
-							phone: node.classList.contains('phone'),
-							disabled: [
-								...document.querySelectorAll<HTMLInputElement>(
-									'.controller-player-input input, .controller-player-input button[aria-pressed]'
-								)
-							].every((input) => input.disabled),
-							transform: getComputedStyle(node.querySelector('.incoming')!).transform
-						});
-					});
-					observer.observe(document.body, { subtree: true, childList: true, attributes: true });
-				});
-			const nextQuestion = host!.getByRole('button', { name: /^Next question/ });
+			await phone.evaluate(() => {
+				const screens: string[] = [];
+				Object.assign(window, { phoneScreens: screens });
+				new MutationObserver(() => {
+					const screen = document.querySelector<HTMLElement>('.panel')?.dataset.screen;
+					if (screen && screens.at(-1) !== screen) screens.push(screen);
+				}).observe(document.body, { subtree: true, childList: true, attributes: true });
+			});
+			const nextQuestion = host!.getByRole('button', { name: 'Next question', exact: true });
 			if (mode === 'compare') {
 				await nextQuestion.evaluate((button) => {
 					(button as HTMLButtonElement).click();
 					(button as HTMLButtonElement).click();
 				});
 			} else await nextQuestion.click();
-			if (mode === 'guess')
-				await page.screenshot({ path: info.outputPath('during-aisle.png'), animations: 'allow' });
-			await expect
-				.poll(() =>
-					frames.some((frame) => {
-						const step =
-							frame.active_step ??
-							(frame.changes as Record<string, unknown> | undefined)?.active_step;
-						return (step as RuntimeStepState | undefined)?.price_transition != null;
-					})
-				)
-				.toBe(true);
-			await expect(
-				phone
-					.locator('.controller-player-input input, .controller-player-input button[aria-pressed]')
-					.first()
-			).toBeEnabled();
+			await expectQuestion(phone);
 			const steps = frames
 				.map(
 					(frame) =>
@@ -508,57 +414,13 @@ for (const mode of ['guess', 'compare', 'mixed'] as const) {
 			expect(transition.timer.ends_at).toBeNull();
 			const opened = steps.find((step) => step.id === transition.id && step.input_enabled)!;
 			expect(opened.timer.ends_at! - opened.timer.started_at!).toBeCloseTo(60, 3);
-			for (const device of [page, phone]) {
-				const captures = await device.evaluate(
-					() =>
-						(
-							window as unknown as {
-								aisleCaptures: {
-									id: string;
-									outgoing: number;
-									phone: boolean;
-									disabled: boolean;
-									transform: string;
-								}[];
-							}
-						).aisleCaptures
-				);
-				expect(captures.length).toBeGreaterThan(0);
-				expect(new Set(captures.map((c) => c.id)).size).toBe(1);
-				if (device === page) expect(captures.some((c) => c.outgoing > 0)).toBe(true);
-				else {
-					expect(
-						captures.every(
-							(c) => c.phone && c.disabled && c.outgoing === 0 && c.transform === 'none'
-						)
-					).toBe(true);
-				}
-				await expect(device.locator('[data-price-transition]')).toHaveCount(0);
-				await expect(device.locator('.outgoing')).toHaveCount(0);
-			}
-			await page.screenshot({ path: info.outputPath('after-aisle.png') });
-			await phone.screenshot({ path: info.outputPath('after-aisle-phone.png'), fullPage: true });
+			expect(
+				await phone.evaluate(() => (window as unknown as { phoneScreens: string[] }).phoneScreens)
+			).toEqual(['soon', 'input']);
+			// A double tap on the host's phone moves on by one question only.
+			await expect(page.getByText('Question 2 of 5', { exact: true })).toBeVisible();
 			await phone.reload();
-			await expect(
-				phone
-					.locator('.controller-player-input input, .controller-player-input button[aria-pressed]')
-					.first()
-			).toBeEnabled();
-			await expect(phone.locator('[data-price-transition]')).toHaveCount(0);
-			if (mode === 'guess') {
-				await answer(phone);
-				await expect(page.locator('.price-receipt')).toBeVisible();
-				await page.emulateMedia({ reducedMotion: 'reduce' });
-				await host!.getByRole('button', { name: /^Next question/ }).click();
-				await expect(page.locator('[data-price-transition]')).toHaveCount(1);
-				await expect(page.locator('[data-price-transition] > .incoming')).toHaveCSS(
-					'animation-name',
-					'none'
-				);
-				await phone.reload();
-				await expect(phone.locator('input[inputmode="decimal"]')).toBeEnabled();
-				await expect(phone.locator('[data-price-transition]')).toHaveCount(0);
-			}
+			await expectQuestion(phone);
 			expect(errors).toEqual([]);
 		} finally {
 			for (const context of contexts) await context.close();
@@ -600,12 +462,14 @@ for (const hosted of [true, false]) {
 			true
 		);
 		try {
-			await expect(page.locator('.price-stage-products img')).toHaveCount(1, { timeout: 20_000 });
-			await expect(phone.locator('input[inputmode="decimal"]')).toBeEnabled();
+			await expect(page.locator('.game-stage').locator(imageSelector)).toHaveCount(1, {
+				timeout: 20_000
+			});
+			await expect(keypad(phone)).toBeEnabled();
 			if (host)
-				await expect(host.getByRole('button', { name: 'Start Game', exact: true })).toHaveCount(0);
+				await expect(host.getByRole('button', { name: 'Start game', exact: true })).toHaveCount(0);
 			await answer(phone);
-			await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible();
+			await expect(phone.locator('[data-screen="result"]')).toBeVisible();
 		} finally {
 			for (const context of contexts) await context.close();
 		}

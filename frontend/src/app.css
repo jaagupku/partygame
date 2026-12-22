@@ -1,11 +1,8 @@
-@import url('https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Barlow+Condensed:wght@700;800&family=Caveat:wght@600;700&family=Nunito:wght@500;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap');
 @import 'tailwindcss';
-@import './lib/presentation/price/price.css';
-@import './lib/presentation/calorie/calorie.css';
-@import './lib/presentation/drawing/drawing.css';
 
 /*
- * The main display of the prebuilt games renders in a fixed-size stage (lib/stage/GameStage.svelte).
+ * The main display renders in a fixed-size stage (lib/stage/GameStage.svelte).
  * Inside it the wide layout always applies, whatever the real window size is.
  */
 @custom-variant sm {
@@ -55,36 +52,34 @@
  */
 .game-stage {
 	--tv-caption: 1.375rem;
-	--tv-body: 1.75rem;
-	--tv-subtitle: 2.25rem;
-	--tv-heading: 3rem;
-	--tv-title: 4.5rem;
-	--tv-display: 8rem;
-	/* Overscan-safe margin: TVs may crop the outer edge of the picture. */
-	--tv-safe-x: 4rem;
-	--tv-safe-y: 2.5rem;
 }
 
 :root {
 	/* 1% of the layout area: the viewport here, the fixed design size inside .game-stage. */
 	--stage-vw: 1vw;
 	--stage-vh: 1dvh;
-	--party-bg-a: #f8fff1;
-	--party-bg-b: #ddf2ff;
-	--party-bg-c: #fff4db;
-	--party-surface: rgba(255, 255, 255, 0.78);
-	--party-surface-strong: rgba(255, 255, 255, 0.92);
-	--party-border: rgba(17, 24, 39, 0.12);
-	--party-ink: #1f2937;
-	--party-subtle: #526078;
-	--party-primary: #0ea5e9;
-	--party-primary-strong: #0284c7;
-	--party-accent: #f97316;
-	--party-accent-strong: #ea580c;
-	--party-danger: #ef4444;
-	--party-danger-strong: #dc2626;
+	--party-bg-a: #f3f3f9;
+	--party-bg-b: #f3f3f9;
+	--party-bg-c: #f3f3f9;
+	--party-surface: #ffffff;
+	--party-surface-strong: #ffffff;
+	--party-border: #d9dae6;
+	--party-ink: #14152a;
+	--party-subtle: #565a77;
+	--party-primary: #c8f03c;
+	--party-primary-strong: #4f6600;
+	--party-accent: #7cc8ff;
+	--party-accent-strong: #0b6aa8;
+	--party-danger: #c2401f;
+	--party-danger-strong: #a93315;
 	--party-success: #16a34a;
 	--party-success-strong: #047857;
+	--party-on-primary: #10111c;
+	--party-primary-ink: #4f6600;
+	--party-on-accent: #10111c;
+	--party-on-danger: #ffffff;
+	--font-body: 'Inter', system-ui, sans-serif;
+	--font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
 	--party-warm: #7c2d12;
 	--party-warm-strong: #9a3412;
 	--party-warning: #92400e;
@@ -178,25 +173,8 @@
 
 	body {
 		color: var(--party-ink);
-		font-family: 'Nunito', system-ui, sans-serif;
-		background:
-			radial-gradient(
-				circle at 10% 15%,
-				color-mix(in srgb, var(--party-primary), transparent 68%) 0,
-				transparent 30%
-			),
-			radial-gradient(
-				circle at 85% 10%,
-				color-mix(in srgb, var(--party-accent), transparent 72%) 0,
-				transparent 32%
-			),
-			radial-gradient(
-				circle at 78% 84%,
-				color-mix(in srgb, var(--party-bg-a), transparent 45%) 0,
-				transparent 30%
-			),
-			linear-gradient(135deg, var(--party-bg-a), var(--party-bg-b) 42%, var(--party-bg-c));
-		background-attachment: fixed;
+		font-family: var(--font-body);
+		background: var(--party-bg-a);
 	}
 
 	body.modal-open {
@@ -211,7 +189,7 @@
 	h6,
 	button,
 	.label-title {
-		font-family: 'Baloo 2', 'Nunito', system-ui, sans-serif;
+		font-family: var(--font-display);
 	}
 
 	button {
@@ -233,158 +211,82 @@
 	}
 
 	.app-shell-host-game {
-		@apply h-screen overflow-hidden p-2 md:p-3 xl:p-4;
+		height: 100dvh;
+		min-height: 100dvh;
+		overflow: hidden;
+		padding: 0;
 	}
 
 	.app-shell-controller {
-		@apply min-h-[100dvh] px-2 py-2 sm:p-4 md:p-8;
+		min-height: 100dvh;
+		padding: 0;
 	}
 
 	.page-panel {
-		background: var(--party-surface);
-		backdrop-filter: blur(8px);
-		@apply relative mx-auto w-full max-w-3xl rounded-[2rem] border p-6 shadow-xl md:p-10;
+		@apply relative mx-auto w-full max-w-3xl;
 	}
 
 	.page-panel-editor {
-		@apply h-screen min-h-0 max-w-none overflow-hidden rounded-none border-0 p-0 shadow-none;
+		@apply h-screen min-h-0 max-w-none overflow-hidden;
 	}
 
 	.page-panel-wide {
 		@apply max-w-[96rem];
 	}
 
-	.page-panel-host-game {
-		@apply h-[calc(100vh-1rem)] max-w-[124rem] overflow-hidden p-2 md:h-[calc(100vh-1.5rem)] md:p-3 xl:h-[calc(100vh-2rem)] xl:p-4;
-	}
-
-	.app-shell-host-game:has(.host-stage) {
-		height: 100dvh;
-		min-height: 100dvh;
-		padding: 0;
-	}
-
-	.page-panel-host-game:has(.host-stage) {
-		height: 100%;
-		max-width: none;
-		padding: clamp(0.5rem, 1vw, 1.25rem);
-		border: 0;
-		border-radius: 0;
-		background: transparent;
-		box-shadow: none;
-		backdrop-filter: none;
-	}
-
 	/* The fixed stage owns the whole window; the game background shows around it. */
-	.app-shell-host-game:has(.game-stage-viewport) {
-		height: 100dvh;
-		min-height: 100dvh;
-		padding: 0;
-	}
-
-	.page-panel-host-game:has(.game-stage-viewport) {
+	.page-panel-host-game {
 		height: 100%;
 		max-width: none;
-		padding: 0;
-		border: 0;
-		border-radius: 0;
-		background: transparent;
-		box-shadow: none;
-		backdrop-filter: none;
 	}
 
 	.page-panel-controller {
-		@apply max-w-3xl rounded-2xl p-2 shadow-lg sm:p-4 md:rounded-[2rem] md:p-6;
+		max-width: 30rem;
 	}
-
-	.card.controller-compact-card {
-		@apply rounded-2xl p-4 shadow-sm;
-	}
-
-	.controller-action-row {
-		display: grid;
-		gap: 0.6rem;
-	}
-
-	.controller-primary-action {
-		width: 100%;
-		padding-block: 0.65rem;
-		font-size: 1rem;
-		line-height: 1.1;
-	}
-
-	.controller-icon-button {
-		display: grid;
-		width: 2.25rem;
-		height: 2.25rem;
-		flex: 0 0 auto;
-		place-items: center;
-		border: 1px solid var(--party-border);
-		border-radius: 0.75rem;
-		background: var(--party-surface-strong);
-		color: var(--party-ink);
-		font-size: 1.2rem;
-		box-shadow: 0 8px 18px rgba(15, 23, 42, 0.08);
-	}
-
-	.controller-icon-button-active {
-		border-color: var(--party-soft-primary-border);
-		background: var(--party-soft-primary-bg);
-		color: var(--party-soft-primary-text);
-	}
-
-	.controller-icon-button:disabled {
-		cursor: not-allowed;
-		opacity: 0.45;
-	}
-
-	@media (min-width: 480px) {
-		.controller-action-row {
-			grid-template-columns: minmax(0, 1fr) auto;
-			align-items: center;
-		}
-
-		.controller-primary-action {
-			width: auto;
-			min-width: 10rem;
-		}
-	}
-
-	@media (max-width: 640px) {
-		.card.controller-compact-card {
-			border-radius: 1rem;
-			padding: 0.7rem;
-			box-shadow: none;
-		}
-
-		.controller-compact-card .label-title {
-			font-size: 1.35rem;
-			line-height: 1.05;
-		}
-
-		.controller-compact-card .btn {
-			border-radius: 0.85rem;
-			padding: 0.65rem 0.8rem;
-			font-size: 1rem;
-			line-height: 1.1;
-		}
-
-		.controller-compact-card .input {
-			border-radius: 0.85rem;
-			padding: 0.7rem 0.85rem;
-			font-size: 1.2rem;
-		}
-
-		.controller-icon-button {
-			width: 2.1rem;
-			height: 2.1rem;
-			border-radius: 0.7rem;
-			font-size: 1.1rem;
-		}
+	/* A drawing uses all of a tablet or a phone held sideways. */
+	.page-panel-controller:has(.drawing-input-root) {
+		max-width: 60rem;
 	}
 
 	.page-title {
-		@apply text-center text-4xl font-extrabold tracking-tight md:text-5xl;
+		@apply text-center text-4xl font-bold tracking-tight md:text-5xl;
+	}
+
+	.page-heading {
+		font-size: clamp(2rem, 5vw, 2.75rem);
+		font-weight: 700;
+		line-height: 1.1;
+	}
+
+	/* A game's settings: one column of plain fields. */
+	.setup-page {
+		display: flex;
+		width: 100%;
+		max-width: 44rem;
+		flex-direction: column;
+		gap: 28px;
+		margin-inline: auto;
+	}
+
+	.field-label {
+		font-size: 1rem;
+		font-weight: 600;
+	}
+
+	.setup-option {
+		border-color: var(--party-border);
+		background: var(--party-surface);
+		cursor: pointer;
+		font-weight: 600;
+	}
+	.setup-option:has(:checked) {
+		border-color: var(--party-primary-ink);
+	}
+	.setup-option input,
+	.setup-page input[type='checkbox'] {
+		width: 1.25rem;
+		height: 1.25rem;
+		accent-color: var(--party-primary-ink);
 	}
 
 	.page-subtitle {
@@ -401,16 +303,17 @@
 	}
 
 	.btn {
-		@apply inline-flex items-center justify-center rounded-2xl border px-5 py-3 text-lg font-bold tracking-wide transition-transform duration-150;
+		@apply inline-flex items-center justify-center rounded-2xl px-5 py-3 text-lg font-bold transition-[filter,transform] duration-150;
+		border: 1px solid var(--party-border);
 		background: var(--party-surface-strong);
 	}
 
 	.btn:hover:not(:disabled) {
-		transform: translateY(-1px) scale(1.01);
+		filter: brightness(1.08);
 	}
 
 	.btn:active:not(:disabled) {
-		transform: translateY(0) scale(0.99);
+		transform: scale(0.985);
 	}
 
 	.btn:disabled {
@@ -418,18 +321,15 @@
 	}
 
 	.btn-primary {
-		@apply text-white;
-		background: linear-gradient(140deg, var(--party-primary), var(--party-primary-strong));
-	}
-
-	.btn-accent {
-		@apply text-white;
-		background: linear-gradient(140deg, var(--party-accent), var(--party-accent-strong));
+		border-color: transparent;
+		background: var(--party-primary);
+		color: var(--party-on-primary);
 	}
 
 	.btn-danger {
-		@apply text-white;
-		background: linear-gradient(140deg, var(--party-danger), var(--party-danger-strong));
+		border-color: transparent;
+		background: var(--party-danger);
+		color: var(--party-on-danger);
 	}
 
 	.btn-danger-soft {
@@ -440,6 +340,44 @@
 
 	.btn-ghost {
 		background: var(--party-surface-strong);
+	}
+
+	/* Player and host phones: one wide button per screen. */
+	.phone-action {
+		display: flex;
+		width: 100%;
+		height: 60px;
+		flex-shrink: 0;
+		align-items: center;
+		justify-content: center;
+		gap: 10px;
+		border-radius: 18px;
+		background: var(--party-primary);
+		color: var(--party-on-primary);
+		font-size: 22px;
+		font-weight: 700;
+		padding: 0 16px;
+		transition: transform 100ms ease;
+	}
+	.phone-action:active:enabled {
+		transform: scale(0.98);
+	}
+	.phone-action:disabled {
+		cursor: default;
+		opacity: 0.4;
+	}
+	.phone-action.quiet {
+		background: var(--party-surface);
+		color: var(--party-ink);
+	}
+	/* The last row of a phone screen, beside the reaction button. */
+	.phone-actions {
+		display: flex;
+		min-height: 64px;
+		flex-shrink: 0;
+		align-items: center;
+		gap: 10px;
+		padding-right: 112px;
 	}
 
 	.input-wrap {
@@ -453,7 +391,7 @@
 	.input {
 		background: var(--party-surface-strong);
 		color: var(--party-ink);
-		@apply w-full rounded-2xl border px-4 py-3 text-2xl outline-none transition;
+		@apply w-full rounded-2xl border-2 px-4 py-3 text-lg font-semibold outline-none transition;
 	}
 
 	.select-shell {
@@ -476,12 +414,13 @@
 	}
 
 	.input:focus {
-		box-shadow: 0 0 0 4px rgba(14, 165, 233, 0.24);
+		border-color: var(--party-primary-ink);
+		box-shadow: 0 0 0 1px var(--party-primary-ink);
 	}
 
 	.card {
 		background: var(--party-surface-strong);
-		@apply rounded-2xl border p-4 shadow-sm;
+		@apply rounded-2xl border p-4;
 	}
 
 	.theme-surface {
@@ -494,13 +433,6 @@
 		border-color: var(--party-border);
 		background: var(--party-soft-surface);
 		color: var(--party-ink);
-	}
-
-	.theme-surface-raised {
-		border-color: var(--party-border);
-		background: var(--party-raised-surface);
-		color: var(--party-ink);
-		box-shadow: 0 14px 34px rgb(15 23 42 / 0.12);
 	}
 
 	.theme-text {
@@ -517,79 +449,7 @@
 		color: var(--party-soft-primary-text);
 	}
 
-	.theme-soft-accent {
-		border-color: var(--party-soft-accent-border);
-		background: var(--party-soft-accent-bg);
-		color: var(--party-soft-accent-text);
-	}
-
-	.theme-soft-warm {
-		border-color: var(--party-soft-warm-border);
-		background: var(--party-soft-warm-bg);
-		color: var(--party-soft-warm-text);
-		box-shadow: 0 10px 24px color-mix(in srgb, var(--party-warm), transparent 78%);
-	}
-
-	.theme-soft-warm-label {
-		color: var(--party-soft-warm-label);
-	}
-
-	.theme-soft-danger {
-		border-color: var(--party-soft-danger-border);
-		background: var(--party-soft-danger-bg);
-		color: var(--party-soft-danger-text);
-	}
-
-	.theme-soft-success {
-		border-color: var(--party-soft-success-border);
-		background: var(--party-soft-success-bg);
-		color: var(--party-soft-success-text);
-	}
-
-	.theme-soft-success-label {
-		color: var(--party-soft-success-label);
-	}
-
-	.theme-soft-correct {
-		border-color: var(--party-soft-correct-border);
-		background: var(--party-soft-correct-bg);
-		color: var(--party-soft-correct-text);
-	}
-
-	.theme-soft-correct-label {
-		color: var(--party-soft-correct-label);
-	}
-
 	.badge {
-		@apply rounded-full px-3 py-1 text-sm font-bold uppercase tracking-wide;
-	}
-}
-
-/* Opt-in hooks. Scoped variables reset at every nested presentation boundary. */
-[data-presentation] {
-	font-family: var(--presentation-font);
-	color: var(--party-ink);
-}
-[data-presentation] :is(h1, h2, h3, .page-title) {
-	font-family: var(--presentation-heading-font);
-}
-[data-presentation].card,
-[data-presentation] .card {
-	border-radius: var(--presentation-card-radius);
-	border-width: var(--presentation-border-width);
-	box-shadow: var(--presentation-card-shadow);
-}
-[data-presentation] :is(.input, .btn) {
-	border-width: var(--presentation-border-width);
-	transition:
-		background-color var(--presentation-transition),
-		border-color var(--presentation-transition);
-}
-[data-presentation] [data-presentation-illustration] {
-	border-radius: var(--presentation-illustration-radius);
-}
-@media (prefers-reduced-motion: reduce) {
-	[data-presentation] {
-		--presentation-transition: 0s;
+		@apply rounded-full px-3 py-1 text-sm font-bold;
 	}
 }

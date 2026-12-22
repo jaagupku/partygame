@@ -24,11 +24,7 @@
 	};
 </script>
 
-<div
-	class={`step-body-markdown ${
-		stageVariant ? 'max-w-[86rem] text-[clamp(1rem,1.8vw,1.7rem)] leading-snug' : 'text-xl'
-	}`}
->
+<div class={`step-body-markdown ${stageVariant ? 'text-[34px] leading-snug' : 'text-lg'}`}>
 	<SvelteMarkdown {source} options={markdownOptions} {renderers} />
 </div>
 
@@ -89,7 +85,7 @@
 
 	.step-body-markdown :global(blockquote) {
 		margin: 0.6em 0;
-		border-left: 0.25em solid rgb(14 165 233 / 0.5);
+		border-left: 0.25em solid var(--party-primary-ink);
 		padding-left: 0.8em;
 		color: var(--party-subtle);
 		font-style: italic;
@@ -111,7 +107,7 @@
 	}
 
 	.step-body-markdown :global(a) {
-		color: var(--party-primary);
+		color: var(--party-primary-ink);
 		font-weight: 800;
 		text-decoration: underline;
 		text-decoration-thickness: 0.08em;

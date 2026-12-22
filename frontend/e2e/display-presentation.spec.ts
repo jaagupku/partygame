@@ -33,7 +33,7 @@ test('fullscreen survives creation and cursor follows the display lifecycle', as
 		socket = ws;
 	});
 	await page.goto('/create?game=trivia');
-	const start = page.getByRole('button', { name: 'Start Game' });
+	const start = page.getByRole('button', { name: 'Create lobby', exact: true });
 	await expect(start).toBeEnabled();
 	await start.click();
 	await expect(page).toHaveURL(/\/host\/ABCDE$/);
@@ -54,10 +54,10 @@ test('fullscreen survives creation and cursor follows the display lifecycle', as
 		);
 	}
 	patch({ lobby: { state: 'running' } });
-	const stage = page.locator('.host-stage');
+	const stage = page.locator('.game-stage div.game');
 	await expect(stage).toBeVisible();
 	await expect(stage).toHaveCSS('cursor', 'none');
-	await expect(stage.locator('section').first()).toHaveCSS('cursor', 'none');
+	await expect(stage.locator('h1').first()).toHaveCSS('cursor', 'none');
 	await page.mouse.move(100, 100);
 	await expect(stage).not.toHaveAttribute('data-cursor-idle');
 	await expect(stage).toHaveAttribute('data-cursor-idle', '');
@@ -66,8 +66,11 @@ test('fullscreen survives creation and cursor follows the display lifecycle', as
 	patch({ lobby: { state: 'paused' } });
 	await expect(stage).toHaveCSS('cursor', 'none');
 	patch({ lobby: { phase: 'finished' }, end_game: { revealed: false } });
-	await expect(page.locator('.final-ready-panel')).toBeVisible();
-	await expect(page.locator('.final-ready-panel')).toHaveCSS('cursor', 'none');
+	await expect(page.getByRole('heading', { name: 'Final results', exact: true })).toBeVisible();
+	await expect(page.getByRole('heading', { name: 'Final results', exact: true })).toHaveCSS(
+		'cursor',
+		'none'
+	);
 	patch({ lobby: { state: 'waiting_for_players' } });
 	await expect(stage).toHaveCount(0);
 	await expect(page.locator('[data-cursor-idle]')).toHaveCount(0);

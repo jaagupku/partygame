@@ -1,7 +1,8 @@
 <script lang="ts">
 	import 'iconify-icon';
 	import PlayerInputPanel from '#lib/components/controller/PlayerInputPanel.svelte';
-	import StepDisplayPreview from '#lib/components/StepDisplayPreview.svelte';
+	import StepScreen from '#lib/components/tv/StepScreen.svelte';
+	import GameStage from '#lib/stage/GameStage.svelte';
 	import { messages } from '#lib/i18n.js';
 	import { definitionThemeStyle, type DefinitionTheme } from '#lib/theme.js';
 
@@ -71,7 +72,7 @@
 		{#if previewMode === 'display'}
 			<button
 				type="button"
-				class="theme-surface inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold shadow-sm transition hover:border-sky-300 hover:opacity-85"
+				class="theme-surface inline-flex items-center gap-2 rounded-full border px-3 py-2 text-xs font-bold"
 				onclick={resetPreviewTimer}
 			>
 				<iconify-icon icon="fluent:arrow-clockwise-16-filled"></iconify-icon>
@@ -83,36 +84,34 @@
 	{#if previewMode === 'display'}
 		<div class="editor-preview-stage">
 			{#key `${step?.id ?? 'empty-step'}:${previewResetKey}`}
-				<StepDisplayPreview
-					{step}
-					phaseLabel="question_active"
-					connectionLabel={$messages.common.preview}
-					{countdown}
-					layoutMode="host-stage"
-				/>
+				<GameStage embedded>
+					{#if step}
+						<StepScreen
+							step={{ ...step, timer: { ...step.timer, remaining_seconds: countdown } }}
+							buzzerActive
+						/>
+					{/if}
+				</GameStage>
 			{/key}
 		</div>
 	{:else}
-		<div class="editor-preview-controller-stage">
-			<div class="editor-preview-controller-frame">
-				<PlayerInputPanel
-					activeStep={step}
-					baseInputDisabled={false}
-					buzzerActive={true}
-					canContinueHostlessInfoSlide={step?.input_kind === 'none'}
-					disabledBuzzerPlayerIds={[]}
-					displayPhase="question_active"
-					drawingItems={[]}
-					drawingVotedPlayerIds={[]}
-					hasSubmitted={false}
-					playerId="preview-player"
-					submissionError={undefined}
-					mode="preview"
-					onContinueInfoSlide={noop}
-					onSubmitAnswer={noop}
-					onSubmitDrawingVote={noop}
-				/>
-			</div>
+		<div class="editor-preview-controller-frame">
+			<PlayerInputPanel
+				activeStep={step}
+				baseInputDisabled={false}
+				buzzerActive={true}
+				canContinueHostlessInfoSlide={step?.input_kind === 'none'}
+				disabledBuzzerPlayerIds={[]}
+				displayPhase="question_active"
+				drawingItems={[]}
+				hasSubmitted={false}
+				playerId="preview-player"
+				submissionError={undefined}
+				mode="preview"
+				onContinueInfoSlide={noop}
+				onSubmitAnswer={noop}
+				onSubmitDrawingVote={noop}
+			/>
 		</div>
 	{/if}
 </div>
@@ -136,9 +135,8 @@
 		display: inline-flex;
 		margin-top: 0.4rem;
 		overflow: hidden;
-		border: 1px solid rgb(203 213 225);
 		border-radius: 999px;
-		background: rgb(241 245 249 / 0.9);
+		background: var(--party-muted-control);
 		padding: 0.15rem;
 	}
 
@@ -148,70 +146,42 @@
 		gap: 0.35rem;
 		border-radius: 999px;
 		padding: 0.45rem 0.7rem;
-		color: rgb(71 85 105);
+		color: var(--party-subtle);
 		font-size: 0.75rem;
-		font-weight: 900;
+		font-weight: 700;
 		line-height: 1;
-		transition:
-			background 150ms ease,
-			color 150ms ease,
-			box-shadow 150ms ease;
 	}
 
 	.editor-preview-toggle button.preview-mode-active {
-		background: white;
-		color: rgb(2 132 199);
-		box-shadow: 0 2px 8px rgb(15 23 42 / 0.12);
+		background: var(--party-primary);
+		color: var(--party-on-primary);
 	}
 
 	.editor-preview-stage,
-	.editor-preview-controller-stage {
+	.editor-preview-controller-frame {
+		overflow: hidden;
+		border: 1px solid var(--party-border);
+		background: var(--party-bg-a);
+		color: var(--party-ink);
+	}
+
+	.editor-preview-stage {
+		border-radius: 1rem;
+		width: min(100%, calc(var(--editor-preview-height) * 16 / 9));
+		margin-inline: auto;
+		aspect-ratio: 16 / 9;
+	}
+
+	/* As tall as an ordinary phone, so answers get the room they have in a game. */
+	.editor-preview-controller-frame {
+		display: flex;
+		width: min(100%, calc(var(--editor-preview-height) * 9 / 16));
 		height: var(--editor-preview-height);
 		min-height: var(--editor-preview-min-height);
-		overflow: hidden;
-		border: 1px solid rgb(203 213 225 / 0.75);
-		border-radius: 1.5rem;
-		background:
-			radial-gradient(
-				circle at 10% 15%,
-				color-mix(in srgb, var(--party-primary), white 65%) 0,
-				transparent 30%
-			),
-			radial-gradient(
-				circle at 85% 10%,
-				color-mix(in srgb, var(--party-accent), white 65%) 0,
-				transparent 32%
-			),
-			radial-gradient(
-				circle at 78% 84%,
-				color-mix(in srgb, var(--party-bg-a), white 35%) 0,
-				transparent 30%
-			),
-			linear-gradient(135deg, var(--party-bg-a), var(--party-bg-b) 42%, var(--party-bg-c));
-		padding: 1rem;
-		box-shadow: 0 14px 34px rgb(15 23 42 / 0.12);
-	}
-
-	.editor-preview-controller-stage {
-		display: grid;
-		place-items: start center;
+		flex-direction: column;
+		margin-inline: auto;
+		border-radius: 2rem;
 		overflow-y: auto;
-		background:
-			radial-gradient(
-				circle at 15% 10%,
-				color-mix(in srgb, var(--party-primary), white 72%) 0,
-				transparent 32%
-			),
-			linear-gradient(135deg, var(--party-bg-a), var(--party-bg-b));
-	}
-
-	.editor-preview-controller-frame {
-		width: min(100%, 28rem);
-		min-height: 100%;
-	}
-
-	.editor-preview-controller-frame :global(.controller-map-height) {
-		height: min(31rem, calc(100vh - 22rem));
-		min-height: 18rem;
+		padding: 1rem;
 	}
 </style>

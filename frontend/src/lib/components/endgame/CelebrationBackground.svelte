@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { browser } from '$app/env';
+	import { OPTION_COLORS } from '#lib/components/tv/options.js';
 	import { onDestroy, onMount } from 'svelte';
 
 	type CelebrationIntensity = 'ambient' | 'impact' | 'final';
@@ -71,7 +72,7 @@
 		delay: range(index + 501, -4.8, -0.1),
 		drift: range(index + 601, -7.2, 7.2),
 		spin: range(index + 701, 180, 900),
-		hue: range(index + 801, 0, 360)
+		color: OPTION_COLORS[index % OPTION_COLORS.length]
 	}));
 
 	const ambientFireworks: FireworkConfig[] = Array.from({ length: 5 }, (_, index) => ({
@@ -280,12 +281,11 @@
 	aria-hidden="true"
 	bind:this={backgroundElement}
 >
-	<div class="celebration-glow"></div>
 	<canvas class="fireworks-canvas" bind:this={canvas}></canvas>
 	<div class="confetti">
 		{#each confettiPieces as piece (piece.id)}
 			<span
-				style={`--confetti-left:${piece.left}%;--confetti-width:${piece.width}rem;--confetti-height:${piece.height}rem;--confetti-radius:${piece.radius};--confetti-duration:${piece.duration}s;--confetti-delay:${piece.delay}s;--confetti-drift:${piece.drift}rem;--confetti-spin:${piece.spin}deg;--confetti-hue:${piece.hue};`}
+				style={`--confetti-left:${piece.left}%;--confetti-width:${piece.width}rem;--confetti-height:${piece.height}rem;--confetti-radius:${piece.radius};--confetti-duration:${piece.duration}s;--confetti-delay:${piece.delay}s;--confetti-drift:${piece.drift}rem;--confetti-spin:${piece.spin}deg;--confetti-color:${piece.color};`}
 			></span>
 		{/each}
 	</div>
@@ -298,20 +298,6 @@
 		z-index: 0;
 		pointer-events: none;
 		overflow: hidden;
-	}
-
-	.celebration-glow {
-		position: absolute;
-		inset: -20%;
-		background:
-			radial-gradient(circle at 22% 18%, rgb(250 204 21 / 0.28), transparent 18%),
-			radial-gradient(circle at 78% 22%, rgb(56 189 248 / 0.24), transparent 20%),
-			radial-gradient(circle at 50% 72%, rgb(244 114 182 / 0.18), transparent 22%);
-		animation: celebration-glow 5.4s ease-in-out infinite alternate;
-	}
-
-	.celebration-final .celebration-glow {
-		opacity: 1.15;
 	}
 
 	.fireworks-canvas {
@@ -329,7 +315,7 @@
 		height: var(--confetti-height);
 		border-radius: var(--confetti-radius);
 		opacity: 0.9;
-		background: hsl(calc(var(--confetti-hue) * 1deg) 85% 62%);
+		background: var(--confetti-color);
 		animation: fall var(--confetti-duration) linear infinite;
 		animation-delay: var(--confetti-delay);
 		transform: rotate(var(--confetti-spin));
@@ -349,20 +335,7 @@
 		}
 	}
 
-	@keyframes celebration-glow {
-		from {
-			transform: translate3d(-1.2%, -0.8%, 0) scale(1);
-			opacity: 0.72;
-		}
-
-		to {
-			transform: translate3d(1.2%, 0.8%, 0) scale(1.04);
-			opacity: 1;
-		}
-	}
-
 	@media (prefers-reduced-motion: reduce) {
-		.celebration-glow,
 		.confetti span {
 			animation: none;
 		}

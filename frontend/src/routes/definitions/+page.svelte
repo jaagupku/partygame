@@ -15,6 +15,18 @@
 	let importing = $state(false);
 	let loadFailed = $state(false);
 	let importInput = $state<HTMLInputElement | null>(null);
+	let search = $state('');
+	const shown = $derived(
+		definitions.filter((definition) =>
+			definition.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
+		)
+	);
+
+	function ownerLabel(definition: DefinitionSummary) {
+		if ($currentUser && definition.owner_user_id === $currentUser.id)
+			return $messages.definitions.you;
+		return definition.owner_display_name ?? $messages.definitions.builtIn;
+	}
 
 	function visibilityLabel(visibility: DefinitionVisibility) {
 		if (visibility === 'private') {
@@ -89,23 +101,32 @@
 	<title>{$messages.definitions.title} | {$messages.common.appName}</title>
 </svelte:head>
 
-<div class="flex flex-wrap items-start justify-between gap-4">
-	<div>
-		<h1 class="page-title text-left">{$messages.definitions.title}</h1>
-		<p class="page-subtitle text-left">{$messages.definitions.subtitle}</p>
-	</div>
-	<div class="flex flex-wrap gap-3">
-		<button class="btn btn-ghost text-lg" onclick={() => goto('/create')}>
-			{$messages.common.createGame}
-		</button>
+<div class="library">
+	<div class="bar">
+		<h1 class="page-heading">{$messages.definitions.title}</h1>
+		<label class="search">
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<circle cx="11" cy="11" r="7" /><path d="M20 20l-3.5-3.5" />
+			</svg>
+			<input
+				type="search"
+				bind:value={search}
+				placeholder={$messages.definitions.search}
+				aria-label={$messages.definitions.search}
+			/>
+		</label>
 		{#if $currentUser}
 			<button
-				class="btn btn-ghost text-lg"
+				class="square"
 				type="button"
+				aria-label={$messages.definitions.importGame}
+				title={$messages.definitions.importGame}
 				onclick={() => importInput?.click()}
 				disabled={importing}
 			>
-				{importing ? $messages.editor.importingDefinition : $messages.editor.importDefinition}
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M12 3v12M7 10l5 5 5-5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+				</svg>
 			</button>
 			<input
 				bind:this={importInput}
@@ -114,107 +135,225 @@
 				accept=".zip,application/zip"
 				onchange={importDefinition}
 			/>
-			<button class="btn btn-accent text-lg" onclick={() => goto('/definitions/new')}>
-				{$messages.common.createDefinition}
-			</button>
-		{:else}
-			<button class="btn btn-accent text-lg" onclick={() => goto('/login')}>
-				{$messages.auth.login}
-			</button>
+			<a class="new" href="/definitions/new">
+				<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+				{$messages.definitions.newGame}
+			</a>
 		{/if}
 	</div>
-</div>
 
-<div class="stack-lg">
-	<section class="card stack-md library-section">
-		<div class="flex items-center justify-between gap-3">
-			<h2 class="label-title text-2xl">{$messages.definitions.currentDefinitions}</h2>
-			{#if loading}
-				<span class="text-sm" style="color: var(--party-subtle)">{$messages.common.loading}</span>
-			{/if}
-		</div>
-
-		{#if !loadFailed && definitions.length === 0}
-			<div class="library-empty rounded-3xl border border-dashed p-8 text-center">
-				<h3 class="text-2xl font-bold">{$messages.definitions.noDefinitionsYet}</h3>
-				<p class="mt-2">{$messages.definitions.noDefinitionsHelp}</p>
-				{#if $currentUser}
-					<button class="btn btn-primary mt-4" onclick={() => goto('/definitions/new')}>
-						{$messages.common.createDefinition}
-					</button>
-				{:else}
-					<p class="mt-3 text-sm font-semibold">
-						{$messages.definitions.signInToCreate}
-					</p>
-				{/if}
-			</div>
-		{:else if !loadFailed}
-			<div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-				{#each definitions as definition}
-					<div class="definition-library-card rounded-3xl border p-4 shadow-sm">
-						<div class="flex items-start justify-between gap-3">
-							<div>
-								<h3 class="text-xl font-bold">{definition.title}</h3>
-								<p class="mt-1 text-sm">{definition.id}</p>
-							</div>
-							<span class="library-visibility-badge badge">
-								{visibilityLabel(definition.visibility)}
-							</span>
-						</div>
-						{#if definition.owner_display_name}
-							<p class="mt-2 text-xs font-semibold uppercase tracking-wide">
-								{$messages.definitions.owner}: {definition.owner_display_name}
+	{#if loading}
+		<p class="note" role="status">{$messages.common.loading}</p>
+	{:else if !loadFailed && shown.length === 0}
+		<p class="note">
+			{definitions.length === 0
+				? $currentUser
+					? $messages.definitions.noDefinitionsYet
+					: $messages.definitions.signInToCreate
+				: $messages.definitions.nothingFound}
+		</p>
+	{:else}
+		<div class="games">
+			{#each shown as definition (definition.id)}
+				<article class="definition-library-card">
+					<div class="top">
+						<div>
+							<h2>{definition.title}</h2>
+							<p>
+								{ownerLabel(definition)} · {$messages.create.questions(definition.question_count)}
 							</p>
-						{/if}
-
-						<p class="mt-3 min-h-12 text-sm">
-							{definition.description ?? $messages.definitions.noDescriptionProvidedYet}
-						</p>
-
-						<div class="mt-4 flex flex-wrap gap-2">
-							{#if canEditDefinitionForUser(definition, $currentUser)}
-								<button
-									class="btn btn-primary flex-1 px-4 py-2 text-sm"
-									onclick={() => goto(`/definitions/${encodeDefinitionIdForPath(definition.id)}`)}
-								>
-									{$messages.common.edit}
-								</button>
-							{/if}
-							<button
-								class="btn btn-ghost flex-1 px-4 py-2 text-sm"
-								type="button"
-								onclick={() => exportDefinition(definition.id)}
-								disabled={exportingDefinitionId === definition.id}
-							>
-								{exportingDefinitionId === definition.id
-									? $messages.editor.exportingDefinition
-									: $messages.editor.exportDefinition}
-							</button>
 						</div>
+						<svg viewBox="0 0 24 24" role="img" aria-label={visibilityLabel(definition.visibility)}>
+							{#if definition.visibility === 'public'}
+								<circle cx="12" cy="12" r="9" />
+								<path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18" />
+							{:else}
+								<rect x="5" y="11" width="14" height="10" rx="2" />
+								<path d="M8 11V8a4 4 0 0 1 8 0v3" />
+							{/if}
+						</svg>
 					</div>
-				{/each}
-			</div>
-		{/if}
-	</section>
+					<div class="actions">
+						<a
+							class="host"
+							href={`/create?game=trivia&definition=${encodeURIComponent(definition.id)}`}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4l14 8-14 8z" /></svg>
+							{$messages.definitions.host}
+						</a>
+						{#if canEditDefinitionForUser(definition, $currentUser)}
+							<a class="edit" href={`/definitions/${encodeDefinitionIdForPath(definition.id)}`}>
+								{$messages.common.edit}
+							</a>
+						{/if}
+						<button
+							type="button"
+							class="export"
+							aria-label={$messages.definitions.exportGame(definition.title)}
+							title={$messages.editor.exportDefinition}
+							onclick={() => exportDefinition(definition.id)}
+							disabled={exportingDefinitionId === definition.id}
+						>
+							<svg viewBox="0 0 24 24" aria-hidden="true">
+								<path d="M12 15V3M7 8l5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2" />
+							</svg>
+						</button>
+					</div>
+				</article>
+			{/each}
+		</div>
+	{/if}
 </div>
 
-<style lang="postcss">
-	.library-section,
-	.definition-library-card,
-	.library-empty {
-		border-color: var(--party-border);
-		background: var(--party-surface-strong);
-		color: var(--party-ink);
+<style>
+	.library {
+		display: flex;
+		max-width: 80rem;
+		flex-direction: column;
+		gap: 28px;
+		margin-inline: auto;
 	}
-
-	.definition-library-card p,
-	.library-empty p {
+	.bar {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 12px;
+	}
+	h1 {
+		flex: 1 1 14rem;
+	}
+	svg {
+		width: 20px;
+		height: 20px;
+		flex-shrink: 0;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.2;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.search {
+		display: flex;
+		height: 48px;
+		flex: 0 1 280px;
+		align-items: center;
+		gap: 10px;
+		border: 1px solid var(--party-border);
+		border-radius: 14px;
+		background: var(--party-surface);
+		color: var(--party-subtle);
+		padding: 0 14px;
+	}
+	.search:focus-within {
+		border-color: var(--party-primary-ink);
+	}
+	.search input {
+		min-width: 0;
+		flex: 1;
+		background: transparent;
+		color: var(--party-ink);
+		font-size: 16px;
+		outline: none;
+	}
+	.square,
+	.export {
+		display: grid;
+		width: 48px;
+		height: 48px;
+		border: 1px solid var(--party-border);
+		border-radius: 14px;
+		place-items: center;
+	}
+	.new,
+	.host,
+	.edit {
+		display: flex;
+		height: 48px;
+		align-items: center;
+		gap: 8px;
+		border-radius: 14px;
+		font-size: 16px;
+		font-weight: 700;
+		padding: 0 20px;
+	}
+	.new,
+	.host {
+		background: var(--party-primary);
+		color: var(--party-on-primary);
+	}
+	.host svg {
+		width: 14px;
+		fill: currentColor;
+		stroke: none;
+	}
+	.edit {
+		border: 1px solid var(--party-border);
+		font-weight: 600;
+	}
+	.host,
+	.edit,
+	.export {
+		height: 44px;
+		border-radius: 12px;
+		font-size: 15px;
+	}
+	.export {
+		width: 44px;
+		border: 0;
+		margin-left: auto;
 		color: var(--party-subtle);
 	}
-
-	.library-visibility-badge {
-		border: 1px solid var(--party-soft-primary-border);
-		background: var(--party-soft-primary-bg);
-		color: var(--party-soft-primary-text);
+	button:disabled {
+		cursor: default;
+		opacity: 0.4;
+	}
+	.note {
+		color: var(--party-subtle);
+		font-size: 18px;
+		padding: 48px 0;
+		text-align: center;
+	}
+	.games {
+		display: grid;
+		grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+		gap: 20px;
+	}
+	article {
+		display: flex;
+		min-width: 0;
+		flex-direction: column;
+		gap: 24px;
+		border-radius: 24px;
+		background: var(--party-surface);
+		padding: 22px;
+	}
+	.top {
+		display: flex;
+		align-items: flex-start;
+		gap: 12px;
+	}
+	.top div {
+		min-width: 0;
+		flex: 1;
+	}
+	.top svg,
+	.top p {
+		color: var(--party-subtle);
+	}
+	.top p {
+		margin-top: 6px;
+		font-size: 15px;
+	}
+	h2 {
+		font-size: 22px;
+		font-weight: 700;
+		line-height: 1.2;
+		overflow-wrap: anywhere;
+	}
+	.actions {
+		display: flex;
+		align-items: center;
+		gap: 8px;
+		margin-top: auto;
 	}
 </style>

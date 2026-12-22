@@ -25,6 +25,9 @@
 	let lastPlaybackKey = $state('');
 	let lastPlaybackRevision = $state(0);
 
+	/** The browser refused to start the video by itself, so someone has to press play. */
+	let blocked = $state(false);
+
 	const mediaKey = $derived(
 		step.media?.type_ === 'video' ? `${step.id}:${step.media.src}:${step.media.loop}` : ''
 	);
@@ -40,6 +43,10 @@
 			origin: typeof window !== 'undefined' ? window.location.origin : undefined
 		});
 	});
+
+	function markBlocked(error: unknown) {
+		if (error instanceof DOMException && error.name === 'NotAllowedError') blocked = true;
+	}
 
 	$effect(() => {
 		if (!videoElement) {
@@ -58,17 +65,13 @@
 			lastPlaybackRevision = playbackRevision;
 			videoElement.currentTime = 0;
 			shouldResumeMedia = false;
-			videoElement.play().catch(() => {
-				// Ignore autoplay restrictions; the host can press play again if needed.
-			});
+			videoElement.play().catch(markBlocked);
 			return;
 		}
 
 		if (!shouldPauseMedia && mediaKey && mediaKey !== lastAutoplayKey) {
 			lastAutoplayKey = mediaKey;
-			videoElement.play().catch(() => {
-				// Ignore autoplay restrictions; the video can still be started manually or resumed later.
-			});
+			videoElement.play().catch(markBlocked);
 		}
 
 		if (shouldPauseMedia) {
@@ -114,9 +117,10 @@
 	{:else}
 		<video
 			bind:this={videoElement}
-			class={`w-full rounded-xl ${stageVariant ? 'mx-auto block max-h-[65vh] max-w-full object-contain' : ''}`}
+			class={stageVariant ? 'block h-full w-full object-contain' : 'w-full rounded-xl'}
 			autoplay={!shouldPauseMedia}
-			controls
+			controls={!stageVariant || blocked}
+			onplay={() => (blocked = false)}
 			loop={step.media.loop}
 			playsinline
 			src={step.media.src}

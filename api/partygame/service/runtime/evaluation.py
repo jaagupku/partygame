@@ -25,13 +25,9 @@ HOSTLESS_AUTO_EVALUATION_TYPES = {
     EvaluationType.MAP_DISTANCE,
 }
 
-DRAWING_CANVAS_WIDTH = 512
-DRAWING_CANVAS_HEIGHT = 384
-# Landscape for classic questions; Drawing Mashup draws on the same canvas turned portrait.
-DRAWING_CANVAS_SIZES = {
-    (DRAWING_CANVAS_WIDTH, DRAWING_CANVAS_HEIGHT),
-    (DRAWING_CANVAS_HEIGHT, DRAWING_CANVAS_WIDTH),
-}
+# The canvas takes the shape of the free space on each phone: the long side is always 512.
+DRAWING_CANVAS_LONG_SIDE = 512
+DRAWING_CANVAS_MIN_SHORT_SIDE = 256
 MAX_DRAWING_STROKES = 320
 MAX_DRAWING_POINTS = 6_400
 MAX_DRAWING_PAYLOAD_CHARS = 240_000
@@ -435,7 +431,12 @@ class EvaluationRuntime:
         if len(str(value)) > MAX_DRAWING_PAYLOAD_CHARS:
             return False
         width, height = value.get("w"), value.get("h")
-        if (width, height) not in DRAWING_CANVAS_SIZES:
+        if type(width) is not int or type(height) is not int:
+            return False
+        if (
+            max(width, height) != DRAWING_CANVAS_LONG_SIDE
+            or min(width, height) < DRAWING_CANVAS_MIN_SHORT_SIDE
+        ):
             return False
         strokes = value.get("s")
         if not isinstance(strokes, list) or not strokes or len(strokes) > MAX_DRAWING_STROKES:

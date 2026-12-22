@@ -8,6 +8,11 @@
 		shouldPauseMedia?: boolean;
 		shouldResumePausedMedia?: boolean;
 		playbackRevision?: number;
+		/** Off when a parent draws its own player. */
+		controls?: boolean;
+		currentTime?: number;
+		duration?: number;
+		paused?: boolean;
 	}
 
 	let {
@@ -16,7 +21,11 @@
 		volume = 1,
 		shouldPauseMedia = false,
 		shouldResumePausedMedia = false,
-		playbackRevision = 0
+		playbackRevision = 0,
+		controls = true,
+		currentTime = $bindable(0),
+		duration = $bindable(0),
+		paused = $bindable(true)
 	}: AudioQuestionMediaProps = $props();
 
 	let audioElement = $state<HTMLAudioElement | null>(null);
@@ -68,4 +77,13 @@
 	});
 </script>
 
-<audio bind:this={audioElement} class="w-full" controls {loop} {src}></audio>
+<audio
+	bind:this={audioElement}
+	bind:currentTime
+	bind:duration
+	bind:paused
+	class="w-full"
+	{controls}
+	{loop}
+	{src}
+></audio>

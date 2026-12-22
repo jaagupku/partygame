@@ -1,29 +1,15 @@
-import type { Component } from 'svelte';
 import { pricePresentation } from './price/profile';
 import { caloriePresentation } from './calorie/profile';
 import { drawingPresentation } from './drawing/profile';
 import { writable } from 'svelte/store';
-import type { ResolvedPalette } from '#lib/theme.js';
 
 export type PresentationGame = 'price_guessing' | 'calorie_guessing' | 'drawing_mashup';
 export type PresentationState = HostGameState | ControllerState;
 export type PresentationCue = { name: string; key: string; audience?: 'shared' | 'personal' };
-export type Appearance = {
-	/** One authored palette, independent of app and system theme preferences. */
-	palette: Partial<ResolvedPalette>;
-	/** Fixed semantic/native-control scheme chosen by the designer; defaults to light. */
-	colorScheme?: 'light' | 'dark';
-	/** CSS custom properties, e.g. --presentation-font, --presentation-card-radius. */
-	tokens?: Record<`--${string}`, string>;
-	Decoration?: Component<{ variant: string; surface: DecorationSurface }>;
-};
-/** Full display screens, phone controllers, or individual homepage/setup previews. */
-export type DecorationSurface = 'screen' | 'controller' | 'preview';
 export type AudioAsset = { src: string; prominent?: boolean };
 export type PresentationProfile = {
 	gameType: PresentationGame;
-	appearance: Appearance;
-	variants?: Record<string, { appearance?: Partial<Appearance>; music?: string | null }>;
+	variants?: Record<string, { music?: string | null }>;
 	audio?: {
 		music?: string;
 		effects?: Record<string, AudioAsset>;

@@ -11,6 +11,7 @@
 		type AvatarSelectionKind
 	} from '#lib/avatar-presets.js';
 	import Avatar from '#lib/components/Avatar.svelte';
+	import CodeInput from '#lib/components/CodeInput.svelte';
 	import AvatarCropEditor from '#lib/components/AvatarCropEditor.svelte';
 	import { createLocalStorageStore } from '#lib/local-storage-store.js';
 	import { messages } from '#lib/i18n.js';
@@ -50,13 +51,6 @@
 	let avatarPickerOpen = $state(false);
 
 	type StoredPlayerByJoinCode = Record<string, Player>;
-
-	function uppercase(node: HTMLInputElement) {
-		const transform = () => (node.value = node.value.toUpperCase());
-
-		node.addEventListener('input', transform, { capture: true });
-		transform();
-	}
 
 	function clearPendingImage() {
 		if (pendingImageUrl?.startsWith('blob:')) {
@@ -256,218 +250,185 @@
 	<title>{$messages.join.title} | {$messages.common.appName}</title>
 </svelte:head>
 
-<h1 class="page-title">{$messages.join.title}</h1>
-<p class="page-subtitle">{$messages.join.subtitle}</p>
+<form onsubmit={onSubmit} class="join">
+	<button
+		type="button"
+		class="face"
+		aria-expanded={avatarPickerOpen}
+		aria-label={$messages.join.changeAvatar}
+		onclick={() => (avatarPickerOpen = !avatarPickerOpen)}
+	>
+		<Avatar
+			name={name.trim() || $messages.join.playerFallback}
+			{avatarKind}
+			{avatarPresetKey}
+			{avatarUrl}
+			sizeClass="h-[120px] w-[120px]"
+		/>
+		<span class="pencil">
+			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z" /></svg>
+		</span>
+	</button>
 
-<form onsubmit={onSubmit} class="stack-lg mx-auto mt-8 max-w-3xl">
-	<section class="card profile-card">
-		<button
-			type="button"
-			class={`profile-preview text-left ${avatarPickerOpen ? 'profile-preview-open' : ''}`}
-			onclick={() => (avatarPickerOpen = !avatarPickerOpen)}
-		>
-			<Avatar
-				name={name.trim() || $messages.join.playerFallback}
-				{avatarKind}
-				{avatarPresetKey}
-				{avatarUrl}
-				sizeClass="h-24 w-24"
-			/>
-			<div class="min-w-0 flex-1">
-				<p class="label-title mb-2">{$messages.join.avatar}</p>
-				<p class="theme-text text-xl font-black">
-					{name.trim() || $messages.join.playerFallback}
-				</p>
-				<p class="theme-text-muted text-sm">
-					{avatarKind === 'custom'
-						? $messages.join.customPhotoAvatar
-						: `${$messages.join.preset}: ${getAvatarPreset(avatarPresetKey)?.label ?? $messages.join.random}`}
-				</p>
-				<p class="mt-2 text-sm font-semibold" style="color: var(--party-primary-strong)">
-					{avatarPickerOpen ? $messages.join.hideAvatarOptions : $messages.join.changeAvatar}
-				</p>
-			</div>
-		</button>
+	{#if avatarPickerOpen}
+		<div class="presets">
+			{#each AVATAR_PRESETS as preset (preset.key)}
+				<button
+					type="button"
+					class:selected={avatarKind === 'preset' && avatarPresetKey === preset.key}
+					aria-label={preset.label}
+					aria-pressed={avatarKind === 'preset' && avatarPresetKey === preset.key}
+					onclick={() => {
+						setPresetAvatar(preset.key);
+						avatarPickerOpen = false;
+					}}
+				>
+					<Avatar
+						name={name.trim() || preset.label}
+						avatarKind="preset"
+						avatarPresetKey={preset.key}
+						sizeClass="h-16 w-16"
+					/>
+				</button>
+			{/each}
+			<label class="photo" title={$messages.join.useCameraPhoto}>
+				<svg viewBox="0 0 24 24" aria-hidden="true">
+					<path d="M4 8h3l2-3h6l2 3h3v11H4z" /><circle cx="12" cy="13" r="3.5" />
+				</svg>
+				<input
+					class="sr-only"
+					type="file"
+					accept="image/*"
+					capture="user"
+					aria-label={$messages.join.useCameraPhoto}
+					onchange={onAvatarFileSelected}
+				/>
+			</label>
+		</div>
+	{/if}
+	{#if pendingImageUrl}
+		<div class="crop">
+			<AvatarCropEditor bind:this={cropEditor} imageUrl={pendingImageUrl} />
+			<button
+				type="button"
+				class="phone-action"
+				disabled={uploadingAvatar}
+				onclick={uploadCustomAvatar}
+			>
+				{uploadingAvatar ? $messages.join.uploading : $messages.join.useThisPhoto}
+			</button>
+			<button type="button" class="phone-action quiet" onclick={clearPendingImage}>
+				{$messages.common.cancel}
+			</button>
+		</div>
+	{/if}
 
-		<label class="input-wrap">
-			<span class="label-title">{$messages.join.name}</span>
-			<input
-				bind:value={name}
-				class="input"
-				title={$messages.join.name}
-				type="text"
-				placeholder={$messages.join.namePlaceholder}
-			/>
-		</label>
-
-		{#if avatarPickerOpen}
-			<div class="stack-md">
-				<div>
-					<p class="label-title mb-3">{$messages.join.choosePresetAvatar}</p>
-					<div class="preset-grid">
-						{#each AVATAR_PRESETS as preset (preset.key)}
-							<button
-								type="button"
-								class={`preset-option ${avatarKind === 'preset' && avatarPresetKey === preset.key ? 'selected' : ''}`}
-								onclick={() => setPresetAvatar(preset.key)}
-							>
-								<Avatar
-									name={name.trim() || preset.label}
-									avatarKind="preset"
-									avatarPresetKey={preset.key}
-									sizeClass="h-16 w-16"
-								/>
-								<span>{preset.label}</span>
-							</button>
-						{/each}
-					</div>
-				</div>
-
-				<div class="card upload-card">
-					<div class="flex items-start justify-between gap-4">
-						<div>
-							<p class="label-title">{$messages.join.takePhotoOrChoose}</p>
-							<p class="theme-text-muted mt-1 text-sm">{$messages.join.photoHelp}</p>
-						</div>
-						<label class="btn btn-secondary cursor-pointer">
-							{$messages.join.useCameraPhoto}
-							<input
-								class="sr-only"
-								type="file"
-								accept="image/*"
-								capture="user"
-								onchange={onAvatarFileSelected}
-							/>
-						</label>
-					</div>
-
-					{#if pendingImageUrl}
-						<div class="mt-5 grid gap-4 md:grid-cols-[auto_1fr] md:items-start">
-							<AvatarCropEditor bind:this={cropEditor} imageUrl={pendingImageUrl} />
-							<div class="stack-md">
-								<p class="theme-text-muted text-sm">{$messages.join.adjustPhoto}</p>
-								<div class="flex flex-wrap gap-3">
-									<button
-										type="button"
-										class="btn btn-accent"
-										disabled={uploadingAvatar}
-										onclick={uploadCustomAvatar}
-									>
-										{uploadingAvatar ? $messages.join.uploading : $messages.join.useThisPhoto}
-									</button>
-									<button type="button" class="btn btn-ghost" onclick={clearPendingImage}>
-										{$messages.common.cancel}
-									</button>
-								</div>
-							</div>
-						</div>
-					{/if}
-				</div>
-			</div>
-		{/if}
-	</section>
-
-	<section class="card">
-		<label class="input-wrap">
-			<span class="label-title">{$messages.join.joinCode}</span>
-			<input
-				use:uppercase
-				bind:value={joinCode}
-				class="input text-center text-4xl tracking-[0.25em]"
-				title={$messages.join.joinCode}
-				type="text"
-				placeholder={$messages.join.joinCodePlaceholder}
-			/>
-		</label>
-
-		{#if validatingProfile}
-			<p class="theme-text-muted mt-4 text-sm">{$messages.join.checkingSavedAvatar}</p>
-		{/if}
-
-		<button disabled={!submitEnabled} type="submit" class="btn btn-accent mt-6 w-full text-4xl">
-			{$messages.join.joinAction}
-		</button>
-	</section>
+	<input
+		bind:value={name}
+		class="name"
+		type="text"
+		autocomplete="nickname"
+		maxlength="32"
+		title={$messages.join.name}
+		aria-label={$messages.join.name}
+		placeholder={$messages.join.namePlaceholder}
+	/>
+	<CodeInput bind:value={joinCode} />
+	<button disabled={!submitEnabled} type="submit" class="phone-action">
+		{$messages.join.joinAction}
+	</button>
 </form>
 
 <style>
-	.profile-card {
-		display: grid;
-		gap: 1.5rem;
-	}
-
-	.profile-preview {
+	.join {
 		display: flex;
-		align-items: center;
-		gap: 1rem;
 		width: 100%;
-		padding: 1rem 1.1rem;
-		border-radius: 1.35rem;
-		border: 1px solid color-mix(in srgb, var(--party-primary), var(--party-border) 60%);
-		background: linear-gradient(
-			135deg,
-			color-mix(in srgb, var(--party-accent), var(--party-surface-strong) 90%),
-			color-mix(in srgb, var(--party-primary), var(--party-surface-strong) 90%)
-		);
-		color: var(--party-ink);
-		transition:
-			transform 150ms ease,
-			box-shadow 150ms ease,
-			border-color 150ms ease;
+		max-width: 26rem;
+		flex-direction: column;
+		gap: 20px;
+		margin-inline: auto;
+		padding-top: 24px;
 	}
-
-	.profile-preview:hover {
-		transform: translateY(-1px);
+	.face {
+		position: relative;
+		align-self: center;
+		border-radius: 50%;
 	}
-
-	.profile-preview-open {
-		border-color: var(--party-primary);
-		box-shadow: 0 16px 30px color-mix(in srgb, var(--party-primary), transparent 84%);
-	}
-
-	.preset-grid {
+	.pencil {
+		position: absolute;
+		right: -4px;
+		bottom: -4px;
 		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
-		gap: 0.85rem;
+		width: 36px;
+		height: 36px;
+		border: 3px solid var(--party-bg-a);
+		border-radius: 50%;
+		background: var(--party-ink);
+		color: var(--party-bg-a);
+		place-items: center;
 	}
-
-	.preset-option {
+	svg {
+		width: 18px;
+		height: 18px;
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 2.4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+	}
+	.presets {
 		display: grid;
-		justify-items: center;
-		gap: 0.65rem;
-		padding: 0.9rem 0.75rem;
-		border-radius: 1.25rem;
-		border: 1px solid var(--party-border);
-		background: var(--party-surface-strong);
-		font-weight: 800;
-		color: var(--party-ink);
-		transition:
-			transform 150ms ease,
-			border-color 150ms ease,
-			box-shadow 150ms ease;
+		grid-template-columns: repeat(4, 64px);
+		justify-content: space-between;
+		gap: 14px;
 	}
-
-	.preset-option:hover {
-		transform: translateY(-1px);
+	.presets button,
+	.photo {
+		width: 64px;
+		height: 64px;
+		border-radius: 50%;
 	}
-
-	.preset-option.selected {
-		border-color: var(--party-soft-primary-border);
-		background: var(--party-soft-primary-bg);
-		box-shadow: 0 16px 30px color-mix(in srgb, var(--party-primary), transparent 82%);
+	.presets .selected {
+		box-shadow:
+			0 0 0 3px var(--party-bg-a),
+			0 0 0 6px var(--party-primary-ink);
 	}
-
-	.upload-card {
-		background: linear-gradient(
-			135deg,
-			color-mix(in srgb, var(--party-primary), var(--party-surface-strong) 92%),
-			var(--party-surface-strong)
-		);
+	.photo {
+		display: grid;
+		background: var(--party-surface);
+		cursor: pointer;
+		place-items: center;
 	}
-
-	@media (max-width: 640px) {
-		.profile-preview {
-			align-items: flex-start;
-		}
+	.photo:focus-within {
+		outline: 3px solid var(--party-primary-ink);
+	}
+	.photo svg {
+		width: 28px;
+		height: 28px;
+		stroke-width: 2;
+	}
+	.crop {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 12px;
+	}
+	.name {
+		width: 100%;
+		height: 60px;
+		border: 2px solid var(--party-border);
+		border-radius: 16px;
+		background: var(--party-surface);
+		font-size: 20px;
+		font-weight: 600;
+		outline: none;
+		padding: 0 18px;
+	}
+	.name:focus {
+		border-color: var(--party-primary-ink);
+	}
+	.name::placeholder {
+		color: var(--party-subtle);
+		opacity: 0.8;
 	}
 </style>

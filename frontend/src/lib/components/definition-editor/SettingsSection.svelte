@@ -26,7 +26,6 @@
 	<EditorSectionCard
 		id="timer"
 		icon="fluent:timer-16-filled"
-		iconClass="bg-violet-100 text-violet-700"
 		title={$messages.editor.timer}
 		description={$messages.editor.timerHelp}
 	>
@@ -66,7 +65,6 @@
 	<EditorSectionCard
 		id="host-controls"
 		icon="fluent:person-settings-16-filled"
-		iconClass="bg-rose-100 text-rose-700"
 		title={$messages.editor.hostControls}
 		description={$messages.editor.hostControlsHelp}
 	>

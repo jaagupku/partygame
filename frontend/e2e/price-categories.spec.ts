@@ -15,13 +15,13 @@ for (const category of ['Furniture', 'Antiques & vintage', 'Clothing']) {
 		await page.getByLabel('Question mode').selectOption('compare');
 		await page.getByRole('combobox', { name: 'Questions', exact: true }).selectOption('5');
 		await page.getByLabel('Answer time').selectOption('60');
-		await expect(page.getByRole('button', { name: 'Start Game', exact: true })).toBeEnabled();
+		await expect(page.getByRole('button', { name: 'Create lobby', exact: true })).toBeEnabled();
 		expect(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth)).toBe(
 			false
 		);
 		await page.screenshot({ path: testInfo.outputPath('category-setup.png'), fullPage: true });
 		const created = page.waitForResponse((r) => r.url().endsWith('/api/v1/lobby/create'));
-		await page.getByRole('button', { name: 'Start Game', exact: true }).click();
+		await page.getByRole('button', { name: 'Create lobby', exact: true }).click();
 		const lobby = await (await created).json();
 		const context = await browser.newContext({
 			baseURL: new URL(page.url()).origin,
@@ -42,8 +42,8 @@ for (const category of ['Furniture', 'Antiques & vintage', 'Clothing']) {
 				socket.on('framereceived', (frame) => frames.push(String(frame.payload)))
 			);
 			await phone.goto(`/play/${lobby.join_code}`);
-			await phone.getByRole('button', { name: 'Start Game', exact: true }).click();
-			const cards = phone.locator('.controller-player-input button[aria-pressed]');
+			await phone.getByRole('button', { name: 'Start game', exact: true }).click();
+			const cards = phone.locator('.panel button[aria-pressed]:has(img)');
 			await expect(cards).toHaveCount(2);
 			await phone.reload();
 			await expect(cards).toHaveCount(2);
@@ -56,11 +56,10 @@ for (const category of ['Furniture', 'Antiques & vintage', 'Clothing']) {
 				})
 			).toHaveCount(1);
 			await cards.first().click();
-			await expect(phone.getByText('Answers and points', { exact: true })).toBeVisible();
-			await phone.getByText('Product details', { exact: true }).click();
-			await expect(phone.getByRole('link', { name: 'View product' })).toHaveCount(2);
+			await expect(phone.locator('[data-screen="result"]')).toBeVisible();
+			// The TV credits the shop next to each picture.
 			await expect(
-				phone.getByText(
+				page.getByText(
 					category === 'Furniture'
 						? /Tootemaailm\s+·/
 						: category === 'Clothing'
@@ -86,5 +85,5 @@ test('Estonian category controls support keyboard selection and empty selection'
 		await checkbox.focus();
 		await page.keyboard.press('Space');
 	}
-	await expect(page.getByRole('button', { name: 'Alusta uut mängu', exact: true })).toBeDisabled();
+	await expect(page.getByRole('button', { name: 'Loo mängutuba', exact: true })).toBeDisabled();
 });

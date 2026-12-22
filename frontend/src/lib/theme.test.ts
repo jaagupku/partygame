@@ -25,6 +25,7 @@ describe('definition theme helpers', () => {
 		});
 
 		expect(style).toContain('--party-bg-a:#123456');
+		expect(style).toContain('--party-ink:#ffffff');
 		expect(style).toContain('--party-primary:#abcdef');
 		expect(style).toContain('--party-accent:#fedcba');
 	});
@@ -34,9 +35,9 @@ describe('definition theme helpers', () => {
 
 		const style = definitionThemeStyle({ mode: 'system', palette: 'party' });
 
-		expect(style).toContain('--party-bg-a:#f8fff1');
-		expect(style).toContain('--party-surface-strong:rgba(255, 255, 255, 0.92)');
-		expect(style).toContain('--party-ink:#1f2937');
+		expect(style).toContain('--party-bg-a:#f3f3f9');
+		expect(style).toContain('--party-surface-strong:#ffffff');
+		expect(style).toContain('--party-ink:#14152a');
 		delete document.documentElement.dataset.colorMode;
 	});
 
@@ -46,9 +47,25 @@ describe('definition theme helpers', () => {
 
 		expect(lightStyle).toContain('--party-soft-correct-bg:color-mix(in srgb, #22c55e');
 		expect(lightStyle).toContain('--party-soft-correct-text:#052e16');
-		expect(lightStyle).toContain('--party-soft-warm-bg:color-mix(in srgb, #f97316');
+		expect(lightStyle).toContain('--party-soft-warm-bg:color-mix(in srgb, #7cc8ff');
 		expect(darkStyle).toContain('--party-soft-correct-bg:color-mix(in srgb, #14532d');
 		expect(darkStyle).toContain('--party-soft-correct-text:#f0fdf4');
 		expect(darkStyle).toContain('--party-soft-warm-bg:color-mix(in srgb, #7c2d12');
+	});
+
+	it('keeps custom colours readable where text stands on the background', () => {
+		const style = definitionThemeStyle({
+			mode: 'light',
+			palette: 'party',
+			background: '#7a1f3d',
+			surface: '#ffe8cc',
+			ink: '#2b1a10',
+			primary: '#ffe08a'
+		});
+
+		expect(style).toContain('--party-bg-a:#ffe8cc');
+		expect(style).toContain('--party-ink:#2b1a10');
+		expect(style).toContain('--party-primary:#ffe08a');
+		expect(style).toContain('--party-primary-ink:#2b1a10');
 	});
 });

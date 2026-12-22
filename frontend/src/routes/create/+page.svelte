@@ -14,7 +14,7 @@
 {:else if page.url.searchParams.get('game') === 'price_guessing'}
 	<PriceGameSetup />
 {:else if !page.url.searchParams.get('game') || page.url.searchParams.get('game') === 'trivia'}
-	<TriviaGameSetup />
+	<TriviaGameSetup startWith={page.url.searchParams.get('definition') ?? undefined} />
 {:else}
 	<p role="status">{$messages.gameCatalog.unavailable}</p>
 {/if}

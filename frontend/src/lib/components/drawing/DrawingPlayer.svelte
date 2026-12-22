@@ -2,11 +2,11 @@
 	import { onMount } from 'svelte';
 	import DrawingInput from '#lib/components/DrawingInput.svelte';
 	import DrawingDisplay from '#lib/components/DrawingDisplay.svelte';
-	import DrawingCountdown from './DrawingCountdown.svelte';
-	import DrawingStage from './DrawingStage.svelte';
+	import AnswerCard from '#lib/components/phone/AnswerCard.svelte';
+	import PhoneMessage from '#lib/components/phone/PhoneMessage.svelte';
 	import { drawingText } from './helpers';
-	import { isIntroPhase } from './reveal';
-	import { messages } from '#lib/i18n.js';
+	import { drawingSegment, isIntroPhase } from './reveal';
+	import { locale, messages } from '#lib/i18n.js';
 	import { getDrawingLimitUsage } from '#lib/drawing-limits.js';
 	let {
 		view,
@@ -43,12 +43,25 @@
 	let error = $state('');
 	let seenAck = '';
 	let confirmAdvance = $state(false);
+	let editing = $state(false);
+	let now = $state(Date.now() / 1000);
 	const controlsId = $props.id();
 	const cannotVote = $derived(
 		view.phase === 'voting' && !!view.matchup?.drawings.some((art) => art.own)
 	);
 	const ready = $derived(view.ready_ids.includes(playerId));
 	const disabled = $derived(view.paused || ready);
+	const secondsLeft = $derived(
+		view.paused ? (view.remaining_seconds ?? 0) : (view.deadline ?? now) - now
+	);
+	/** The clock has moved past this drawing: time to start the next one. */
+	const moveOn = $derived(
+		!view.paused && (drawingSegment(view, Math.ceil(secondsLeft))?.index ?? 0) > selected
+	);
+	const last = $derived(selected >= view.assignments.length - 1);
+	const ownArt = $derived(
+		view.phase === 'results' ? view.matchup?.drawings.find((art) => art.own) : undefined
+	);
 	const active = $derived(view.assignments[selected]);
 	const dirty = $derived(Object.values(drafts).some((d) => d.dirty));
 	const prompt = $derived(
@@ -143,6 +156,7 @@
 		selected = 0;
 		error = '';
 		confirmAdvance = false;
+		editing = false;
 	});
 	$effect(() => {
 		if (!ack || ack.request_id === seenAck || ack.run_id !== runId) return;
@@ -240,10 +254,15 @@
 	}
 	onMount(() => {
 		const timer = setInterval(flush, 400);
-		return () => clearInterval(timer);
+		const clock = setInterval(() => (now = Date.now() / 1000), 250);
+		return () => {
+			clearInterval(timer);
+			clearInterval(clock);
+		};
 	});
 	function finish() {
 		readyRequested = true;
+		editing = false;
 		flush();
 	}
 	function control(action: string) {
@@ -257,375 +276,487 @@
 	function commend(kind: 'topic' | 'criterion') {
 		update('ballot', { ...ballot, [kind]: !ballot[kind] });
 	}
-	function viewportPortal(node: HTMLElement) {
-		document.body.appendChild(node);
-		return {
-			destroy() {
-				node.remove();
-			}
-		};
+	function pick(id: string) {
+		update('ballot', { ...ballot, drawing_id: ballot.drawing_id === id ? null : id });
 	}
 </script>
 
 {#snippet thumb(kind: 'topic' | 'criterion')}
-	{@const label =
-		kind === 'topic'
-			? $messages.drawingMashup.commendTopic
-			: $messages.drawingMashup.commendCriterion}
 	<button
 		type="button"
 		class="thumb"
-		class:on={ballot[kind]}
 		aria-pressed={ballot[kind]}
-		aria-label={label}
-		title={label}
+		aria-label={kind === 'topic'
+			? $messages.drawingMashup.commendTopic
+			: $messages.drawingMashup.commendCriterion}
 		disabled={view.paused}
 		onclick={() => commend(kind)}
 	>
-		<svg viewBox="-1 -1 26 26" aria-hidden="true">
-			<path
-				d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"
-			/>
-		</svg>
+		<span aria-hidden="true">👍</span>
+		{kind === 'topic' ? $messages.tv.topic : $messages.tv.plotTwist}
 	</button>
 {/snippet}
 
-<section class="card stack-md" data-drawing-phase={view.phase_id}>
-	<!-- Voting controls stay unavailable until the criterion reveal has finished. -->
-	{#if view.phase === 'results' || isIntroPhase(view.phase)}<DrawingStage {view} />
-	{:else if cannotVote}
-		<p role="status">{$messages.drawingMashup.cannotVote}</p>
-	{:else}
-		<!-- Drawing keeps only the clock, queue and topic above the canvas. -->
-		{#if view.phase !== 'drawing'}
-			<div class="flex flex-wrap justify-between gap-2">
-				<strong>{$messages.drawingMashup[view.phase as 'writing' | 'voting']}</strong><span>
-					{view.paused
-						? $messages.drawingMashup.paused
-						: `${$messages.drawingMashup.progress}: ${view.ready_ids.length}/${view.participant_ids.length}`}
-				</span>
-			</div>
-			<DrawingCountdown {view} />
+{#snippet doneButton()}
+	<button
+		type="button"
+		class="phone-action"
+		disabled={!canFinish || view.paused || !connected || readyRequested}
+		onclick={finish}
+	>
+		{$messages.phone.done}
+	</button>
+{/snippet}
+
+<section class="mashup" class:organizer data-drawing-phase={view.phase_id}>
+	{#if view.phase === 'results'}
+		<!-- The points stay on the TV until it has shown them. -->
+		{#if ownArt && secondsLeft <= 5}
+			<PhoneMessage>
+				<p class="gain">+{ownArt.points.toLocaleString($locale)}</p>
+			</PhoneMessage>
+		{:else}
+			<PhoneMessage mark="tv" title={$messages.phone.lookAtTv} />
 		{/if}
-		{#if view.phase === 'writing'}
-			<label class="stack-sm">
-				{$messages.drawingMashup.topic}<textarea
-					class="input"
+	{:else if isIntroPhase(view.phase)}
+		<PhoneMessage mark="tv" title={$messages.phone.lookAtTv} />
+	{:else if cannotVote}
+		<PhoneMessage mark="tv" title={$messages.phone.cantVote} />
+	{:else if view.paused}
+		<PhoneMessage mark="clock" title={$messages.tv.paused} />
+	{:else if ready && !(editing && view.phase === 'voting')}
+		<PhoneMessage mark="check" title={$messages.phone.done}>
+			{#if view.phase === 'voting'}
+				{@const picked = view.matchup?.drawings.findIndex((art) => art.id === ballot.drawing_id)}
+				{#if picked !== undefined && picked >= 0}
+					<AnswerCard text={$messages.phone.drawing(String.fromCharCode(65 + picked))} />
+				{/if}
+				<button type="button" class="change" onclick={() => (editing = true)}>
+					{$messages.phone.changeAnswer}
+				</button>
+			{/if}
+		</PhoneMessage>
+	{:else if view.phase === 'writing'}
+		<div class="fields">
+			<label>
+				{$messages.phone.topicToDraw}
+				<textarea
+					rows="2"
 					maxlength="160"
+					placeholder={$messages.phone.topicExample}
 					value={prompt.topic}
 					{disabled}
 					oninput={(e) => update('prompt', { ...prompt, topic: e.currentTarget.value })}></textarea>
 			</label>
-			<p class="theme-text-muted">{$messages.drawingMashup.topicHelp}</p>
-			<label class="stack-sm">
-				{$messages.drawingMashup.criterion}<textarea
-					class="input"
+			<label>
+				{$messages.phone.twistToVote}
+				<textarea
+					rows="2"
 					maxlength="240"
+					placeholder={$messages.phone.twistExample}
 					value={prompt.criterion}
 					{disabled}
 					oninput={(e) => update('prompt', { ...prompt, criterion: e.currentTarget.value })}
 				></textarea>
 			</label>
-			<p class="theme-text-muted">{$messages.drawingMashup.criterionHelp}</p>
-		{:else if view.phase === 'drawing'}
-			<div class="draw-bar">
-				<nav class="flex gap-2" aria-label={$messages.drawingMashup.queue}>
-					{#each view.assignments as art, i}<button
-							class={`btn ${selected === i ? 'btn-primary' : 'btn-ghost'}`}
+		</div>
+		<div class="phone-actions">{@render doneButton()}</div>
+	{:else if view.phase === 'drawing'}
+		{#if active}
+			<div class="topic">
+				<h1>{drawingText(active.topic, 'topic', view.language)}</h1>
+				<nav aria-label={$messages.drawingMashup.queue}>
+					{#each view.assignments as art, i (art.id)}
+						<button
+							type="button"
+							class:drawn={drafts[art.id]?.value}
 							aria-pressed={selected === i}
+							aria-label={`${$messages.drawingMashup.drawingOf(i + 1, view.assignments.length)}${drafts[art.id]?.value ? ' ✓' : ''}`}
 							onclick={() => (selected = i)}
 						>
 							{i + 1}
-							{drafts[art.id]?.value ? '✓' : ''}
-						</button>{/each}
+						</button>
+					{/each}
 				</nav>
-				<DrawingCountdown {view} current={selected} />
 			</div>
-			{#if active}<h3 class="text-xl font-bold">
-					{drawingText(active.topic, 'topic', view.language)}
-				</h3>
-				{#key `${phaseKey}:${active.id}:${canvasVersion}`}<DrawingInput
-						{disabled}
-						orientation="portrait"
-						initialDrawing={drafts[active.id]?.value as DrawingSubmission | null}
-						showSubmit={false}
-						onSubmit={() => {}}
-						onChange={(value) => update(active.id, value)}
-					/>{/key}
+			{#key `${phaseKey}:${active.id}:${canvasVersion}`}
+				<DrawingInput
+					{disabled}
+					initialDrawing={drafts[active.id]?.value as DrawingSubmission | null}
+					showSubmit={false}
+					onSubmit={() => {}}
+					onChange={(value) => update(active.id, value)}
+				/>
+			{/key}
+		{/if}
+		<div class="phone-actions">
+			{#if last}
+				{@render doneButton()}
+			{:else}
+				<button
+					type="button"
+					class="phone-action"
+					class:quiet={!drafts[active?.id ?? '']?.value}
+					class:nudge={moveOn}
+					onclick={() => (selected += 1)}
+				>
+					{$messages.phone.nextDrawing}
+				</button>
 			{/if}
-		{:else if view.phase === 'voting' && view.matchup}
-			<div class="commend-row">
-				<h3 class="text-2xl font-bold">
-					{drawingText(view.matchup.topic, 'topic', view.language)}
-				</h3>
-				{#if view.matchup.can_commend_topic}{@render thumb('topic')}{/if}
-			</div>
-			<div class="commend-row">
-				<p class="text-xl">
-					<strong>{$messages.drawingMashup.criterion}:</strong>
-					{drawingText(view.matchup.criterion, 'criterion', view.language)}
-				</p>
-				{#if view.matchup.can_commend_criterion}{@render thumb('criterion')}{/if}
-			</div>
-			<p>{$messages.drawingMashup.voteHelp}</p>
-			<div class="drawing-choices stack-md" class:has-choice={ballot.drawing_id !== null}>
-				{#each view.matchup.drawings as art, i}
-					{@const chosen = ballot.drawing_id === art.id}
+		</div>
+	{:else if view.phase === 'voting' && view.matchup}
+		<h1 class="twist">{drawingText(view.matchup.criterion, 'criterion', view.language)}</h1>
+		<div class="ballot">
+			<div class="choices" style:--count={Math.min(3, view.matchup.drawings.length)}>
+				{#each view.matchup.drawings as art, i (art.id)}
+					{@const letter = String.fromCharCode(65 + i)}
 					<button
-						class="card drawing-choice"
-						class:selected={chosen}
-						disabled={view.paused || art.own}
-						aria-pressed={chosen}
-						onclick={() => update('ballot', { ...ballot, drawing_id: art.id })}
+						type="button"
+						class="drawing-choice"
+						class:selected={ballot.drawing_id === art.id}
+						disabled={art.own}
+						aria-label={$messages.phone.drawing(letter)}
+						aria-pressed={ballot.drawing_id === art.id}
+						onclick={() => pick(art.id)}
 					>
-						<span class="choice-heading">
-							<strong>
-								{String.fromCharCode(65 + i)}
-								{art.own ? `· ${$messages.drawingMashup.own}` : ''}
-							</strong>{#if chosen}<span class="choice-badge">
-									<span aria-hidden="true">✓</span>
-									{$messages.drawingMashup.selectedChoice}
-								</span>{/if}
-						</span><DrawingDisplay drawing={art.value} />
+						<DrawingDisplay drawing={art.value} />
+						<b>{letter}</b>
+						{#if art.own}<small>{$messages.phone.yours}</small>{/if}
 					</button>
 				{/each}
 			</div>
-			<button
-				class="btn btn-ghost"
-				aria-pressed={ballot.drawing_id === null}
-				disabled={view.paused}
-				onclick={() => update('ballot', { ...ballot, drawing_id: null })}
-			>
-				{$messages.drawingMashup.abstain}
-			</button>
-		{/if}
-		<p role="status" class="theme-text-muted">
-			{!connected && dirty
-				? $messages.drawingMashup.unsaved
-				: pending || dirty
-					? $messages.drawingMashup.saving
-					: $messages.drawingMashup.saved}
-		</p>
-		{#if ready}<p>{$messages.drawingMashup.ready}</p>{:else}<button
-				class="btn btn-primary"
-				disabled={!canFinish || view.paused || !connected || readyRequested}
-				onclick={finish}
-			>
-				{$messages.drawingMashup.done}
-			</button>{/if}
+			{#if view.matchup.can_commend_topic || view.matchup.can_commend_criterion}
+				<div class="thumbs">
+					{#if view.matchup.can_commend_topic}{@render thumb('topic')}{/if}
+					{#if view.matchup.can_commend_criterion}{@render thumb('criterion')}{/if}
+				</div>
+			{/if}
+		</div>
+		<div class="phone-actions">{@render doneButton()}</div>
 	{/if}
-	{#if error}<p role="alert">
+
+	<p role="status" class="save-status" class:shown={!connected && dirty}>
+		{!connected && dirty
+			? $messages.drawingMashup.unsaved
+			: pending || dirty
+				? $messages.drawingMashup.saving
+				: $messages.drawingMashup.saved}
+	</p>
+	{#if error}
+		<p role="alert" class="problem">
 			{$messages.drawingMashup[error as 'error'] ?? $messages.drawingMashup.error}
-		</p>{/if}
+		</p>
+	{/if}
 </section>
 
 {#if organizer}
 	{#key view.phase_id}
-		<div>
-			<button use:viewportPortal type="button" class="organizer-toggle" popovertarget={controlsId}>
-				{$messages.gameplay.organizerControls}
-			</button>
-			<div
-				id={controlsId}
-				popover="auto"
-				class="organizer-panel"
-				role="region"
-				aria-labelledby={`${controlsId}-heading`}
-				ontoggle={(event) => {
-					if (event.newState === 'closed') confirmAdvance = false;
-				}}
+		<button
+			type="button"
+			class="organizer-toggle"
+			popovertarget={controlsId}
+			aria-label={$messages.gameplay.organizerControls}
+		>
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<circle cx="5" cy="12" r="2" /><circle cx="12" cy="12" r="2" /><circle
+					cx="19"
+					cy="12"
+					r="2"
+				/>
+			</svg>
+		</button>
+		<div
+			id={controlsId}
+			popover="auto"
+			class="organizer-panel"
+			role="region"
+			aria-label={$messages.gameplay.organizerControls}
+			ontoggle={(event) => {
+				if (event.newState === 'closed') confirmAdvance = false;
+			}}
+		>
+			<button
+				type="button"
+				class="phone-action quiet"
+				disabled={!connected || !!pending}
+				onclick={() => control(view.paused ? 'resume' : 'pause')}
 			>
-				<div class="mb-3 flex items-center justify-between gap-3">
-					<h2 id={`${controlsId}-heading`} class="font-bold">
-						{$messages.gameplay.organizerControls}
-					</h2>
-					<button
-						type="button"
-						class="organizer-close"
-						popovertarget={controlsId}
-						popovertargetaction="hide"
-						aria-label={$messages.common.close}
-					>
-						×
-					</button>
-				</div>
-				<div class="flex flex-col gap-2">
-					<button
-						class="btn btn-ghost"
-						disabled={!connected || !!pending}
-						onclick={() => control(view.paused ? 'resume' : 'pause')}
-					>
-						{view.paused ? $messages.drawingMashup.resume : $messages.drawingMashup.pause}
-					</button><button
-						class="btn btn-ghost"
-						disabled={!connected || !!pending || dirty}
-						onclick={() => control('advance')}
-					>
-						{confirmAdvance
-							? $messages.drawingMashup.confirmAdvance
-							: $messages.drawingMashup.advance}
-					</button>
-				</div>
-			</div>
+				{view.paused ? $messages.drawingMashup.resume : $messages.drawingMashup.pause}
+			</button>
+			<button
+				type="button"
+				class="phone-action quiet"
+				class:confirm={confirmAdvance}
+				disabled={!connected || !!pending || dirty}
+				onclick={() => control('advance')}
+			>
+				{confirmAdvance ? $messages.phone.endNow : $messages.drawingMashup.advance}
+			</button>
+			<button
+				type="button"
+				class="phone-action quiet"
+				popovertarget={controlsId}
+				popovertargetaction="hide"
+			>
+				{$messages.common.close}
+			</button>
 		</div>
 	{/key}
 {/if}
 
 <style>
-	.organizer-toggle,
-	.organizer-panel {
-		position: fixed;
-		left: max(0.5rem, env(safe-area-inset-left));
-		border: 1px solid var(--party-border);
-		background: var(--party-surface-strong);
-		color: var(--party-ink);
-		box-shadow: 0 10px 26px rgba(15, 23, 42, 0.16);
-		backdrop-filter: blur(12px);
+	.mashup {
+		display: flex;
+		min-height: 0;
+		flex: 1;
+		flex-direction: column;
+		gap: 10px;
 	}
-	.organizer-toggle {
-		bottom: max(0.5rem, env(safe-area-inset-bottom));
-		z-index: 70;
-		min-height: 2.75rem;
-		max-width: calc(100vw - 8rem);
-		border-radius: 999px;
-		padding: 0.65rem 0.85rem;
-		font-size: 0.8rem;
+	.organizer .phone-actions {
+		padding-left: 62px;
+	}
+	.fields {
+		display: flex;
+		min-height: 0;
+		flex: 1;
+		flex-direction: column;
+		gap: 24px;
+		overflow-y: auto;
+		padding-top: 14px;
+	}
+	label {
+		display: flex;
+		flex-direction: column;
+		gap: 10px;
+		font-size: 18px;
 		font-weight: 700;
 	}
-	.organizer-panel {
-		top: auto;
-		right: auto;
-		bottom: calc(4.5rem + env(safe-area-inset-bottom));
-		margin: 0;
-		width: min(22rem, calc(100vw - 1rem - env(safe-area-inset-left) - env(safe-area-inset-right)));
-		max-height: calc(100dvh - 5.5rem - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-		overflow-y: auto;
-		overscroll-behavior: contain;
-		border-radius: 1rem;
-		padding: 1rem;
+	textarea {
+		min-height: 96px;
+		border: 2px solid var(--party-border);
+		border-radius: 18px;
+		background: var(--party-surface);
+		font-size: 22px;
+		font-weight: 600;
+		line-height: 1.3;
+		outline: none;
+		padding: 14px 18px;
+		resize: none;
 	}
-	.organizer-close {
+	textarea:focus {
+		border-color: var(--party-primary-ink);
+	}
+	textarea::placeholder {
+		color: var(--party-subtle);
+		opacity: 0.8;
+	}
+	.topic {
+		display: flex;
 		flex-shrink: 0;
-		width: 2.75rem;
-		height: 2.75rem;
-		border-radius: 0.75rem;
-		font-size: 1.5rem;
-	}
-	.organizer-toggle:focus-visible,
-	.organizer-close:focus-visible {
-		outline: 2px solid var(--party-primary);
-		outline-offset: 3px;
-	}
-	.organizer-toggle:hover,
-	.organizer-close:hover {
-		background: var(--party-soft-surface);
-	}
-	/* Portrait drawings stay within one phone screen. */
-	.drawing-choice :global(.drawing-display) {
-		width: min(100%, calc(55dvh * var(--drawing-aspect, 4 / 3)));
-		margin-inline: auto;
-	}
-	.draw-bar {
-		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 0.5rem 0.75rem;
+		gap: 12px;
 	}
-	.drawing-choice {
-		position: relative;
-		display: grid;
-		gap: 0.5rem;
-		width: 100%;
-		text-align: left;
-		border: 3px solid var(--party-border);
-		transition:
-			border-color 150ms ease-out,
-			box-shadow 150ms ease-out,
-			opacity 150ms ease-out;
-	}
-	.drawing-choice.selected {
-		border-color: var(--party-primary);
-		background: var(--party-soft-primary-bg);
-		box-shadow: 0 0 0 4px color-mix(in srgb, var(--party-primary) 35%, transparent);
-	}
-	/* Once a drawing is picked, the others step back so the choice reads at a glance. */
-	.has-choice .drawing-choice:not(.selected) {
-		opacity: 0.6;
-	}
-	.drawing-choice:disabled {
-		opacity: 0.55;
-	}
-	.choice-heading {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.5rem;
-		min-height: 2rem;
-	}
-	.choice-badge {
-		border-radius: 999px;
-		padding: 0.25rem 0.75rem;
-		background: var(--party-primary);
-		color: var(--party-surface-strong);
-		font-size: 0.9rem;
-		font-weight: 800;
-	}
-	.commend-row {
-		display: flex;
-		align-items: center;
-		justify-content: space-between;
-		gap: 0.75rem;
-	}
-	.commend-row > :first-child {
+	h1 {
 		min-width: 0;
+		font-size: 21px;
+		font-weight: 700;
+		line-height: 1.15;
 		overflow-wrap: anywhere;
 	}
-	.thumb {
+	nav {
+		display: flex;
 		flex-shrink: 0;
+		gap: 6px;
+	}
+	nav button {
+		width: 38px;
+		height: 38px;
+		border-radius: 12px;
+		background: var(--party-surface);
+		color: var(--party-subtle);
+		font-size: 18px;
+		font-weight: 700;
+	}
+	nav .drawn {
+		color: var(--party-primary-ink);
+	}
+	nav [aria-pressed='true'] {
+		background: var(--party-primary);
+		color: var(--party-on-primary);
+	}
+	.nudge {
+		background: var(--party-primary);
+		animation: nudge 900ms ease-in-out infinite alternate;
+		color: var(--party-on-primary);
+	}
+	.twist {
+		flex-shrink: 0;
+		padding-top: 6px;
+		font-size: 28px;
+	}
+	.ballot {
+		display: flex;
+		min-height: 0;
+		flex: 1;
+		flex-direction: column;
+		justify-content: safe center;
+		gap: 16px;
+		overflow-y: auto;
+	}
+	.choices {
 		display: grid;
-		place-items: center;
-		width: 3rem;
-		height: 3rem;
+		grid-template-columns: repeat(var(--count), minmax(0, 1fr));
+		gap: 8px;
+	}
+	.phone-actions .phone-action {
+		padding: 0 8px;
+		font-size: clamp(17px, 5vw, 22px);
+		white-space: nowrap;
+	}
+	.drawing-choice {
+		display: flex;
+		flex-direction: column;
+		align-items: center;
+		gap: 8px;
+		border-radius: 20px;
+		background: var(--party-surface);
+		padding: 8px 8px 12px;
+	}
+	.drawing-choice b {
+		margin-top: auto;
+		font-size: 34px;
+		line-height: 1;
+	}
+	.drawing-choice small {
+		color: var(--party-subtle);
+		font-family: var(--font-body);
+		font-size: 14px;
+		font-weight: 600;
+	}
+	.drawing-choice:disabled {
+		cursor: default;
+		opacity: 0.5;
+	}
+	.selected {
+		box-shadow: inset 0 0 0 3px var(--party-primary-ink);
+	}
+	.selected b {
+		color: var(--party-primary-ink);
+	}
+	.thumbs {
+		display: flex;
+		gap: 8px;
+	}
+	.thumb {
+		display: flex;
+		height: 52px;
+		flex: 1 1 0;
+		align-items: center;
+		justify-content: center;
+		gap: 8px;
 		border: 2px solid var(--party-border);
-		border-radius: 999px;
-		background: transparent;
+		border-radius: 16px;
+		color: var(--party-subtle);
+		font-family: var(--font-body);
+		font-size: 16px;
+		font-weight: 600;
+	}
+	.thumb span {
+		filter: grayscale(1);
+		font-size: 20px;
+	}
+	.thumb[aria-pressed='true'] {
+		border-color: var(--party-primary-ink);
 		color: var(--party-ink);
-		transition:
-			background-color 150ms ease-out,
-			border-color 150ms ease-out,
-			transform 150ms ease-out;
 	}
-	.thumb svg {
-		width: 1.6rem;
-		height: 1.6rem;
-		fill: none;
-		stroke: currentColor;
-		stroke-width: 1.7;
-		stroke-linejoin: round;
+	.thumb[aria-pressed='true'] span {
+		filter: none;
 	}
-	.thumb.on {
-		border-color: var(--party-success);
-		background: color-mix(in srgb, var(--party-success) 16%, transparent);
-		color: var(--party-success);
+	.change {
+		color: var(--party-subtle);
+		font-family: var(--font-body);
+		font-size: 17px;
+		font-weight: 600;
+		padding: 8px 16px;
+		text-decoration: underline;
+		text-underline-offset: 4px;
 	}
-	.thumb.on svg {
-		fill: currentColor;
+	.gain {
+		color: var(--party-primary-ink);
+		font-family: var(--font-display);
+		font-size: 104px;
+		font-weight: 700;
+		line-height: 1;
 	}
-	.thumb:active:not(:disabled) {
-		transform: scale(0.92);
+	.save-status {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+		clip-path: inset(50%);
 	}
-	.thumb:disabled {
-		opacity: 0.55;
+	.save-status.shown {
+		position: static;
+		width: auto;
+		height: auto;
+		clip-path: none;
+		color: var(--party-subtle);
+		font-size: 14px;
+		text-align: center;
 	}
-	.thumb:focus-visible {
-		outline: 2px solid var(--party-primary);
-		outline-offset: 3px;
+	.problem {
+		color: var(--party-danger);
+		font-size: 15px;
+		font-weight: 600;
+		text-align: center;
+	}
+	.organizer-toggle {
+		position: absolute;
+		bottom: calc(max(14px, env(safe-area-inset-bottom)) + 6px);
+		left: max(18px, env(safe-area-inset-left));
+		display: grid;
+		width: 52px;
+		height: 52px;
+		border-radius: 50%;
+		background: var(--party-surface);
+		place-items: center;
+	}
+	.organizer-toggle svg {
+		width: 24px;
+		fill: var(--party-subtle);
+	}
+	.organizer-panel {
+		position: fixed;
+		top: auto;
+		bottom: 90px;
+		width: min(320px, calc(100vw - 36px));
+		border-radius: 22px;
+		background: var(--party-surface);
+		box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+		color: var(--party-ink);
+		margin: 0 auto;
+		padding: 14px;
+	}
+	.organizer-panel:popover-open {
+		display: grid;
+		gap: 10px;
+	}
+	.organizer-panel .quiet {
+		background: var(--party-muted-control);
+	}
+	.organizer-panel .confirm {
+		background: var(--party-danger);
+		color: var(--party-on-danger);
+	}
+	@keyframes nudge {
+		to {
+			box-shadow: 0 0 0 6px color-mix(in srgb, var(--party-primary) 35%, transparent);
+		}
 	}
 	@media (prefers-reduced-motion: reduce) {
-		.drawing-choice,
-		.thumb {
-			transition: none;
+		.nudge {
+			animation: none;
 		}
 	}
 </style>

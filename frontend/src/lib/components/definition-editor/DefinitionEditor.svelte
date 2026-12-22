@@ -1596,36 +1596,11 @@
 	}
 
 	.definition-editor-theme-shell {
-		--editor-frame: color-mix(in srgb, var(--party-bg-b), white 42%);
-		--editor-side: color-mix(in srgb, var(--party-surface-strong), var(--party-bg-b) 10%);
-		--editor-panel: var(--party-surface-strong);
-		--editor-panel-strong: color-mix(in srgb, var(--party-surface-strong), white 16%);
-		--editor-current: color-mix(in srgb, var(--party-primary), var(--party-surface-strong) 76%);
-		--editor-warning-border: color-mix(in srgb, #facc15, var(--party-border) 18%);
-		--editor-warning-bg: color-mix(in srgb, #facc15, var(--editor-panel) 78%);
-		--editor-warning-text: #92400e;
-		--editor-danger-border: color-mix(in srgb, var(--party-danger), var(--party-border) 35%);
-		--editor-danger-bg: color-mix(in srgb, var(--party-danger), var(--editor-panel) 78%);
-		--editor-danger-text: #991b1b;
-		--editor-danger-hover-bg: color-mix(in srgb, var(--party-danger), var(--editor-panel) 68%);
-		--editor-danger-hover-text: #7f1d1d;
+		--editor-frame: var(--party-bg-a);
+		--editor-panel: color-mix(in srgb, var(--party-surface-strong), var(--party-bg-a) 45%);
+		--editor-panel-strong: var(--party-surface-strong);
 		background: var(--editor-frame);
 		color: var(--party-ink);
-	}
-
-	:global(:root[data-color-mode='dark']) .definition-editor-theme-shell {
-		--editor-frame: color-mix(in srgb, var(--party-bg-b), black 16%);
-		--editor-side: color-mix(in srgb, var(--party-surface-strong), white 4%);
-		--editor-panel: color-mix(in srgb, var(--party-surface-strong), white 3%);
-		--editor-panel-strong: color-mix(in srgb, var(--party-surface-strong), white 10%);
-		--editor-warning-border: color-mix(in srgb, #facc15, white 12%);
-		--editor-warning-bg: color-mix(in srgb, #facc15, var(--editor-panel) 84%);
-		--editor-warning-text: #fed7aa;
-		--editor-danger-border: color-mix(in srgb, var(--party-danger), white 28%);
-		--editor-danger-bg: color-mix(in srgb, var(--party-danger), var(--editor-panel) 68%);
-		--editor-danger-text: #fecaca;
-		--editor-danger-hover-bg: color-mix(in srgb, var(--party-danger), var(--editor-panel) 55%);
-		--editor-danger-hover-text: white;
 	}
 
 	.definition-editor-theme-shell :global(.definition-editor-workspace),
@@ -1635,7 +1610,7 @@
 
 	.definition-editor-theme-shell :global(.editor-sidebar-frame) {
 		border-color: var(--party-border);
-		background: color-mix(in srgb, var(--editor-frame), var(--party-bg-b) 8%);
+		background: var(--editor-frame);
 	}
 
 	.definition-editor-theme-shell :global(.editor-main-frame) {
@@ -1643,35 +1618,26 @@
 	}
 
 	.definition-editor-theme-shell :global(.editor-sorter-panel) {
-		margin: 0.75rem;
-		border: 1px solid var(--party-border);
-		border-radius: 1.5rem;
-		background-color: color-mix(in srgb, var(--editor-side), var(--editor-frame) 30%) !important;
-		padding: 0.85rem;
+		padding: 0.75rem;
 	}
 
 	.definition-editor-theme-shell :global(.definition-editor-workspace > div:first-child) {
 		padding: 0;
-		background-color: color-mix(in srgb, var(--editor-frame), var(--party-bg-b) 8%) !important;
+		background-color: var(--editor-frame) !important;
 	}
 
 	.definition-editor-theme-shell :global(.editor-round-header) {
-		background-color: color-mix(in srgb, var(--party-primary), var(--editor-frame) 78%) !important;
+		background-color: var(--editor-frame);
 	}
 
 	.definition-editor-theme-shell :global(.editor-muted-step-card) {
-		background-color: var(--editor-side) !important;
-		border-color: color-mix(in srgb, var(--party-border), transparent 15%) !important;
+		background-color: var(--party-surface-strong) !important;
+		border-color: transparent !important;
 	}
 
 	.definition-editor-theme-shell :global(.editor-current-step-card) {
-		background: linear-gradient(
-			135deg,
-			color-mix(in srgb, var(--party-primary), var(--editor-panel-strong) 76%),
-			var(--editor-panel-strong)
-		) !important;
-		border-color: var(--party-primary) !important;
-		box-shadow: 0 18px 36px rgb(0 0 0 / 0.22);
+		background: var(--party-surface-strong) !important;
+		border-color: var(--party-primary-ink) !important;
 	}
 
 	.definition-editor-theme-shell :global(.definition-step-editor-root),
@@ -1699,14 +1665,14 @@
 
 	.definition-editor-theme-shell :global(.editor-choice-card-active),
 	.definition-editor-theme-shell :global(.editor-soft-primary) {
-		border-color: var(--party-primary) !important;
-		background: color-mix(in srgb, var(--party-primary), var(--editor-panel-strong) 78%) !important;
+		border-color: var(--party-primary-ink) !important;
+		background: var(--party-soft-primary-bg) !important;
 		color: var(--party-ink);
 	}
 
 	.definition-editor-theme-shell :global(.editor-soft-accent) {
-		border-color: var(--party-accent) !important;
-		background: color-mix(in srgb, var(--party-accent), var(--editor-panel-strong) 82%) !important;
+		border-color: var(--party-primary-ink) !important;
+		background: var(--party-soft-primary-bg) !important;
 		color: var(--party-ink);
 	}
 
@@ -1719,28 +1685,25 @@
 	}
 
 	.definition-editor-theme-shell :global(.editor-icon-tile) {
-		background: color-mix(in srgb, var(--party-primary), var(--editor-panel-strong) 82%) !important;
-		color: var(--party-primary) !important;
+		background: var(--party-muted-control) !important;
+		color: var(--party-ink) !important;
 	}
 
 	.definition-editor-theme-shell :global(.editor-health-warning) {
-		border-color: var(--editor-warning-border) !important;
-		background-color: var(--editor-warning-bg) !important;
-		color: var(--editor-warning-text) !important;
+		border-color: var(--party-soft-warning-border) !important;
+		background-color: var(--party-soft-warning-bg) !important;
+		color: var(--party-soft-warning-text) !important;
 		text-shadow: none;
 	}
 
-	.definition-editor-theme-shell :global(.btn-danger-soft),
 	.definition-editor-theme-shell :global(.editor-danger-icon-button) {
-		border-color: var(--editor-danger-border) !important;
-		background-color: var(--editor-danger-bg) !important;
-		color: var(--editor-danger-text) !important;
+		border-color: var(--party-soft-danger-border);
+		background-color: var(--party-soft-danger-bg);
+		color: var(--party-soft-danger-text);
 	}
 
-	.definition-editor-theme-shell :global(.btn-danger-soft:hover),
-	.definition-editor-theme-shell :global(.editor-danger-icon-button:hover) {
-		background-color: var(--editor-danger-hover-bg) !important;
-		color: var(--editor-danger-hover-text) !important;
+	.definition-editor-theme-shell :global(.editor-section-nav) {
+		background: var(--editor-frame);
 	}
 
 	.definition-editor-theme-shell :global(.editor-template-shell) {
@@ -1751,21 +1714,12 @@
 
 	.definition-editor-theme-shell :global(.editor-template-card) {
 		border-color: var(--party-border) !important;
-		background: linear-gradient(
-			180deg,
-			color-mix(in srgb, var(--editor-panel-strong), white 4%),
-			color-mix(in srgb, var(--editor-panel), black 2%)
-		) !important;
+		background: var(--editor-panel-strong) !important;
 		color: var(--party-ink);
 	}
 
 	.definition-editor-theme-shell :global(.editor-template-card:hover) {
 		border-color: var(--party-primary) !important;
-		background: linear-gradient(
-			180deg,
-			color-mix(in srgb, var(--party-primary), var(--editor-panel-strong) 82%),
-			var(--editor-panel-strong)
-		) !important;
 	}
 
 	.definition-editor-theme-shell :global(.input),
@@ -1773,7 +1727,7 @@
 	.definition-editor-theme-shell :global(input),
 	.definition-editor-theme-shell :global(select) {
 		border-color: var(--party-border);
-		background-color: var(--party-surface-strong);
+		background-color: var(--party-bg-a);
 		color: var(--party-ink);
 	}
 </style>

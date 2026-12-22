@@ -359,7 +359,9 @@
 					{$messages.editor.mapApplyCurrentView}
 				</button>
 				{#if draftMapConfig}
-					<p class="text-sm font-semibold text-sky-700">{$messages.editor.mapCurrentViewUnsaved}</p>
+					<p class="text-sm font-semibold text-(--party-primary-ink)">
+						{$messages.editor.mapCurrentViewUnsaved}
+					</p>
 				{:else}
 					<p class="editor-text-muted text-sm">{$messages.editor.mapCurrentViewSaved}</p>
 				{/if}

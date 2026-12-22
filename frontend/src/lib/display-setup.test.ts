@@ -53,8 +53,8 @@ for (const [name, component] of [
 	['Calorie', Calorie],
 	['Drawing', Drawing]
 ] as const) {
-	async function start() {
-		const button = await screen.findByRole('button', { name: 'Start Game' });
+	async function start(name = 'Create lobby') {
+		const button = await screen.findByRole('button', { name });
 		await waitFor(() => expect((button as HTMLButtonElement).disabled).toBe(false));
 		await fireEvent.click(button);
 	}
@@ -73,8 +73,8 @@ for (const [name, component] of [
 	});
 	it(`${name} skips fullscreen for controller continuation`, async () => {
 		const onsubmit = vi.fn().mockResolvedValue(undefined);
-		render(component, { onsubmit, submitLabel: 'Start Game' });
-		await start();
+		render(component, { onsubmit, submitLabel: 'Start game' });
+		await start('Start game');
 		await waitFor(() => expect(onsubmit).toHaveBeenCalledOnce());
 		expect(begin).not.toHaveBeenCalled();
 		expect(goto).not.toHaveBeenCalled();

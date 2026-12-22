@@ -16,13 +16,13 @@
 		<button
 			type="button"
 			class={`rounded-[1.4rem] border p-4 text-left transition ${
-				selectedType === details.type ? 'editor-soft-accent shadow-sm' : 'editor-choice-card-muted'
+				selectedType === details.type ? 'editor-soft-accent' : 'editor-choice-card-muted'
 			}`}
 			onclick={() => onSelect(details.type)}
 		>
 			<div class="flex items-start gap-3">
 				<div
-					class="editor-icon-tile inline-flex h-11 w-11 items-center justify-center rounded-2xl text-2xl shadow-sm"
+					class="editor-icon-tile inline-flex h-11 w-11 items-center justify-center rounded-2xl text-2xl"
 				>
 					<iconify-icon icon={details.icon}></iconify-icon>
 				</div>

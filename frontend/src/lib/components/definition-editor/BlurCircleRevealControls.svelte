@@ -40,7 +40,7 @@
 			max={START_SIZE_MAX}
 			step={START_SIZE_STEP}
 			value={getStartSizePercent()}
-			class="h-3 w-full cursor-pointer accent-sky-500"
+			class="h-3 w-full cursor-pointer accent-(--party-primary-ink)"
 			oninput={(event) => {
 				media.blur_circle_start_size =
 					Number((event.currentTarget as HTMLInputElement).value) / 100;
