@@ -918,6 +918,8 @@
 	.map-shell {
 		width: 100%;
 		min-height: 16rem;
+		/* Leaflet stacks its layers up to 1000; keep them from covering dialogs. */
+		isolation: isolate;
 		overflow: hidden;
 		border: 1px solid var(--party-border);
 		border-radius: 0.75rem;
