@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
@@ -44,7 +45,10 @@ class CalorieDatasets:
         async with self.sessionmaker() as session, session.begin():
             await session.execute(text("SELECT pg_advisory_xact_lock(:key)"), {"key": DATASET_LOCK})
             snapshot = self.snapshot(list((await self.latest(session)).values()))
-            bundles = CalorieGenerator().generate(settings, seed=seed, dataset=snapshot)
+            # Off the event loop, so running games never wait for a new one.
+            bundles = await asyncio.to_thread(
+                CalorieGenerator().generate, settings, seed=seed, dataset=snapshot
+            )
             session.add(CalorieDatasetLease(session_id=session_id, dataset_id=snapshot.version))
             return bundles, [
                 {

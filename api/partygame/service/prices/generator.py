@@ -1,4 +1,8 @@
+from bisect import bisect_left, bisect_right
 from collections import Counter
+from heapq import merge
+from itertools import groupby
+from operator import itemgetter
 from random import Random
 
 from partygame.schemas.game_definition import (
@@ -10,6 +14,7 @@ from partygame.schemas.game_definition import (
     TimerDefinition,
 )
 from partygame.schemas.game_session import DatasetSnapshot, RoundBundle, SourceMetadata
+from partygame.schemas.price_catalog import PRODUCT_RANGES
 from partygame.schemas.price_game import (
     PriceCard,
     PriceGameSettings,
@@ -20,6 +25,7 @@ from partygame.schemas.price_game import (
 from partygame.service.prices.matching import maximum_pairs
 from partygame.service.prices.selection import (
     GENERATOR_VERSION,
+    category_key,
     familiar,
     record_usage,
     select_varied,
@@ -40,14 +46,23 @@ def comparable(left: PriceProduct, right: PriceProduct) -> bool:
     ) and 11 * low <= 10 * high <= 30 * low
 
 
-def selected_products(dataset, ranges):
-    products = [PriceProduct.model_validate(record) for record in dataset.records]
+def unique_products(records, ranges=PRODUCT_RANGES):
+    products = [PriceProduct.model_validate(record) for record in records]
     unique = {(p.retailer, p.id): p for p in products if p.product_range in ranges}
     return sorted(unique.values(), key=lambda p: (p.retailer, p.id))
 
 
 def comparison_graph(products):
-    return [[j for j, right in enumerate(products) if comparable(left, right)] for left in products]
+    """Each product's comparable products, as indices in ascending order."""
+    # Only products inside the price band can be comparable, so skip the rest of the catalogue.
+    by_price = sorted(range(len(products)), key=lambda i: products[i].price_minor)
+    prices = [products[i].price_minor for i in by_price]
+    graph = []
+    for left in products:
+        price = left.price_minor
+        band = by_price[bisect_left(prices, price // 3) : bisect_right(prices, price * 3)]
+        graph.append(sorted(j for j in band if comparable(left, products[j])))
+    return graph
 
 
 def comparison_count(settings):
@@ -67,38 +82,50 @@ def select_pairs(products, graph, count, usage):
     """Prefer cross-category pairs without reducing remaining matching capacity."""
     active = set(range(len(products)))
     selected = []
-    # Every candidate edge is re-ranked for each selected pair; familiarity never changes.
-    familiar_flags = [familiar(product) for product in products]
 
-    def matching(vertices):
+    # Products of one category and familiarity rank alike, so whole groups of pairs are ranked.
+    kinds = [(category_key(product), familiar(product)) for product in products]
+    groups = {}
+    for a, neighbours in enumerate(graph):
+        for b in neighbours:
+            if b > a:
+                groups.setdefault(tuple(sorted((kinds[a], kinds[b]))), []).append((a, b))
+
+    def rank(edges):
+        a, b = edges[0]
+        bundle = [products[a], products[b]]
+        variety = variety_rank(bundle, usage, kinds[a][1] + kinds[b][1])
+        return (
+            variety[:2],
+            bundle[0].product_range == bundle[1].product_range,
+            variety[2:],
+        )
+
+    def ranked_edges():
+        """Best pairs first; equally good ones keep the shuffled product order."""
+        ranked = sorted(((rank(edges), edges) for edges in groups.values()), key=itemgetter(0))
+        for _, equal in groupby(ranked, key=itemgetter(0)):
+            for a, b in merge(*(edges for _, edges in equal)):
+                if a in active and b in active:
+                    yield a, b
+
+    def matching(vertices, limit):
         indices = sorted(vertices)
         positions = {index: i for i, index in enumerate(indices)}
         reduced = [[positions[j] for j in graph[i] if j in vertices] for i in indices]
-        return {(indices[a], indices[b]) for a, b in maximum_pairs(reduced)}
+        return {(indices[a], indices[b]) for a, b in maximum_pairs(reduced, limit)}
 
-    pairs = matching(active)
+    # Disjoint pairs that prove the products do not run out. Every pick breaks up at most two.
+    pairs = matching(active, 2 * count)
     if len(pairs) < count:
         raise InsufficientPriceData("Not enough unique comparable products")
     while len(selected) < count:
         needed = count - len(selected) - 1
-        candidates = [(a, b) for a in sorted(active) for b in graph[a] if b > a and b in active]
-
-        def rank(edge):
-            bundle = [products[i] for i in edge]
-            variety = variety_rank(bundle, usage, sum(familiar_flags[i] for i in edge))
-            return (
-                variety[:2],
-                bundle[0].product_range == bundle[1].product_range,
-                variety[2:],
-            )
-
-        candidates.sort(key=rank)
-        for a, b in candidates:
+        for a, b in ranked_edges():
             remaining = active - {a, b}
-            if (a, b) in pairs:
-                rest = pairs - {(a, b)}
-            else:
-                rest = matching(remaining) if needed else set()
+            rest = {pair for pair in pairs if a not in pair and b not in pair}
+            if len(rest) < needed:
+                rest = matching(remaining, needed)
             if len(rest) < needed:
                 continue
             bundle = [products[a], products[b]]
@@ -117,7 +144,7 @@ class PriceGenerator:
         self, settings: PriceGameSettings, *, seed: int, dataset: DatasetSnapshot
     ) -> list[RoundBundle]:
         rng = Random(seed)
-        products = selected_products(dataset, settings.product_ranges)
+        products = unique_products(dataset.records, settings.product_ranges)
         rng.shuffle(products)
         compare_count = comparison_count(settings)
         if len(products) < settings.questions + compare_count:
