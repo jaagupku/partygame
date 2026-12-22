@@ -147,3 +147,36 @@ test('a phone shows the list or the form, not both', async ({ page }) => {
 	await expect(page.locator('[data-step-card]').first()).toBeVisible();
 	await expect(question(page)).toHaveCount(0);
 });
+
+test('the map without labels loads for players and stays under dialogs', async ({ page }) => {
+	const tiles: string[] = [];
+	await page.route('https://tiles.openfreemap.org/**', async (route) => {
+		const url = route.request().url();
+		if (url.endsWith('/planet')) {
+			await route.fulfill({
+				json: {
+					tilejson: '3.0.0',
+					tiles: ['https://tiles.openfreemap.org/test/{z}/{x}/{y}.pbf'],
+					minzoom: 0,
+					maxzoom: 14
+				}
+			});
+			return;
+		}
+		tiles.push(url);
+		await route.fulfill({ contentType: 'application/x-protobuf', body: '' });
+	});
+	await open(page);
+	await page.getByRole('button', { name: 'Where is Tartu?' }).click();
+	// Only the map library's worker asks for tiles, so they show that it runs.
+	await expect.poll(() => tiles.length).toBeGreaterThan(0);
+
+	const map = (await page.locator('.form .leaflet-container').boundingBox())!;
+	await page.keyboard.press('Control+Shift+P');
+	await expect(page.getByRole('dialog', { name: 'Preview' })).toBeVisible();
+	const covered = await page.evaluate(
+		([x, y]) => Boolean(document.elementFromPoint(x, y)?.closest('[role="dialog"]')),
+		[map.x + map.width / 2, map.y + map.height / 2]
+	);
+	expect(covered).toBe(true);
+});
