@@ -1,7 +1,9 @@
 import os
+import sys
+import threading
 from datetime import UTC, datetime, timedelta
 from types import SimpleNamespace
-from unittest.mock import AsyncMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 import pytest_asyncio
@@ -9,9 +11,12 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from partygame.db.postgres import Base
+from partygame.schemas.calorie_game import CalorieGameSettings
 from partygame.schemas.price_game import PriceGameSettings, PriceProduct
+from partygame.service.calories.datasets import CalorieDatasets
 from partygame.service.prices import refresh as refresh_module
-from partygame.service.prices.datasets import PriceDatasets
+from partygame.service.prices.datasets import PriceDatasets, playable_combinations
+from partygame.service.prices.generator import InsufficientPriceData, PriceGenerator
 from partygame.state.price_models import PriceDatasetLease, PriceDatasetRecord
 from tests.test_price_game import dataset
 
@@ -205,3 +210,57 @@ async def test_category_publication_and_cross_source_leases(store):
             versions["klick"],
             versions["arvutitark"],
         }
+
+
+def test_playable_combinations_match_what_the_generator_can_make():
+    records = [
+        (source, [p for p in dataset().records if p["retailer"] == source])
+        for source in dict.fromkeys(p["retailer"] for p in dataset().records)
+    ]
+    found = playable_combinations(records)
+    assert found
+    snapshot = dataset()
+    offered = {(c["mode"], tuple(c["product_ranges"]), c["questions"]) for c in found}
+    ranges = {tuple(c["product_ranges"]) for c in found}
+    for mode in ("guess", "compare", "mixed"):
+        for product_ranges in ranges:
+            for questions in (5, 10, 15, 20):
+                settings = PriceGameSettings(
+                    mode=mode, product_ranges=list(product_ranges), questions=questions
+                )
+                try:
+                    PriceGenerator().generate(settings, seed=1, dataset=snapshot)
+                    possible = True
+                except InsufficientPriceData:
+                    possible = False
+                assert ((mode, product_ranges, questions) in offered) is possible
+
+
+@pytest.mark.parametrize("datasets", [PriceDatasets, CalorieDatasets])
+@pytest.mark.asyncio
+async def test_making_questions_does_not_block_running_games(monkeypatch, datasets):
+    """Phones share the event loop, so slow question generation must run elsewhere."""
+    module = sys.modules[datasets.__module__]
+    loop_thread = threading.get_ident()
+    threads = []
+
+    def generate(self, settings, *, seed, dataset):
+        threads.append(threading.get_ident())
+        return []
+
+    monkeypatch.setattr(getattr(module, datasets.__name__[:-8] + "Generator"), "generate", generate)
+    record = SimpleNamespace(
+        id="v1", source="rimi", captured_at=datetime.now(UTC), products=dataset().records
+    )
+    monkeypatch.setattr(datasets, "latest", AsyncMock(return_value={"rimi": record}))
+    settings = (
+        PriceGameSettings(product_ranges=["groceries"])
+        if datasets is PriceDatasets
+        else CalorieGameSettings()
+    )
+    session = MagicMock(execute=AsyncMock())
+    session.__aenter__.return_value = session
+    session.begin.return_value = AsyncMock()
+    await datasets(lambda: session).prepare(settings, 1, "session")
+    assert threads and threads[0] != loop_thread
+    session.add.assert_called_once()

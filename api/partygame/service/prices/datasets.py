@@ -1,3 +1,4 @@
+import asyncio
 from datetime import UTC, datetime, timedelta
 from itertools import combinations
 from uuid import uuid4
@@ -13,7 +14,7 @@ from partygame.service.prices.generator import (
     PriceGenerator,
     comparison_graph,
     has_capacity,
-    selected_products,
+    unique_products,
 )
 from partygame.service.prices.matching import maximum_pairs
 from partygame.service.prices.quality import validate_dataset
@@ -21,6 +22,35 @@ from partygame.service.prices.selection import GENERATOR_VERSION
 from partygame.state.price_models import PriceDatasetLease, PriceDatasetRecord
 
 DATASET_LOCK = 49192731
+QUESTION_COUNTS = (5, 10, 15, 20)
+
+
+def playable_combinations(records: list[tuple[str, list[dict]]]) -> list[dict]:
+    """Every mode, category choice and length that the latest ``(source, products)`` can fill."""
+    sources = {source for source, _ in records}
+    products = unique_products(product for _, items in records for product in items)
+    graph = comparison_graph(products)
+    feasible = []
+    for size in range(1, len(PRODUCT_RANGES) + 1):
+        for ranges in combinations(PRODUCT_RANGES, size):
+            if {SOURCE_RANGES[s] for s in sources_for(ranges) if s in sources} != set(ranges):
+                continue
+            positions = {}
+            for index, product in enumerate(products):
+                if product.product_range in ranges:
+                    positions[index] = len(positions)
+            reduced = [[positions[j] for j in graph[i] if j in positions] for i in positions]
+            pairs_count = len(maximum_pairs(reduced, max(QUESTION_COUNTS)))
+            for mode in ["guess", "compare", "mixed"]:
+                for count in QUESTION_COUNTS:
+                    config = PriceGameSettings(
+                        mode=mode, product_ranges=list(ranges), questions=count
+                    )
+                    if has_capacity(config, len(positions), pairs_count):
+                        feasible.append(
+                            {"mode": mode, "product_ranges": list(ranges), "questions": count}
+                        )
+    return feasible
 
 
 class PriceDatasets:
@@ -58,7 +88,10 @@ class PriceDatasets:
                 raise InsufficientPriceData("Missing product range")
             records = [latest[source] for source in sources]
             snapshot = self.snapshot(records)
-            bundles = PriceGenerator().generate(settings, seed=seed, dataset=snapshot)
+            # Off the event loop, so running games never wait for a new one.
+            bundles = await asyncio.to_thread(
+                PriceGenerator().generate, settings, seed=seed, dataset=snapshot
+            )
             for record in records:
                 session.add(PriceDatasetLease(session_id=session_id, dataset_id=record.id))
             return bundles, [
@@ -86,36 +119,17 @@ class PriceDatasets:
                         "captured_at": min(r.captured_at for r in records) if records else None,
                     }
                 )
-            feasible = []
-            for size in range(1, len(PRODUCT_RANGES) + 1):
-                for ranges in combinations(PRODUCT_RANGES, size):
-                    sources = [s for s in sources_for(ranges) if s in latest]
-                    if {SOURCE_RANGES[s] for s in sources} != set(ranges):
-                        continue
-                    snapshot = self.snapshot([latest[source] for source in sources])
-                    products = selected_products(snapshot, ranges)
-                    pairs_count = len(maximum_pairs(comparison_graph(products)))
-                    for mode in ["guess", "compare", "mixed"]:
-                        for count in [5, 10, 15, 20]:
-                            config = PriceGameSettings(
-                                mode=mode, product_ranges=list(ranges), questions=count
-                            )
-                            if has_capacity(config, len(products), pairs_count):
-                                feasible.append(
-                                    {
-                                        "mode": mode,
-                                        "product_ranges": list(ranges),
-                                        "questions": count,
-                                    }
-                                )
-            return {
-                "ranges": result,
-                "combinations": feasible,
-                "modes": ["guess", "compare", "mixed"],
-                "questions": [5, 10, 15, 20],
-                "answer_seconds": [15, 30, 45, 60],
-                "reveal_seconds": [4, 6, 8, 10, 15],
-            }
+            records = [(record.source, record.products) for record in latest.values()]
+        # Off the event loop, so running games never wait.
+        feasible = await asyncio.to_thread(playable_combinations, records)
+        return {
+            "ranges": result,
+            "combinations": feasible,
+            "modes": ["guess", "compare", "mixed"],
+            "questions": list(QUESTION_COUNTS),
+            "answer_seconds": [15, 30, 45, 60],
+            "reveal_seconds": [4, 6, 8, 10, 15],
+        }
 
     async def publish(
         self, source: str, products: list[PriceProduct], *, accept_price_changes=False

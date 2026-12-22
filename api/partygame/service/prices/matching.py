@@ -7,7 +7,8 @@ Greedy pairing can incorrectly report insufficient content, e.g. 10, 11, 29, 30.
 from collections import deque
 
 
-def maximum_pairs(graph: list[list[int]]) -> list[tuple[int, int]]:
+def maximum_pairs(graph: list[list[int]], limit: int | None = None) -> list[tuple[int, int]]:
+    """Pass ``limit`` when only that many pairs matter; matching then stops as soon as it can."""
     size = len(graph)
     match = [-1] * size
 
@@ -69,7 +70,11 @@ def maximum_pairs(graph: list[list[int]]) -> list[tuple[int, int]]:
                     used[partner] = True
                     queue.append(partner)
 
+    found = 0
     for index in range(size):
+        if limit is not None and found >= limit:
+            break
         if match[index] == -1:
             augment(index)
+            found += match[index] != -1
     return [(index, partner) for index, partner in enumerate(match) if partner > index]
