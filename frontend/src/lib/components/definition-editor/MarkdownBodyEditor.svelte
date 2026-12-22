@@ -1,4 +1,5 @@
 <script lang="ts">
+	import 'iconify-icon';
 	import { tick } from 'svelte';
 	import { messages } from '#lib/i18n.js';
 
@@ -9,14 +10,38 @@
 	let { step }: Props = $props();
 	let textarea: HTMLTextAreaElement;
 
-	const actions = [
-		{ icon: 'B', title: 'Bold', run: () => wrapSelection('**', '**') },
-		{ icon: 'I', title: 'Italic', run: () => wrapSelection('_', '_') },
-		{ icon: 'H2', title: 'Large text', run: () => prefixLines('## ') },
-		{ icon: '*', title: 'Bullet list', run: () => prefixLines('- ') },
-		{ icon: '>', title: 'Quote', run: () => prefixLines('> ') },
-		{ icon: 'Tx', title: 'Clear formatting', run: clearFormatting }
-	];
+	const actions = $derived([
+		{
+			icon: 'fluent:text-bold-16-filled',
+			title: $messages.editor.bold,
+			run: () => wrapSelection('**', '**')
+		},
+		{
+			icon: 'fluent:text-italic-16-filled',
+			title: $messages.editor.italic,
+			run: () => wrapSelection('_', '_')
+		},
+		{
+			icon: 'fluent:text-font-size-16-filled',
+			title: $messages.editor.largeText,
+			run: () => prefixLines('## ')
+		},
+		{
+			icon: 'fluent:text-bullet-list-16-filled',
+			title: $messages.editor.bulletList,
+			run: () => prefixLines('- ')
+		},
+		{
+			icon: 'fluent:text-quote-16-filled',
+			title: $messages.editor.quote,
+			run: () => prefixLines('> ')
+		},
+		{
+			icon: 'fluent:text-clear-formatting-16-filled',
+			title: $messages.editor.clearFormatting,
+			run: clearFormatting
+		}
+	]);
 
 	function bodyText() {
 		return step.body ?? '';
@@ -103,26 +128,60 @@
 	}
 </script>
 
-<div class="input-wrap">
-	<span class="editor-text-muted text-sm font-bold uppercase tracking-wide">
-		{$messages.editor.body}
-	</span>
-	<div class="editor-muted-panel flex flex-wrap gap-2 rounded-2xl border p-2">
-		{#each actions as action}
+<div class="body">
+	<div class="tools" role="toolbar" aria-label={$messages.editor.formatting}>
+		{#each actions as action (action.icon)}
 			<button
 				type="button"
-				class="theme-surface inline-flex h-8 min-w-8 items-center justify-center rounded-xl border px-2 text-sm font-black transition hover:border-(--party-primary-ink) hover:opacity-85 active:opacity-75 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--party-primary-ink)"
+				class="ed-btn ghost small icon"
 				title={action.title}
 				aria-label={action.title}
 				onclick={action.run}
 			>
-				{action.icon}
+				<iconify-icon icon={action.icon}></iconify-icon>
 			</button>
 		{/each}
 	</div>
 	<textarea
 		bind:this={textarea}
 		bind:value={step.body}
-		class="input min-h-32 text-lg"
-		placeholder={$messages.editor.bodyPlaceholder}></textarea>
+		rows="2"
+		aria-label={$messages.theme.text}
+		placeholder={$messages.theme.text}></textarea>
 </div>
+
+<style>
+	.body {
+		border: 1px solid var(--ed-edge);
+		border-radius: 8px;
+		background: var(--ed-field);
+	}
+	.body:focus-within {
+		border-color: var(--party-primary-ink);
+	}
+	.tools {
+		display: flex;
+		gap: 4px;
+		border-bottom: 1px solid var(--ed-line);
+		padding: 2px 6px;
+	}
+	.tools button {
+		color: var(--party-subtle);
+	}
+	textarea {
+		display: block;
+		width: 100%;
+		min-height: 44px;
+		background: transparent;
+		field-sizing: content;
+		font-size: 14px;
+		outline: none !important;
+		padding: 8px 10px;
+		resize: vertical;
+	}
+	@media (max-width: 767px) {
+		textarea {
+			font-size: 16px;
+		}
+	}
+</style>

@@ -96,7 +96,7 @@
 		place-items: center;
 		border-radius: 50%;
 		background: var(--tile);
-		color: #10111c;
+		color: var(--party-tile-ink);
 		font-family: var(--font-display);
 		font-size: 72px;
 		font-weight: 700;

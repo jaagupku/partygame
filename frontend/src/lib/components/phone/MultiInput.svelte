@@ -82,7 +82,7 @@
 		width: 22px;
 		height: 22px;
 		fill: none;
-		stroke: #10111c;
+		stroke: var(--party-tile-ink);
 		stroke-width: 3.4;
 		stroke-linecap: round;
 		stroke-linejoin: round;

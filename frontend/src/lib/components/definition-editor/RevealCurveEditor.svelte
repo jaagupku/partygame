@@ -1,6 +1,8 @@
 <script lang="ts">
+	import 'iconify-icon';
 	import { DEFAULT_REVEAL_CURVE, normalizeRevealCurve } from '#lib/media/image-reveal.js';
 	import { messages } from '#lib/i18n.js';
+	import NumberField from './NumberField.svelte';
 
 	type CurveKey = 'blur_reveal_curve' | 'blur_circle_reveal_curve' | 'zoom_reveal_curve';
 
@@ -8,10 +10,9 @@
 		media: ImageMediaDefinition;
 		curveKey: CurveKey;
 		label: string;
-		help: string;
 	};
 
-	let { media, curveKey, label, help }: Props = $props();
+	let { media, curveKey, label }: Props = $props();
 	let activeHandle = $state<0 | 1 | null>(null);
 	let graphElement = $state<SVGSVGElement | null>(null);
 
@@ -99,101 +100,116 @@
 	}
 </script>
 
-<div class="editor-nested-panel grid gap-3 rounded-2xl p-4">
-	<div class="flex flex-wrap items-start justify-between gap-3">
-		<div>
-			<p class="editor-text-muted text-sm font-bold uppercase tracking-wide">{label}</p>
-			<p class="editor-text-muted mt-1 text-sm">{help}</p>
-		</div>
-		<button class="btn btn-ghost text-sm" type="button" onclick={resetCurve}>
-			{$messages.editor.resetRevealCurve}
+<div class="curve">
+	<svg
+		viewBox="-6 -6 112 112"
+		role="group"
+		aria-label={label}
+		bind:this={graphElement}
+		onpointermove={dragHandle}
+		onpointerup={stopDrag}
+		onpointercancel={stopDrag}
+	>
+		<path class="grid" d="M 0 100 L 100 0 M 50 0 V 100 M 0 50 H 100" />
+		<path class="line" d={curvePath} />
+		<line x1="0" y1="100" x2={curve[0] * graphSize} y2={(1 - curve[1]) * graphSize} />
+		<line x1="100" y1="0" x2={curve[2] * graphSize} y2={(1 - curve[3]) * graphSize} />
+		<circle
+			cx={curve[0] * graphSize}
+			cy={(1 - curve[1]) * graphSize}
+			r="5"
+			class="handle"
+			role="slider"
+			tabindex="0"
+			aria-label={$messages.editor.curvePoint(label, 1)}
+			aria-valuemin="0"
+			aria-valuemax="1"
+			aria-valuenow={curve[0]}
+			onpointerdown={(event) => startDrag(event, 0)}
+			onkeydown={(event) => nudgeHandle(event, 0)}
+		/>
+		<circle
+			cx={curve[2] * graphSize}
+			cy={(1 - curve[3]) * graphSize}
+			r="5"
+			class="handle"
+			role="slider"
+			tabindex="0"
+			aria-label={$messages.editor.curvePoint(label, 2)}
+			aria-valuemin="0"
+			aria-valuemax="1"
+			aria-valuenow={curve[2]}
+			onpointerdown={(event) => startDrag(event, 1)}
+			onkeydown={(event) => nudgeHandle(event, 1)}
+		/>
+	</svg>
+	<div class="numbers">
+		<b>{label}</b>
+		<button class="ed-btn ghost small" type="button" onclick={resetCurve}>
+			<iconify-icon icon="fluent:arrow-counterclockwise-16-filled"></iconify-icon>
+			{$messages.editor.reset}
 		</button>
-	</div>
-
-	<div class="grid gap-4 md:grid-cols-[minmax(0,14rem)_1fr]">
-		<svg
-			class="theme-surface-muted h-56 w-full touch-none rounded-2xl border p-3"
-			viewBox="-6 -6 112 112"
-			role="img"
-			aria-label={label}
-			bind:this={graphElement}
-			onpointermove={dragHandle}
-			onpointerup={stopDrag}
-			onpointercancel={stopDrag}
-			onpointerleave={stopDrag}
-		>
-			<path d="M 0 100 L 100 0" stroke="rgb(203 213 225)" stroke-width="1" />
-			<path d={curvePath} fill="none" stroke="rgb(14 165 233)" stroke-width="4" />
-			<line
-				x1="0"
-				y1="100"
-				x2={curve[0] * graphSize}
-				y2={(1 - curve[1]) * graphSize}
-				stroke="rgb(148 163 184)"
-				stroke-width="1.5"
+		{#each DEFAULT_REVEAL_CURVE as _, index (index)}
+			<NumberField
+				label={['X1', 'Y1', 'X2', 'Y2'][index]}
+				min={0}
+				max={1}
+				step={0.01}
+				value={Number(curve[index].toFixed(2))}
+				oninput={(value) => updateCurveValue(index, value ?? 0)}
 			/>
-			<line
-				x1="100"
-				y1="0"
-				x2={curve[2] * graphSize}
-				y2={(1 - curve[3]) * graphSize}
-				stroke="rgb(148 163 184)"
-				stroke-width="1.5"
-			/>
-			<circle cx="0" cy="100" r="2.5" fill="rgb(15 23 42)" />
-			<circle cx="100" cy="0" r="2.5" fill="rgb(15 23 42)" />
-			<circle
-				cx={curve[0] * graphSize}
-				cy={(1 - curve[1]) * graphSize}
-				r="5"
-				fill="white"
-				stroke="rgb(14 165 233)"
-				stroke-width="3"
-				role="slider"
-				tabindex="0"
-				aria-label={`${label} control point 1`}
-				aria-valuemin="0"
-				aria-valuemax="1"
-				aria-valuenow={curve[0]}
-				onpointerdown={(event) => startDrag(event, 0)}
-				onkeydown={(event) => nudgeHandle(event, 0)}
-			/>
-			<circle
-				cx={curve[2] * graphSize}
-				cy={(1 - curve[3]) * graphSize}
-				r="5"
-				fill="white"
-				stroke="rgb(14 165 233)"
-				stroke-width="3"
-				role="slider"
-				tabindex="0"
-				aria-label={`${label} control point 2`}
-				aria-valuemin="0"
-				aria-valuemax="1"
-				aria-valuenow={curve[2]}
-				onpointerdown={(event) => startDrag(event, 1)}
-				onkeydown={(event) => nudgeHandle(event, 1)}
-			/>
-		</svg>
-
-		<div class="grid grid-cols-2 gap-3">
-			{#each DEFAULT_REVEAL_CURVE as _, index}
-				<label class="grid gap-1">
-					<span class="editor-text-muted text-xs font-bold uppercase tracking-wide">
-						{['X1', 'Y1', 'X2', 'Y2'][index]}
-					</span>
-					<input
-						type="number"
-						min="0"
-						max="1"
-						step="0.01"
-						class="input text-base"
-						value={curve[index]}
-						oninput={(event) =>
-							updateCurveValue(index, Number((event.currentTarget as HTMLInputElement).value))}
-					/>
-				</label>
-			{/each}
-		</div>
+		{/each}
 	</div>
 </div>
+
+<style>
+	.curve {
+		display: grid;
+		align-items: start;
+		gap: 14px;
+		grid-template-columns: 150px minmax(0, 1fr);
+	}
+	svg {
+		width: 100%;
+		border: 1px solid var(--ed-edge);
+		border-radius: 8px;
+		background: var(--ed-field);
+		touch-action: none;
+	}
+	path,
+	line {
+		fill: none;
+		stroke: var(--ed-edge);
+	}
+	.line {
+		stroke: var(--party-primary-ink);
+		stroke-width: 3;
+	}
+	line {
+		stroke: var(--party-subtle);
+		stroke-width: 1.5;
+	}
+	.handle {
+		cursor: grab;
+		fill: var(--party-ink);
+		stroke: var(--ed-field);
+		stroke-width: 2;
+	}
+	.numbers {
+		display: grid;
+		align-items: center;
+		gap: 6px 8px;
+		grid-template-columns: 1fr 1fr;
+	}
+	.numbers button {
+		justify-self: end;
+	}
+	b {
+		font-weight: 600;
+	}
+	@media (max-width: 480px) {
+		.curve {
+			grid-template-columns: 120px minmax(0, 1fr);
+		}
+	}
+</style>

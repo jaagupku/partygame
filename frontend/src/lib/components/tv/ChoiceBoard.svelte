@@ -112,7 +112,7 @@
 		gap: 32px;
 		border-radius: 32px;
 		background: var(--tile);
-		color: #10111c;
+		color: var(--party-tile-ink);
 		padding: 0 32px;
 		transition:
 			background-color 400ms ease,
@@ -133,7 +133,7 @@
 		flex-shrink: 0;
 		place-items: center;
 		border-radius: 23%;
-		background: #10111c;
+		background: var(--party-tile-ink);
 	}
 	.shape svg {
 		width: 62%;
@@ -164,8 +164,8 @@
 	}
 	.points {
 		border-radius: 999px;
-		background: #10111c;
-		color: #d4f25a;
+		background: var(--party-tile-ink);
+		color: var(--party-media-highlight);
 		padding: 4px 16px;
 		font-family: var(--font-display);
 		font-size: 28px;

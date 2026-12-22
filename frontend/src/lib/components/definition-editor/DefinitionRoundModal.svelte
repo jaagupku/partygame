@@ -1,101 +1,49 @@
 <script lang="ts">
-	import 'iconify-icon';
 	import { messages } from '#lib/i18n.js';
-	import { modalPortal } from './modalPortal';
-
-	type Props = {
-		roundModalTitle: string;
-		roundModalId: string;
-		showRoundAdvancedFields: boolean;
-		onRoundModalTitleChange: (value: string) => void;
-		onRoundModalIdChange: (value: string) => void;
-		onToggleAdvancedFields: () => void;
-		onClose: () => void;
-		onSave: () => void;
-	};
+	import EditorDialog from './EditorDialog.svelte';
 
 	let {
-		roundModalTitle,
-		roundModalId,
-		showRoundAdvancedFields,
-		onRoundModalTitleChange,
-		onRoundModalIdChange,
-		onToggleAdvancedFields,
+		title,
+		id,
+		showId,
 		onClose,
 		onSave
-	}: Props = $props();
+	}: {
+		title: string;
+		id: string;
+		showId: boolean;
+		onClose: () => void;
+		onSave: (title: string, id: string) => void;
+	} = $props();
 
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') {
-			onClose();
-		}
-	}
+	// The dialog edits copies; closing it leaves the round as it was.
+	// svelte-ignore state_referenced_locally
+	let draftTitle = $state(title);
+	// svelte-ignore state_referenced_locally
+	let draftId = $state(id);
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div use:modalPortal class="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-	<div class="theme-surface w-full max-w-xl rounded-4xl border p-6 shadow-2xl">
-		<div class="flex items-start justify-between gap-4">
-			<div>
-				<h3 class="label-title text-2xl">{$messages.common.edit} {$messages.editor.roundName}</h3>
-				<p class="theme-text-muted text-sm">{$messages.editor.roundName}</p>
-			</div>
-			<button
-				type="button"
-				class="theme-surface-muted inline-flex h-10 w-10 items-center justify-center rounded-full border"
-				aria-label={$messages.editor.closeRoundEditor}
-				onclick={onClose}
-			>
-				<iconify-icon icon="fluent:dismiss-16-filled"></iconify-icon>
-			</button>
-		</div>
-
-		<div class="mt-5 grid gap-4">
-			<label class="input-wrap">
-				<span class="theme-text-muted text-sm font-bold uppercase tracking-wide">
-					{$messages.editor.roundName}
-				</span>
-				<input
-					value={roundModalTitle}
-					class="input text-lg"
-					placeholder={$messages.editor.roundTitlePlaceholder}
-					oninput={(event) =>
-						onRoundModalTitleChange((event.currentTarget as HTMLInputElement).value)}
-				/>
-			</label>
-			<div class="flex justify-start">
-				<button
-					type="button"
-					class="btn btn-ghost px-4 py-2 text-sm"
-					onclick={onToggleAdvancedFields}
-				>
-					{showRoundAdvancedFields ? $messages.editor.hideAdvanced : $messages.editor.showAdvanced}
-				</button>
-			</div>
-			{#if showRoundAdvancedFields}
-				<label class="input-wrap">
-					<span class="theme-text-muted text-sm font-bold uppercase tracking-wide">
-						{$messages.editor.roundId}
-					</span>
-					<input
-						value={roundModalId}
-						class="input text-lg"
-						placeholder="round_id"
-						oninput={(event) =>
-							onRoundModalIdChange((event.currentTarget as HTMLInputElement).value)}
-					/>
-				</label>
-			{/if}
-		</div>
-
-		<div class="mt-6 flex flex-wrap justify-end gap-3">
-			<button type="button" class="btn btn-ghost" onclick={onClose}>
-				{$messages.common.cancel}
-			</button>
-			<button type="button" class="btn btn-primary" onclick={onSave}>
-				{$messages.common.saveRound}
-			</button>
-		</div>
-	</div>
-</div>
+<form
+	onsubmit={(event) => {
+		event.preventDefault();
+		onSave(draftTitle, draftId);
+	}}
+	id="round-form"
+	class="hidden"
+></form>
+<EditorDialog title={$messages.editor.round} onclose={onClose}>
+	<label class="ed-field">
+		<span class="ed-label">{$messages.editor.name}</span>
+		<input class="ed-input" form="round-form" data-autofocus bind:value={draftTitle} />
+	</label>
+	{#if showId}
+		<label class="ed-field">
+			<span class="ed-label">{$messages.editor.roundId}</span>
+			<input class="ed-input" form="round-form" bind:value={draftId} />
+		</label>
+	{/if}
+	{#snippet footer()}
+		<button type="button" class="ed-btn ghost" onclick={onClose}>{$messages.common.cancel}</button>
+		<button type="submit" form="round-form" class="ed-btn fill">{$messages.editor.done}</button>
+	{/snippet}
+</EditorDialog>

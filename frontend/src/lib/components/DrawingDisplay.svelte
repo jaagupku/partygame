@@ -177,6 +177,6 @@
 		width: 100%;
 		aspect-ratio: var(--drawing-aspect);
 		border-radius: 0.75rem;
-		background: #ffffff;
+		background: var(--party-paper);
 	}
 </style>

@@ -77,11 +77,11 @@
 	}
 	.buzz {
 		margin-bottom: 14px;
-		background: #ff6b5e;
+		background: var(--party-buzzer);
 		box-shadow:
-			0 14px 0 #b8433a,
-			0 24px 60px rgb(255 107 94 / 0.35);
-		color: #10111c;
+			0 14px 0 var(--party-buzzer-edge),
+			0 24px 60px color-mix(in srgb, var(--party-buzzer) 35%, transparent);
+		color: var(--party-tile-ink);
 		font-size: min(56px, 8dvh);
 		font-weight: 700;
 		letter-spacing: 0.04em;
@@ -91,7 +91,7 @@
 			box-shadow 80ms ease;
 	}
 	.buzz:active:enabled {
-		box-shadow: 0 4px 0 #b8433a;
+		box-shadow: 0 4px 0 var(--party-buzzer-edge);
 		transform: translateY(10px);
 	}
 	.off {

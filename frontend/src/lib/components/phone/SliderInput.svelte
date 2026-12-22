@@ -141,7 +141,7 @@
 		border-radius: 50%;
 		appearance: none;
 		background: var(--party-ink);
-		box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+		box-shadow: 0 2px 8px var(--party-shadow);
 	}
 	input::-moz-range-thumb {
 		width: 36px;
@@ -149,7 +149,7 @@
 		border: 0;
 		border-radius: 50%;
 		background: var(--party-ink);
-		box-shadow: 0 2px 8px rgb(0 0 0 / 0.35);
+		box-shadow: 0 2px 8px var(--party-shadow);
 	}
 	.ends {
 		color: var(--party-subtle);

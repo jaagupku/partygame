@@ -101,14 +101,14 @@
 	.button {
 		width: 190px;
 		height: 190px;
-		background: #ff7a59;
-		box-shadow: inset 0 -14px 0 rgb(0 0 0 / 0.22);
+		background: var(--party-buzzer);
+		box-shadow: inset 0 -14px 0 var(--party-buzzer-edge);
 	}
 	.button svg {
 		width: 96px;
 		height: 96px;
 		fill: none;
-		stroke: #10111c;
+		stroke: var(--party-tile-ink);
 		stroke-linecap: round;
 		stroke-linejoin: round;
 		stroke-width: 2.2;

@@ -101,7 +101,7 @@
 		border: 1px solid var(--party-border);
 		border-radius: 16px;
 		background: var(--party-surface);
-		box-shadow: 0 16px 40px rgb(0 0 0 / 0.25);
+		box-shadow: 0 16px 40px var(--party-shadow);
 		color: var(--party-ink);
 		padding: 8px;
 	}

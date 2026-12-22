@@ -1,84 +1,44 @@
 <script lang="ts">
 	import 'iconify-icon';
-	import type { StepTemplateDefinition, StepTemplateId } from './helpers';
 	import { messages } from '#lib/i18n.js';
-	import { modalPortal } from './modalPortal';
+	import EditorDialog from './EditorDialog.svelte';
+	import type { StepTemplateId } from './helpers';
+	import TemplateGrid from './TemplateGrid.svelte';
 
-	type Props = {
-		templates: StepTemplateDefinition[];
+	let {
+		rounds,
+		roundIndex,
+		onRoundChange,
+		onClose,
+		onSelectTemplate
+	}: {
+		rounds: RoundDefinition[];
+		roundIndex: number;
+		onRoundChange: (roundIndex: number) => void;
 		onClose: () => void;
 		onSelectTemplate: (templateId: StepTemplateId) => void;
-	};
-
-	let { templates, onClose, onSelectTemplate }: Props = $props();
-
-	function handleKeydown(event: KeyboardEvent) {
-		if (event.key === 'Escape') {
-			onClose();
-		}
-	}
+	} = $props();
 </script>
 
-<svelte:window onkeydown={handleKeydown} />
-
-<div
-	use:modalPortal
-	class="editor-template-modal fixed inset-0 z-50 overflow-y-auto bg-black/60 p-4 md:p-8"
->
-	<div
-		class="editor-template-shell theme-surface mx-auto w-full max-w-5xl rounded-[2rem] border p-6 shadow-2xl md:p-8"
-	>
-		<div class="flex flex-wrap items-start justify-between gap-4">
-			<div>
-				<h3 class="label-title text-3xl">{$messages.editor.chooseStepType}</h3>
-				<p class="theme-text-muted text-sm">{$messages.editor.chooseStepTypeHelp}</p>
-			</div>
-			<button
-				type="button"
-				class="theme-surface-muted inline-flex h-10 w-10 items-center justify-center rounded-full border"
-				aria-label={$messages.editor.closeStepTemplatePicker}
-				onclick={onClose}
-			>
-				<iconify-icon icon="fluent:dismiss-16-filled"></iconify-icon>
-			</button>
-		</div>
-
-		<div class="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-			{#each templates as template}
-				<button
-					type="button"
-					class="editor-template-card theme-surface-muted group rounded-[1.75rem] border p-5 text-left transition hover:border-(--party-primary-ink)"
-					onclick={() => onSelectTemplate(template.id)}
+<EditorDialog title={$messages.editor.newQuestion} width={560} onclose={onClose}>
+	{#if rounds.length > 1}
+		<label class="ed-field">
+			<span class="ed-label">{$messages.editor.round}</span>
+			<span class="ed-select">
+				<select
+					class="ed-input"
+					value={roundIndex}
+					onchange={(event) => onRoundChange(Number(event.currentTarget.value))}
 				>
-					<div class="flex items-start justify-between gap-4">
-						<div
-							class="theme-soft-primary inline-flex h-12 w-12 items-center justify-center rounded-2xl text-2xl transition"
-						>
-							<iconify-icon icon={template.icon}></iconify-icon>
-						</div>
-						<span
-							class="theme-surface rounded-full px-3 py-1 text-xs font-bold uppercase tracking-[0.18em]"
-						>
-							{template.label}
-						</span>
-					</div>
-					<p class="theme-text mt-4 text-base font-semibold">{template.label}</p>
-					<p class="theme-text-muted mt-2 text-sm leading-6">{template.description}</p>
-				</button>
-			{/each}
-		</div>
-
-		<div class="mt-6 flex justify-end">
-			<button type="button" class="btn btn-ghost" onclick={onClose}>
-				{$messages.common.cancel}
-			</button>
-		</div>
-	</div>
-</div>
-
-<style lang="postcss">
-	.editor-template-card:hover {
-		border-color: var(--party-soft-primary-border);
-		background: var(--party-soft-primary-bg);
-	}
-</style>
+					{#each rounds as round, index (round)}
+						<option value={index}>
+							{index + 1}. {round.title || $messages.gameplay.roundNumber(index + 1)}
+						</option>
+					{/each}
+				</select>
+				<iconify-icon icon="fluent:chevron-down-16-filled"></iconify-icon>
+			</span>
+		</label>
+	{/if}
+	<TemplateGrid onselect={onSelectTemplate} />
+</EditorDialog>

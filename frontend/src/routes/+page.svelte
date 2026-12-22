@@ -110,7 +110,12 @@
 				{/each}
 				<li>
 					<a href="/definitions" aria-label={$messages.home.myGames}>
-						{@render tile('library', $messages.home.myGames, $messages.home.myGamesHint, '#f4f4f8')}
+						{@render tile(
+							'library',
+							$messages.home.myGames,
+							$messages.home.myGamesHint,
+							'var(--party-media-ink)'
+						)}
 					</a>
 				</li>
 			</ul>
@@ -193,7 +198,7 @@
 		height: 120px;
 		margin-bottom: 16px;
 		border-radius: 32px;
-		color: #10111c;
+		color: var(--party-tile-ink);
 		font-family: var(--font-display);
 		font-size: 52px;
 		font-weight: 700;
@@ -201,7 +206,7 @@
 		transition: transform 150ms ease;
 	}
 	:global(:root:not([data-color-mode='dark'])) .tile {
-		box-shadow: inset 0 0 0 1px rgb(16 17 28 / 0.08);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--party-tile-ink) 8%, transparent);
 	}
 	a:hover .tile,
 	a:focus-visible .tile {

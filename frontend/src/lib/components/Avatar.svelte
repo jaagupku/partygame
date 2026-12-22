@@ -69,6 +69,6 @@
 		font-family: var(--font-display);
 		font-size: 42cqmin;
 		font-weight: 700;
-		color: #10111c;
+		color: var(--party-tile-ink);
 	}
 </style>

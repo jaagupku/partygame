@@ -76,7 +76,7 @@
 		justify-content: space-between;
 		overflow: hidden;
 		border-radius: 22px;
-		color: #10111c;
+		color: var(--party-tile-ink);
 		padding: 12px 14px;
 		text-align: left;
 		transition: transform 100ms ease;

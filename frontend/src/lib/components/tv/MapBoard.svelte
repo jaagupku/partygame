@@ -90,8 +90,8 @@
 		transform: scale(1.35);
 	}
 	.map :global(.map-point-marker) {
-		border: 6px solid #10111c;
-		background: #d4f25a;
+		border: 6px solid var(--party-tile-ink);
+		background: var(--party-media-highlight);
 		transform: scale(1.35);
 	}
 	.map :global(.leaflet-control-zoom) {

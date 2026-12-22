@@ -1,0 +1,298 @@
+/*
+ * The game editor's own small set of controls. Dialogs and menus sit outside the editor in the page,
+ * so these are plain classes with an `ed-` prefix. Colours come from the theme variables only.
+ */
+.ed {
+	--ed-control: color-mix(in srgb, var(--party-surface-strong), var(--party-ink) 8%);
+	--ed-line: color-mix(in srgb, var(--party-border), transparent 20%);
+	--ed-edge: color-mix(in srgb, var(--party-border), var(--party-ink) 12%);
+	--ed-field: var(--party-bg-a);
+	--ed-row: color-mix(in srgb, var(--party-surface-strong), var(--party-ink) 5%);
+	--ed-on: var(--party-primary);
+	--ed-on-ink: var(--party-on-primary);
+	--ed-picked: var(--ed-control);
+	--ed-picked-ink: var(--party-ink);
+	--ed-height: 34px;
+	color: var(--party-ink);
+	font-size: 13px;
+	line-height: 1.35;
+}
+:root[data-color-mode='light'] .ed {
+	--ed-field: var(--party-surface-strong);
+	--ed-picked: var(--party-ink);
+	--ed-picked-ink: var(--party-bg-a);
+}
+/* Messages appear at the bottom, clear of Save and Undo. */
+:root:has(.ed-page) {
+	--toast-top: auto;
+	--toast-right: calc(50vw - min(12rem, 50vw - 1rem));
+	--toast-bottom: 1.5rem;
+}
+
+.ed button,
+.ed summary {
+	font-family: var(--font-body);
+}
+.ed :is(button, a, input, select, textarea, [tabindex]):focus-visible {
+	outline: 2px solid var(--party-primary-ink);
+	outline-offset: 1px;
+}
+.ed iconify-icon {
+	display: inline-flex;
+	width: 1em;
+	height: 1em;
+	flex-shrink: 0;
+	font-size: 16px;
+}
+
+/* Buttons */
+.ed-btn {
+	display: inline-flex;
+	height: 32px;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	border: 1px solid var(--ed-edge);
+	border-radius: 9px;
+	background: transparent;
+	color: var(--party-ink);
+	font-size: 13px;
+	font-weight: 600;
+	padding: 0 12px;
+	white-space: nowrap;
+}
+.ed-btn:hover:not(:disabled) {
+	background: var(--ed-control);
+}
+.ed-btn:disabled {
+	cursor: default;
+	opacity: 0.4;
+}
+.ed-btn.fill {
+	border-color: transparent;
+	background: var(--party-primary);
+	color: var(--party-on-primary);
+}
+.ed-btn.fill:hover:not(:disabled) {
+	filter: brightness(1.06);
+}
+.ed-btn.soft {
+	border-color: transparent;
+	background: var(--ed-control);
+}
+.ed-btn.ghost {
+	border-color: transparent;
+}
+.ed-btn.danger {
+	border-color: transparent;
+	color: var(--party-danger);
+}
+.ed-btn.danger-fill {
+	border-color: transparent;
+	background: var(--party-danger);
+	color: var(--party-on-danger);
+}
+.ed-btn.icon {
+	width: 32px;
+	padding: 0;
+}
+.ed-btn.small {
+	height: 26px;
+}
+.ed-btn.small.icon {
+	width: 26px;
+}
+.ed-btn.on {
+	background: var(--ed-control);
+}
+
+/* Fields */
+.ed-field {
+	display: flex;
+	min-width: 0;
+	flex-direction: column;
+	gap: 4px;
+}
+.ed-label {
+	color: var(--party-subtle);
+	font-size: 12px;
+	font-weight: 500;
+	white-space: nowrap;
+}
+.ed-input {
+	width: 100%;
+	min-width: 0;
+	height: var(--ed-height);
+	border: 1px solid var(--ed-edge);
+	border-radius: 8px;
+	background: var(--ed-field);
+	color: var(--party-ink);
+	font-size: 14px;
+	padding: 0 10px;
+}
+textarea.ed-input {
+	height: auto;
+	min-height: 40px;
+	padding: 8px 10px;
+	resize: vertical;
+}
+select.ed-input {
+	appearance: none;
+	font-weight: 600;
+	padding-right: 32px;
+}
+select.ed-input option {
+	background: var(--party-surface-strong);
+	color: var(--party-ink);
+}
+.ed-input::placeholder,
+.ed-suffix input::placeholder {
+	color: var(--party-subtle);
+	opacity: 0.8;
+}
+.ed-input.wrong,
+.ed-suffix.wrong {
+	border-color: var(--party-danger);
+}
+.ed-select {
+	position: relative;
+	min-width: 0;
+}
+.ed-select iconify-icon {
+	position: absolute;
+	top: calc(50% - 8px);
+	right: 10px;
+	color: var(--party-subtle);
+	pointer-events: none;
+}
+.ed-suffix {
+	display: flex;
+	height: var(--ed-height);
+	align-items: center;
+	border: 1px solid var(--ed-edge);
+	border-radius: 8px;
+	background: var(--ed-field);
+}
+.ed-suffix:focus-within {
+	outline: 2px solid var(--party-primary-ink);
+	outline-offset: 1px;
+}
+.ed-suffix input {
+	width: 100%;
+	min-width: 0;
+	height: 100%;
+	flex: 1;
+	border: 0;
+	background: transparent;
+	color: var(--party-ink);
+	font-size: 14px;
+	outline: none !important;
+	padding: 0 0 0 10px;
+}
+.ed-suffix input:last-child {
+	padding-right: 6px;
+}
+.ed-suffix span {
+	color: var(--party-subtle);
+	font-size: 12px;
+	padding: 0 10px 0 4px;
+	white-space: nowrap;
+}
+.ed input[type='number'] {
+	appearance: textfield;
+}
+.ed input[type='number']::-webkit-inner-spin-button,
+.ed input[type='number']::-webkit-outer-spin-button {
+	appearance: none;
+	margin: 0;
+}
+
+/* Layout helpers */
+.ed-line {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+}
+.ed-cols {
+	display: grid;
+	gap: 8px;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+}
+.ed-note {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	font-size: 12px;
+	font-weight: 600;
+}
+.ed-note.wrong {
+	color: var(--party-danger);
+}
+.ed-note.caution {
+	color: var(--party-caution-ink);
+}
+
+/* Lists that open from a button */
+.ed-menu {
+	min-width: 180px;
+	border: 1px solid var(--ed-edge);
+	border-radius: 12px;
+	background: var(--party-surface-strong);
+	box-shadow: 0 20px 50px var(--party-shadow);
+	color: var(--party-ink);
+	padding: 6px;
+}
+.ed-menu button {
+	display: flex;
+	width: 100%;
+	min-height: 34px;
+	align-items: center;
+	gap: 10px;
+	border-radius: 8px;
+	font-size: 13px;
+	font-weight: 600;
+	padding: 0 10px;
+	text-align: left;
+}
+.ed-menu button:is(:hover, :focus-visible):not(:disabled) {
+	background: var(--ed-control);
+}
+.ed-menu button:disabled {
+	cursor: default;
+	opacity: 0.4;
+}
+.ed-menu hr {
+	margin: 6px 4px;
+	border-color: var(--ed-line);
+}
+.ed-menu .danger {
+	color: var(--party-danger);
+}
+
+@media (max-width: 767px) {
+	:root:has(.ed-page) {
+		--toast-bottom: 5.5rem;
+	}
+	.ed {
+		--ed-height: 42px;
+	}
+	/* Anything smaller makes a phone zoom in when the field gets focus. */
+	.ed-input,
+	.ed-suffix input {
+		font-size: 16px;
+	}
+	.ed-btn {
+		height: 40px;
+	}
+	.ed-btn.icon {
+		width: 40px;
+	}
+	.ed-btn.small {
+		height: 36px;
+	}
+	.ed-btn.small.icon {
+		width: 36px;
+	}
+}

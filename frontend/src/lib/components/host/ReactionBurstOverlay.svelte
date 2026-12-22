@@ -44,7 +44,7 @@
 		bottom: -12%;
 		will-change: transform, opacity;
 		animation: reaction-float var(--reaction-duration) ease-out var(--reaction-delay) forwards;
-		filter: drop-shadow(0 10px 18px rgba(15, 23, 42, 0.18));
+		filter: drop-shadow(0 10px 18px color-mix(in srgb, var(--party-shadow) 50%, transparent));
 		line-height: 1;
 		user-select: none;
 	}

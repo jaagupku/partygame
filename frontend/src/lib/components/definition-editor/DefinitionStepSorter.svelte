@@ -1,395 +1,351 @@
 <script lang="ts">
-	import { tick, untrack } from 'svelte';
-	import { flip } from 'svelte/animate';
 	import 'iconify-icon';
+	import { tick } from 'svelte';
 	import { messages } from '#lib/i18n.js';
+	import AnswerTypeIcon from './AnswerTypeIcon.svelte';
+	import EditorMenu from './EditorMenu.svelte';
+	import { getStepHealthIssues } from './helpers';
+	import { StepDrag } from './step-drag.svelte.js';
 	import type { FlatStepItem } from './types';
 
 	type Props = {
 		rounds: RoundDefinition[];
 		flatSteps: FlatStepItem[];
 		selectedStepKey: string | null;
-		draggedStepKey: string | null;
-		dropTargetKey: string | null;
-		draggedItem: FlatStepItem | null;
-		dragPointerX: number;
-		dragPointerY: number;
-		dragOffsetX: number;
-		dragOffsetY: number;
-		dragCardWidth: number;
-		onSelectStep: (stepKey: string | undefined) => void;
-		onOpenRoundModal: (roundIndex: number) => void;
-		moveRound: (roundIndex: number, direction: -1 | 1) => void;
+		onSelectStep: (stepKey: string) => void;
+		onAddStep: (roundIndex: number) => void;
+		onAddStepAfterSelected: () => void;
+		onAddRound: () => void;
+		onEditRound: (roundIndex: number) => void;
+		onMoveRound: (roundIndex: number, direction: -1 | 1) => void;
 		onRemoveRound: (roundIndex: number) => void;
-		onStepDragStart: (event: PointerEvent, stepKey: string) => void;
-		onStepDragMove: (event: PointerEvent) => void;
-		onStepDragEnd: () => void;
-		onActivateDropTarget: (key: string | null) => void;
-		onDropStep: (targetRoundIndex: number, targetStepIndex: number, key: string) => void;
+		onMoveStep: (stepKey: string, roundIndex: number, stepIndex: number) => void;
 	};
 
 	let {
 		rounds,
 		flatSteps,
 		selectedStepKey,
-		draggedStepKey,
-		dropTargetKey,
-		draggedItem,
-		dragPointerX,
-		dragPointerY,
-		dragOffsetX,
-		dragOffsetY,
-		dragCardWidth,
 		onSelectStep,
-		onOpenRoundModal,
-		moveRound,
+		onAddStep,
+		onAddStepAfterSelected,
+		onAddRound,
+		onEditRound,
+		onMoveRound,
 		onRemoveRound,
-		onStepDragStart,
-		onStepDragMove,
-		onStepDragEnd,
-		onActivateDropTarget,
-		onDropStep
+		onMoveStep
 	}: Props = $props();
 
-	let sorterScroller = $state<HTMLDivElement | null>(null);
-	let activeDropTarget = $state<{ key: string; roundIndex: number; stepIndex: number } | null>(
-		null
+	const MEDIA_ICONS = {
+		image: 'fluent:image-16-regular',
+		audio: 'fluent:speaker-2-16-regular',
+		video: 'fluent:video-16-regular'
+	};
+
+	const drag = new StepDrag((stepKey, roundIndex, stepIndex) =>
+		onMoveStep(stepKey, roundIndex, stepIndex)
 	);
+	const draggedItem = $derived(flatSteps.find((item) => item.stepKey === drag.draggedKey));
 
-	$effect(() => {
+	function problemsOf(step: StepDefinition) {
+		return getStepHealthIssues(step)
+			.filter((issue) => issue.id !== 'needs-host')
+			.map((issue) => issue.label)
+			.join(', ');
+	}
+
+	/** Moving to another question, e.g. with the keyboard, keeps it in view. */
+	function keepSelectedVisible(scroller: HTMLElement) {
 		const stepKey = selectedStepKey;
-		const scroller = sorterScroller;
-		if (!stepKey || !scroller || untrack(() => pointerId !== null)) {
-			return;
-		}
-
-		void tick().then(() => {
-			if (pointerId !== null) return;
-			const selectedCard = scroller.querySelector<HTMLElement>(`[data-step-key="${stepKey}"]`);
-			if (!selectedCard) {
-				return;
-			}
-
-			const scrollerRect = scroller.getBoundingClientRect();
-			const cardRect = selectedCard.getBoundingClientRect();
-			const isVisible = cardRect.top >= scrollerRect.top && cardRect.bottom <= scrollerRect.bottom;
-
-			if (!isVisible) {
-				selectedCard.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-			}
-		});
-	});
-
-	function buildDropTarget(roundIndex: number, stepIndex: number) {
-		return {
-			key: `round-${roundIndex}-index-${stepIndex}`,
-			roundIndex,
-			stepIndex
-		};
-	}
-
-	function isDropTargetActive(roundIndex: number, stepIndex: number) {
-		return Boolean(draggedStepKey && dropTargetKey === buildDropTarget(roundIndex, stepIndex).key);
-	}
-
-	function parseDropTarget(element: HTMLElement | null, pointerY: number) {
-		const emptyRound = element?.closest<HTMLElement>('[data-empty-round-target]');
-		if (emptyRound) {
-			const roundIndex = Number(emptyRound.dataset.roundIndex);
-			if (!Number.isNaN(roundIndex)) {
-				return buildDropTarget(roundIndex, 0);
-			}
-		}
-
-		const stepCard = element?.closest<HTMLElement>('[data-step-card]');
-		if (stepCard) {
-			const roundIndex = Number(stepCard.dataset.roundIndex);
-			const stepIndex = Number(stepCard.dataset.stepIndex);
-			if (Number.isNaN(roundIndex) || Number.isNaN(stepIndex)) {
-				return null;
-			}
-
-			const rect = stepCard.getBoundingClientRect();
-			const insertIndex =
-				rect.height > 0 && pointerY > rect.top + rect.height / 2 ? stepIndex + 1 : stepIndex;
-			return buildDropTarget(roundIndex, insertIndex);
-		}
-
-		return null;
-	}
-
-	let pointerId: number | null = null;
-	let pointerX = 0;
-	let pointerY = 0;
-	let suppressClick = false;
-	let captureCard: HTMLElement | null = null;
-
-	function updateDropTarget() {
-		const rect = sorterScroller?.getBoundingClientRect();
-		const inside =
-			rect &&
-			pointerX >= rect.left &&
-			pointerX <= rect.right &&
-			pointerY >= rect.top &&
-			pointerY <= rect.bottom;
-		activeDropTarget = inside
-			? parseDropTarget(
-					document.elementFromPoint(pointerX, pointerY) as HTMLElement | null,
-					pointerY
-				)
-			: null;
-		onActivateDropTarget(activeDropTarget?.key ?? null);
-	}
-
-	$effect(() => {
-		if (!draggedStepKey || !sorterScroller) return;
-		const scroller = sorterScroller;
-		let frame: number;
-		let previousTime = 0;
-		function scroll(time: number) {
-			const elapsed = previousTime ? Math.min(time - previousTime, 32) : 0;
-			previousTime = time;
-			const rect = scroller.getBoundingClientRect();
-			if (
-				pointerX >= rect.left &&
-				pointerX <= rect.right &&
-				pointerY >= rect.top &&
-				pointerY <= rect.bottom
-			) {
-				const edge = Math.min(72, rect.height / 3);
-				const speed =
-					pointerY < rect.top + edge
-						? -Math.min(1, (rect.top + edge - pointerY) / edge)
-						: pointerY > rect.bottom - edge
-							? Math.min(1, (pointerY - rect.bottom + edge) / edge)
-							: 0;
-				const before = scroller.scrollTop;
-				scroller.scrollTop += speed * elapsed * 0.7;
-				if (scroller.scrollTop !== before) updateDropTarget();
-			}
-			frame = requestAnimationFrame(scroll);
-		}
-		frame = requestAnimationFrame(scroll);
-		return () => cancelAnimationFrame(frame);
-	});
-
-	function handlePointerDown(event: PointerEvent, stepKey: string) {
-		if (event.button !== 0 || pointerId !== null) return;
-		pointerId = event.pointerId;
-		pointerX = event.clientX;
-		pointerY = event.clientY;
-		suppressClick = false;
-		captureCard = event.currentTarget as HTMLElement;
-		captureCard.setPointerCapture?.(event.pointerId);
-		onStepDragStart(event, stepKey);
-	}
-
-	function handleWindowPointerMove(event: PointerEvent) {
-		if (event.pointerId !== pointerId) return;
-		pointerX = event.clientX;
-		pointerY = event.clientY;
-		onStepDragMove(event);
-		// Parent props settle on the next Svelte update, including drag activation.
-		void tick().then(() => {
-			if (pointerId === null || !draggedStepKey) return;
-			suppressClick = true;
-			updateDropTarget();
-		});
-	}
-
-	function finishDrag() {
-		if (pointerId !== null && captureCard?.hasPointerCapture?.(pointerId)) {
-			captureCard.releasePointerCapture(pointerId);
-		}
-		pointerId = null;
-		captureCard = null;
-		activeDropTarget = null;
-		onStepDragEnd();
-	}
-
-	function handleWindowPointerUp(event: PointerEvent) {
-		if (event.pointerId !== pointerId) return;
-		if (draggedStepKey) {
-			suppressClick = true;
-			pointerX = event.clientX;
-			pointerY = event.clientY;
-			updateDropTarget();
-			if (activeDropTarget) {
-				onDropStep(activeDropTarget.roundIndex, activeDropTarget.stepIndex, activeDropTarget.key);
-			}
-		}
-		finishDrag();
-	}
-
-	function cancelDrag() {
-		if (pointerId === null) return;
-		suppressClick = true;
-		finishDrag();
+		if (!stepKey || drag.active) return;
+		void tick().then(() =>
+			scroller
+				.querySelector(`[data-step-key="${stepKey}"]`)
+				?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' })
+		);
 	}
 </script>
 
 <svelte:window
-	onpointermove={handleWindowPointerMove}
-	onpointerup={handleWindowPointerUp}
-	onpointercancel={(event) => {
-		if (event.pointerId === pointerId) cancelDrag();
-	}}
-	onblur={cancelDrag}
+	onpointermove={drag.move}
+	onpointerup={drag.end}
+	onpointercancel={drag.cancel}
+	onblur={drag.cancel}
 	onkeydown={(event) => {
-		if (event.key === 'Escape') cancelDrag();
+		if (event.key === 'Escape') drag.cancel();
 	}}
 />
 
-<section class="editor-sorter-panel flex h-full min-h-0 min-w-0 flex-col">
-	<h3 class="sr-only">{$messages.editor.stepSorter}</h3>
-
+<nav aria-label={$messages.editor.questions}>
 	<div
-		bind:this={sorterScroller}
-		class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto pb-4 pr-0.5"
+		class="list"
+		class:dragging={drag.draggedKey}
+		data-step-list
+		{@attach (node: HTMLElement) => {
+			drag.scroller = node;
+		}}
+		{@attach keepSelectedVisible}
 	>
-		{#each rounds as round, roundIndex}
-			{@const roundLabel = round.title || $messages.gameplay.roundNumber(roundIndex + 1)}
-			<div class="relative mb-5">
-				<div class="editor-round-header sticky top-0 z-10 mb-1 py-1.5 pl-3">
-					<div class="flex min-w-0 flex-wrap items-center justify-between gap-2">
-						<p class="editor-text truncate text-sm font-bold uppercase tracking-wide">
-							{roundLabel}
-						</p>
-						<div class="flex min-w-0 flex-wrap items-center justify-end gap-1.5">
-							<button
-								class="theme-surface-muted inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:opacity-85"
-								type="button"
-								title={$messages.editor.moveRoundUp(roundLabel)}
-								aria-label={$messages.editor.moveRoundUp(roundLabel)}
-								onclick={() => moveRound(roundIndex, -1)}
-								disabled={roundIndex === 0}
-							>
-								<iconify-icon icon="fluent:arrow-up-16-filled"></iconify-icon>
-							</button>
-							<button
-								class="theme-surface-muted inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:opacity-85 disabled:opacity-45"
-								type="button"
-								title={$messages.editor.moveRoundDown(roundLabel)}
-								aria-label={$messages.editor.moveRoundDown(roundLabel)}
-								onclick={() => moveRound(roundIndex, 1)}
-								disabled={roundIndex === rounds.length - 1}
-							>
-								<iconify-icon icon="fluent:arrow-down-16-filled"></iconify-icon>
-							</button>
-							<button
-								class="theme-surface-muted inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full transition hover:opacity-85"
-								type="button"
-								aria-label={$messages.editor.editRound(roundLabel)}
-								title={$messages.editor.editRound(roundLabel)}
-								onclick={() => onOpenRoundModal(roundIndex)}
-							>
-								<iconify-icon icon="fluent:edit-16-filled"></iconify-icon>
-							</button>
-							<button
-								class="editor-danger-icon-button inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border transition hover:opacity-85"
-								type="button"
-								title={$messages.editor.deleteRound(roundLabel)}
-								aria-label={$messages.editor.deleteRound(roundLabel)}
-								onclick={() => onRemoveRound(roundIndex)}
-							>
-								<iconify-icon icon="fluent:delete-16-filled"></iconify-icon>
-							</button>
-						</div>
-					</div>
-				</div>
-
-				{#if round.steps.length === 0}
-					<div
-						class={`rounded-2xl border border-dashed p-4 text-sm transition ${
-							isDropTargetActive(roundIndex, 0)
-								? 'editor-soft-primary'
-								: draggedStepKey
-									? 'editor-muted-panel'
-									: 'editor-muted-panel'
-						}`}
-						data-empty-round-target
-						data-round-index={roundIndex}
-					>
-						{$messages.editor.noStepsInRound}
-					</div>
-				{:else}
-					{#each flatSteps.filter((candidate) => candidate.roundIndex === roundIndex) as item, itemIndex (item.stepKey)}
-						{@const step = item.step}
-						<div class="relative mb-2 min-w-0" animate:flip={{ duration: 180 }}>
-							{#if isDropTargetActive(roundIndex, itemIndex)}
-								<div
-									class="pointer-events-none absolute inset-x-0 top-0 z-20 h-1 -translate-y-1/2 rounded-full bg-(--party-primary-ink)"
-								></div>
-							{/if}
-							<button
-								class={`w-full min-w-0 touch-none select-none rounded-2xl border px-3 py-2.5 text-left transition-colors ${
-									draggedStepKey === item.stepKey
-										? 'editor-soft-accent opacity-25'
-										: selectedStepKey === item.stepKey
-											? 'editor-current-step-card'
-											: 'editor-muted-step-card'
-								}`}
-								data-step-card
-								data-step-key={item.stepKey}
-								data-round-index={roundIndex}
-								data-step-index={itemIndex}
-								onclick={(event) => {
-									if (suppressClick && event.detail !== 0) {
-										event.preventDefault();
-										return;
-									}
-									onSelectStep(item.stepKey);
-								}}
-								onpointerdown={(event) => handlePointerDown(event, item.stepKey)}
-							>
-								<div class="flex items-center gap-3">
-									<span class="editor-text-muted w-6 shrink-0 text-sm font-bold">
-										{item.globalIndex + 1}
-									</span>
-									<div class="min-w-0">
-										<h4 class="editor-text truncate text-base font-bold">
-											{step.title || $messages.editor.untitledStep}
-										</h4>
-										<p class="editor-text-muted truncate text-sm">
-											{$messages.editor.inputKinds[step.player_input.kind].label}
-										</p>
-									</div>
-								</div>
-							</button>
-						</div>
-					{/each}
-
-					{#if isDropTargetActive(roundIndex, round.steps.length)}
-						<div
-							class="pointer-events-none absolute inset-x-0 bottom-0 z-20 h-1 translate-y-1/2 rounded-full bg-(--party-primary-ink)"
-						></div>
+		{#each rounds as round, roundIndex (round)}
+			{@const label = round.title || $messages.gameplay.roundNumber(roundIndex + 1)}
+			<header>
+				<h2>{roundIndex + 1}. {label}</h2>
+				<button
+					class="ed-btn ghost small icon"
+					type="button"
+					title={$messages.editor.addQuestionTo(label)}
+					aria-label={$messages.editor.addQuestionTo(label)}
+					onclick={() => onAddStep(roundIndex)}
+				>
+					<iconify-icon icon="fluent:add-16-filled"></iconify-icon>
+				</button>
+				<EditorMenu
+					small
+					label={$messages.editor.roundMenu(label)}
+					items={[
+						{
+							label: $messages.editor.moveUp,
+							icon: 'fluent:arrow-up-16-regular',
+							disabled: roundIndex === 0,
+							onclick: () => onMoveRound(roundIndex, -1)
+						},
+						{
+							label: $messages.editor.moveDown,
+							icon: 'fluent:arrow-down-16-regular',
+							disabled: roundIndex === rounds.length - 1,
+							onclick: () => onMoveRound(roundIndex, 1)
+						},
+						{
+							label: $messages.common.edit,
+							icon: 'fluent:edit-16-regular',
+							onclick: () => onEditRound(roundIndex)
+						},
+						null,
+						{
+							label: $messages.editor.deleteRoundConfirm,
+							icon: 'fluent:delete-16-regular',
+							danger: true,
+							onclick: () => onRemoveRound(roundIndex)
+						}
+					]}
+				/>
+			</header>
+			{#each flatSteps.filter((item) => item.roundIndex === roundIndex) as item (item.stepKey)}
+				{@const problems = problemsOf(item.step)}
+				<button
+					type="button"
+					class={[
+						'step',
+						{
+							dragged: drag.draggedKey === item.stepKey,
+							'drop-before': drag.isTarget(roundIndex, item.stepIndex),
+							'drop-after':
+								item.stepIndex === round.steps.length - 1 &&
+								drag.isTarget(roundIndex, item.stepIndex + 1)
+						}
+					]}
+					aria-current={selectedStepKey === item.stepKey ? 'true' : undefined}
+					data-step-card
+					data-step-key={item.stepKey}
+					data-round-index={roundIndex}
+					data-step-index={item.stepIndex}
+					onpointerdown={(event) => drag.start(event, item.stepKey)}
+					onclick={(event) => {
+						if (drag.isClick(event)) onSelectStep(item.stepKey);
+					}}
+				>
+					<span class="number">{item.globalIndex + 1}</span>
+					<AnswerTypeIcon kind={item.step.player_input.kind} size={15} />
+					<span class="title">{item.step.title || $messages.editor.untitledStep}</span>
+					{#if problems}
+						<iconify-icon
+							class="problem"
+							icon="fluent:warning-16-regular"
+							role="img"
+							aria-label={problems}
+							title={problems}
+						></iconify-icon>
+					{:else if item.step.media}
+						<iconify-icon class="media" icon={MEDIA_ICONS[item.step.media.type_]} aria-hidden="true"
+						></iconify-icon>
 					{/if}
-				{/if}
-			</div>
+				</button>
+			{:else}
+				<button
+					type="button"
+					class={['empty', { target: drag.isTarget(roundIndex, 0) }]}
+					data-empty-round-target
+					data-round-index={roundIndex}
+					onclick={() => onAddStep(roundIndex)}
+				>
+					<iconify-icon icon="fluent:add-16-filled"></iconify-icon>
+					{$messages.common.question}
+				</button>
+			{/each}
 		{/each}
 	</div>
+	<footer>
+		<button class="ed-btn soft" type="button" onclick={onAddStepAfterSelected}>
+			<iconify-icon icon="fluent:add-16-filled"></iconify-icon>{$messages.common.question}
+		</button>
+		<button class="ed-btn" type="button" onclick={onAddRound}>
+			<iconify-icon icon="fluent:add-16-filled"></iconify-icon>{$messages.editor.round}
+		</button>
+	</footer>
 
 	{#if draggedItem}
 		<div
+			class="ghost-row"
 			aria-hidden="true"
-			class="label-title pointer-events-none fixed z-50"
-			style={`left: ${dragPointerX - dragOffsetX}px; top: ${dragPointerY - dragOffsetY}px; width: ${dragCardWidth}px;`}
+			style:left={`${drag.pointer.x + 10}px`}
+			style:top={`${drag.pointer.y - 14}px`}
 		>
-			<div class="editor-soft-accent rounded-2xl border px-3 py-2.5 text-left shadow-2xl">
-				<div class="flex items-center gap-3">
-					<span class="editor-text-muted w-6 shrink-0 text-sm font-bold">
-						{draggedItem.globalIndex + 1}
-					</span>
-					<div class="min-w-0">
-						<h4 class="editor-text truncate text-base font-bold">
-							{draggedItem.step.title || $messages.editor.untitledStep}
-						</h4>
-						<p class="editor-text-muted truncate text-sm">
-							{$messages.editor.inputKinds[draggedItem.step.player_input.kind].label}
-						</p>
-					</div>
-				</div>
-			</div>
+			<span class="number">{draggedItem.globalIndex + 1}</span>
+			<AnswerTypeIcon kind={draggedItem.step.player_input.kind} size={15} />
+			<span class="title">{draggedItem.step.title || $messages.editor.untitledStep}</span>
 		</div>
 	{/if}
-</section>
+</nav>
+
+<style>
+	nav {
+		display: flex;
+		min-height: 0;
+		flex-direction: column;
+		border-right: 1px solid var(--ed-line);
+	}
+	.list {
+		min-height: 0;
+		flex: 1;
+		overflow-x: hidden;
+		overflow-y: auto;
+		padding: 0 8px 12px;
+	}
+	header {
+		position: sticky;
+		top: 0;
+		z-index: 3;
+		display: flex;
+		height: 34px;
+		align-items: center;
+		background: var(--party-bg-a);
+		padding-left: 10px;
+	}
+	h2 {
+		min-width: 0;
+		flex: 1;
+		overflow: hidden;
+		font-family: var(--font-body);
+		font-size: 13px;
+		font-weight: 700;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.step {
+		position: relative;
+		display: flex;
+		width: 100%;
+		height: 26px;
+		align-items: center;
+		gap: 7px;
+		border-radius: 6px;
+		padding: 0 10px 0 4px;
+		text-align: left;
+		user-select: none;
+	}
+	.step:hover {
+		background: var(--ed-row);
+	}
+	.step[aria-current] {
+		background: var(--ed-control);
+		box-shadow: inset 3px 0 0 var(--party-primary-ink);
+		font-weight: 700;
+	}
+	.number {
+		width: 24px;
+		flex-shrink: 0;
+		color: var(--party-subtle);
+		font-size: 12px;
+		font-variant-numeric: tabular-nums;
+		text-align: right;
+	}
+	.title {
+		min-width: 0;
+		flex: 1;
+		overflow: hidden;
+		font-size: 13px;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+	}
+	.media {
+		color: var(--party-subtle);
+		font-size: 14px;
+	}
+	.problem {
+		color: var(--party-danger);
+		font-size: 15px;
+	}
+	.empty {
+		display: flex;
+		width: 100%;
+		height: 30px;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		border: 1px dashed var(--ed-edge);
+		border-radius: 8px;
+		color: var(--party-subtle);
+		font-size: 12px;
+		font-weight: 600;
+	}
+	.empty.target {
+		border-color: var(--party-primary-ink);
+		color: var(--party-primary-ink);
+	}
+	footer {
+		display: grid;
+		gap: 8px;
+		border-top: 1px solid var(--ed-line);
+		grid-template-columns: 1fr 1fr;
+		padding: 10px 12px;
+	}
+	.dragging {
+		cursor: grabbing;
+	}
+	.dragged {
+		opacity: 0.35;
+	}
+	.drop-before::before,
+	.drop-after::after {
+		position: absolute;
+		right: 0;
+		left: 0;
+		z-index: 2;
+		height: 3px;
+		border-radius: 999px;
+		background: var(--party-primary-ink);
+		content: '';
+		pointer-events: none;
+	}
+	.drop-before::before {
+		top: -2px;
+	}
+	.drop-after::after {
+		bottom: -2px;
+	}
+	.ghost-row {
+		position: fixed;
+		z-index: 40;
+		display: flex;
+		width: 240px;
+		height: 28px;
+		align-items: center;
+		gap: 7px;
+		border: 1px solid var(--party-primary-ink);
+		border-radius: 8px;
+		background: var(--party-surface-strong);
+		box-shadow: 0 12px 30px var(--party-shadow);
+		padding-right: 10px;
+		pointer-events: none;
+	}
+</style>

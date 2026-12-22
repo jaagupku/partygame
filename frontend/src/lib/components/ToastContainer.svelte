@@ -8,6 +8,18 @@
 		{#each $toasts as toast (toast.id)}
 			<div class={`toast toast-${toast.tone}`} role={toast.tone === 'error' ? 'alert' : 'status'}>
 				<p>{toast.message}</p>
+				{#if toast.action}
+					<button
+						class="toast-action"
+						type="button"
+						onclick={() => {
+							dismissToast(toast.id);
+							toast.action?.run();
+						}}
+					>
+						{toast.action.label}
+					</button>
+				{/if}
 				{#if toast.tone === 'error'}
 					<button
 						class="toast-close"
@@ -26,8 +38,10 @@
 <style lang="postcss">
 	.toast-region {
 		position: fixed;
-		top: 1rem;
-		right: 1rem;
+		/* A page with buttons up there sets another place. */
+		top: var(--toast-top, 1rem);
+		right: var(--toast-right, 1rem);
+		bottom: var(--toast-bottom, auto);
 		z-index: 80;
 		display: grid;
 		width: min(24rem, calc(100vw - 2rem));
@@ -36,14 +50,13 @@
 	}
 
 	.toast {
-		display: grid;
-		grid-template-columns: minmax(0, 1fr) auto;
-		align-items: start;
+		display: flex;
+		align-items: center;
 		gap: 0.75rem;
 		padding: 0.85rem 0.95rem;
 		border: 1px solid;
 		border-radius: 1rem;
-		box-shadow: 0 18px 40px rgb(15 23 42 / 0.16);
+		box-shadow: 0 18px 40px color-mix(in srgb, var(--party-shadow) 45%, transparent);
 		font-weight: 800;
 		line-height: 1.35;
 		pointer-events: auto;
@@ -67,6 +80,16 @@
 		border-color: var(--party-soft-danger-border);
 		color: var(--party-soft-danger-text);
 		background: var(--party-soft-danger-bg);
+	}
+
+	.toast p {
+		min-width: 0;
+		flex: 1;
+	}
+
+	.toast-action {
+		text-decoration: underline;
+		text-underline-offset: 3px;
 	}
 
 	.toast-close {

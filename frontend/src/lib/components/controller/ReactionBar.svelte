@@ -141,7 +141,7 @@
 		gap: 4px;
 		border-radius: 22px;
 		background: var(--party-raised-surface);
-		box-shadow: 0 16px 40px rgb(0 0 0 / 0.35);
+		box-shadow: 0 16px 40px var(--party-shadow);
 		padding: 8px;
 	}
 	.reaction-option {

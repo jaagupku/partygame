@@ -31,7 +31,7 @@
 	}
 	.option {
 		background: var(--tile);
-		color: #10111c;
+		color: var(--party-tile-ink);
 	}
 	p {
 		display: -webkit-box;

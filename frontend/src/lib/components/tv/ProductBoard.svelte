@@ -161,8 +161,8 @@
 		display: grid;
 		min-height: 0;
 		flex-shrink: 0;
-		background: #fff;
-		color: #4a4e6b;
+		background: var(--party-paper);
+		color: var(--party-paper-ink);
 		place-items: center;
 	}
 	.card {
@@ -311,7 +311,7 @@
 		gap: 32px;
 		border-radius: 32px;
 		background: var(--tile);
-		color: #10111c;
+		color: var(--party-tile-ink);
 		padding: 20px;
 		transition:
 			background-color 400ms ease,
@@ -343,7 +343,7 @@
 		height: 104px;
 		flex-shrink: 0;
 		border-radius: 24px;
-		background: #10111c;
+		background: var(--party-tile-ink);
 		place-items: center;
 	}
 	.shape svg {
@@ -370,7 +370,7 @@
 		align-self: flex-start;
 		gap: 6px;
 		border-radius: 36px;
-		background: #10111c;
+		background: var(--party-tile-ink);
 		padding: 6px;
 	}
 	.voters span {
