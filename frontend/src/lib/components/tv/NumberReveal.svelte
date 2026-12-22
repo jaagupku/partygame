@@ -3,18 +3,22 @@
 	import { fitText } from '#lib/stage/fit-text.js';
 	import { lineScale, placeOnLine } from '#lib/stage/number-line.js';
 	import { formatPointsLabel } from '#lib/reveal-format.js';
+	import RevealNote from './RevealNote.svelte';
 	import PlayerFace from './PlayerFace.svelte';
 
 	export type NumberGuess = { player: Player; value: number | null; points: number | null };
 	let {
 		title,
 		answer,
+		note = '',
 		guesses,
 		closest = false,
 		format
 	}: {
 		title: string;
 		answer: number;
+		/** Takes the place of the rule, beside the answer. */
+		note?: string;
 		/** Best first. */
 		guesses: NumberGuess[];
 		closest?: boolean;
@@ -37,17 +41,20 @@
 	const answerX = $derived(((answer - scale.min) / (scale.max - scale.min)) * 100);
 	const cards = $derived(guesses.slice(0, 12));
 	const crowd = $derived(cards.length > 6);
+	const noteWidth = $derived(Math.max(400, 1720 - format(answer).length * 82));
 	const titleSize = $derived(
 		fitText([title], { width: 1700, height: 100, maxLines: 1 }, [44, 40, 36, 32, 28])
 	);
 </script>
 
-<div class="top">
+<div class="top" class:noted={note}>
 	<div>
 		<p class="question" style:font-size={`${titleSize}px`}>{title}</p>
 		<p class="answer" data-answer>{format(answer)}</p>
 	</div>
-	{#if closest}<p class="rule">{$messages.tv.closestWins}</p>{/if}
+	{#if note}
+		<div class="note"><RevealNote text={note} width={noteWidth} lines={3} /></div>
+	{:else if closest}<p class="rule">{$messages.tv.closestWins}</p>{/if}
 </div>
 
 <div class="line" aria-hidden="true">
@@ -110,6 +117,23 @@
 		font-size: 128px;
 		font-weight: 700;
 		line-height: 1;
+	}
+	/* The question keeps its whole line; only the answer shares one with the note. */
+	.noted {
+		display: grid;
+		align-items: center;
+		justify-content: start;
+		gap: 8px 48px;
+		grid-template-columns: auto minmax(0, 1fr);
+	}
+	.noted > div:first-child {
+		display: contents;
+	}
+	.noted .question {
+		grid-column: 1 / -1;
+	}
+	.noted .answer {
+		margin-top: 0;
 	}
 	.rule {
 		flex-shrink: 0;

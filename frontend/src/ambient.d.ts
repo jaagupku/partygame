@@ -215,6 +215,8 @@ type StepDefinition = {
 	id: string;
 	title: string;
 	body?: string;
+	/** Shown with the answer, never before it. */
+	reveal_note?: string;
 	media?: StepMediaDefinition;
 	timer: {
 		seconds?: number;
@@ -446,6 +448,7 @@ type RuntimeStepState = {
 	id: string;
 	title: string;
 	body?: string;
+	has_reveal_note?: boolean;
 	evaluation_type: string;
 	evaluation_points: number;
 	evaluation_answer?: unknown;
@@ -644,6 +647,8 @@ type RuntimeSnapshotEvent = {
 	revealed_submission?: RevealedSubmission;
 	revealed_answer?: RevealedAnswer;
 	host_answer?: RevealedAnswer;
+	revealed_note?: string | null;
+	host_note?: string | null;
 	submissions: SubmissionItem[];
 	step_results?: StepResult[];
 	end_game?: EndGameState;
@@ -685,6 +690,8 @@ type RuntimePatchEvent = {
 		revealed_submission?: RevealedSubmission;
 		revealed_answer?: RevealedAnswer;
 		host_answer?: RevealedAnswer;
+		revealed_note?: string | null;
+		host_note?: string | null;
 		submissions?: SubmissionItem[];
 		step_results?: StepResult[];
 		end_game?: EndGameState;
@@ -807,6 +814,7 @@ type HostGameState = Lobby & {
 	drawingVoteCount?: number;
 	revealedSubmission?: RevealedSubmission;
 	revealedAnswer?: RevealedAnswer;
+	revealedNote?: string;
 	submissions?: SubmissionItem[];
 	stepResults?: StepResult[];
 	endGame?: EndGameState;
@@ -859,6 +867,7 @@ type ControllerState = {
 	revealedSubmission?: RevealedSubmission;
 	revealedAnswer?: RevealedAnswer;
 	hostAnswer?: RevealedAnswer;
+	hostNote?: string;
 	submissions: SubmissionItem[];
 	stepResults?: StepResult[];
 	endGame?: EndGameState;

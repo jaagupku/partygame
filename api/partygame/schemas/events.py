@@ -257,6 +257,8 @@ class RuntimeStepState(BaseModel):
     id: str
     title: str
     body: str | None = None
+    # Lets the TV keep room for the note without knowing it.
+    has_reveal_note: bool = False
     evaluation_type: str = ""
     evaluation_points: int = 0
     evaluation_answer: Any = None
@@ -395,6 +397,8 @@ class RuntimeSnapshotEvent(BaseEvent):
     revealed_submission: RevealedSubmission | None = None
     revealed_answer: RevealedAnswer | None = None
     host_answer: RevealedAnswer | None = None
+    revealed_note: str | None = None
+    host_note: str | None = None
     submissions: list[SubmissionItem] = Field(default_factory=list)
     step_results: list[StepResult] = Field(default_factory=list)
     end_game: EndGameState | None = None

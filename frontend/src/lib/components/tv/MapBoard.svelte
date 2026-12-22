@@ -3,18 +3,24 @@
 	import StepBodyMarkdown from '#lib/components/markdown/StepBodyMarkdown.svelte';
 	import { messages } from '#lib/i18n.js';
 	import { onDestroy } from 'svelte';
+	import RevealNote from './RevealNote.svelte';
 	import TvTitle from './TvTitle.svelte';
 
 	let {
 		step,
 		kicker = '',
 		reveal = false,
+		hasNote = false,
+		note = '',
 		answer = null,
 		markers = []
 	}: {
 		step: RuntimeStepState;
 		kicker?: string;
 		reveal?: boolean;
+		/** A long title leaves room for the note from the start. */
+		hasNote?: boolean;
+		note?: string;
 		answer?: MapDistanceAnswer | null;
 		markers?: MapGuessMarker[];
 	} = $props();
@@ -53,7 +59,13 @@
 		/>
 	</div>
 	<div class="text">
-		<TvTitle title={step.title} {kicker} width={560} lines={7} sizes={[64, 56, 48, 42, 36, 32]} />
+		<TvTitle
+			title={step.title}
+			{kicker}
+			width={560}
+			lines={hasNote ? 5 : 7}
+			sizes={[64, 56, 48, 42, 36, 32]}
+		/>
 		{#if step.body}<div class="body"><StepBodyMarkdown source={step.body} stageVariant /></div>{/if}
 		{#if !reveal}
 			<div class="hint">
@@ -63,6 +75,8 @@
 				</svg>
 				<p>{$messages.tv.dropPin}</p>
 			</div>
+		{:else if note}
+			<div class="note"><RevealNote text={note} width={550} lines={8} /></div>
 		{/if}
 	</div>
 </div>
@@ -111,6 +125,10 @@
 		min-height: 0;
 		overflow: hidden;
 		color: var(--party-subtle);
+	}
+	.note {
+		flex-shrink: 0;
+		margin-top: auto;
 	}
 	.hint {
 		display: flex;

@@ -330,6 +330,7 @@
 								buzzerActive={$game.buzzerActive}
 								buzzedPlayerId={$game.buzzedPlayerId}
 								revealedAnswer={$game.revealedAnswer}
+								note={$game.revealedNote}
 								revealedSubmission={$game.revealedSubmission}
 								results={$game.stepResults}
 								drawingItems={$game.drawingItems}
