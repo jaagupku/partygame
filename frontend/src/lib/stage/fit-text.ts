@@ -29,8 +29,9 @@ export function countLines(text: string, size: number, width: number) {
 	return lines;
 }
 
+// Leaves room for a word that is a little wider than its estimate.
 const breaksWord = (text: string, size: number, width: number) =>
-	text.split(/\s+/).some((word) => wordWidth(word) * size > width);
+	text.split(/\s+/).some((word) => wordWidth(word) * size > width * 0.95);
 
 /** One size for every text, so neighbouring tiles match. Falls back to the smallest size. */
 export function fitText(

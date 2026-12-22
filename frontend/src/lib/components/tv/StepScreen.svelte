@@ -146,7 +146,7 @@
 					const at = left.findIndex((entry) => entry.option === item);
 					return at < 0 ? '?' : optionLetter(left.splice(at, 1)[0].index);
 				})
-				.join(' ');
+				.join(step.input_options.length > 6 ? '' : ' ');
 		}
 		return playerAnswer(step, value, $locale, mapAnswer?.correct_point);
 	};
@@ -331,7 +331,7 @@
 		{#if layout === 'options' || layout === 'order'}
 			<div class="titled">
 				<TvTitle title={step.title} {kicker} />
-				{#if step.body}
+				{#if step.body && !visual}
 					<div class="body"><StepBodyMarkdown source={step.body} stageVariant /></div>
 				{/if}
 			</div>
@@ -340,18 +340,23 @@
 			{/if}
 			<div class="split" class:visual>
 				{#if visual}
-					<div class="picture">
-						{#if media?.type_ === 'video'}
-							<VideoQuestionMedia
-								{step}
-								stageVariant
-								volume={media.volume ?? 1}
-								shouldPauseMedia={pauseMedia}
-								shouldResumePausedMedia={resumeMedia}
-							/>
-						{:else}
-							<ImageQuestionMedia {step} stageVariant />
+					<div class="aside">
+						{#if step.body}
+							<div class="body"><StepBodyMarkdown source={step.body} stageVariant /></div>
 						{/if}
+						<div class="picture">
+							{#if media?.type_ === 'video'}
+								<VideoQuestionMedia
+									{step}
+									stageVariant
+									volume={media.volume ?? 1}
+									shouldPauseMedia={pauseMedia}
+									shouldResumePausedMedia={resumeMedia}
+								/>
+							{:else}
+								<ImageQuestionMedia {step} stageVariant />
+							{/if}
+						</div>
 					</div>
 				{/if}
 				<div class="tiles">
@@ -588,8 +593,20 @@
 	.visual {
 		grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
 	}
+	.aside {
+		display: flex;
+		min-width: 0;
+		min-height: 0;
+		flex-direction: column;
+		gap: 24px;
+	}
+	.aside .body {
+		max-height: 60%;
+		flex-shrink: 0;
+	}
 	.picture {
 		min-height: 0;
+		flex: 1;
 		overflow: hidden;
 		border-radius: 32px;
 		background: var(--party-media-deep);

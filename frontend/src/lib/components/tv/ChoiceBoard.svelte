@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { fitText } from '#lib/stage/fit-text.js';
-	import { optionColor, optionColumns, optionLetter, optionShape } from './options.js';
+	import { optionColor, optionColumns, optionLetter, optionShape, tileLayout } from './options.js';
 	import PlayerFace from './PlayerFace.svelte';
 
 	let {
@@ -24,13 +24,11 @@
 	let width = $state(1792);
 	let height = $state(600);
 	const columns = $derived(narrow ? (options.length <= 4 ? 1 : 2) : optionColumns(options.length));
-	const rows = $derived(Math.ceil(options.length / columns));
-	const tileWidth = $derived((width - 24 * (columns - 1)) / columns);
-	const tileHeight = $derived((height - 24 * (rows - 1)) / rows);
-	const wide = $derived(tileWidth >= 640);
-	/** Low rows, e.g. beside a picture: letter, text and players stand in one line. */
-	const slim = $derived(wide && tileHeight < 170);
-	const iconBox = $derived(rows === 1 ? 168 : slim ? 88 : 104);
+	const { rows, gap, tileWidth, tileHeight, wide, slim, low } = $derived(
+		tileLayout(options.length, columns, width, height)
+	);
+	const iconBox = $derived(rows === 1 ? 168 : slim ? Math.min(88, tileHeight - 16) : 104);
+	const topRow = $derived(low ? 40 : 52);
 	const maxSize = $derived(
 		columns <= 2 ? (rows === 1 ? 104 : 56) : columns === 3 ? (rows === 1 ? 76 : 52) : 46
 	);
@@ -41,7 +39,7 @@
 				? { width: tileWidth - 64 - iconBox - 270, height: tileHeight - 20, maxLines: 2 }
 				: {
 						width: tileWidth - 64 - (wide ? iconBox + 32 : 0),
-						height: tileHeight - 62 - 28,
+						height: tileHeight - topRow - (low ? 10 : 38),
 						maxLines: 4
 					},
 			[104, 88, 76, 64, 56, 52, 46, 42, 38, 34, 30, 26].filter((size) => size <= maxSize)
@@ -54,6 +52,7 @@
 
 <div
 	class="grid"
+	style:gap={`${gap}px`}
 	bind:clientWidth={width}
 	bind:clientHeight={height}
 	style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}
@@ -66,6 +65,7 @@
 		<div
 			class="tile"
 			class:slim
+			class:low
 			class:right
 			class:wrong={reveal && !right}
 			data-option={option}
@@ -75,12 +75,12 @@
 			{#if wide}{@render shape(index, iconBox)}{/if}
 			<div class="text">
 				<div class="top">
-					{#if !wide}{@render shape(index, 52)}{/if}
+					{#if !wide}{@render shape(index, topRow)}{/if}
 					<p class="letter">{optionLetter(index)}</p>
 					{#if right && points}<p class="points">+{points}</p>{/if}
 					<div class="pile">
 						{#each shown as player (player.id)}
-							<PlayerFace {player} size={48} />
+							<PlayerFace {player} size={low ? 40 : 48} />
 						{/each}
 						{#if shown.length < chosen.length}<b>+{chosen.length - shown.length}</b>{/if}
 					</div>
@@ -102,7 +102,6 @@
 		display: grid;
 		width: 100%;
 		height: 100%;
-		gap: 24px;
 	}
 	.tile {
 		display: flex;
@@ -171,6 +170,16 @@
 		font-size: 28px;
 		font-weight: 700;
 		white-space: nowrap;
+	}
+	.low .text {
+		gap: 4px;
+	}
+	.low .top {
+		height: 40px;
+	}
+	.low .points {
+		padding-block: 1px;
+		font-size: 24px;
 	}
 	.slim .text {
 		display: grid;

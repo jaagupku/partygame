@@ -28,3 +28,24 @@ export function optionColumns(count: number) {
 	// Games saved before the eight-option limit still have to fit.
 	return count <= 8 ? 4 : Math.ceil(count / 3);
 }
+
+/** Tile sizes on the option boards, and how an answer sits in its tile. */
+export function tileLayout(count: number, columns: number, width: number, height: number) {
+	const rows = Math.ceil(count / columns);
+	const gap = rows >= 4 ? 16 : 24;
+	const tileWidth = (width - gap * (columns - 1)) / columns;
+	const tileHeight = (height - gap * (rows - 1)) / rows;
+	/** The mark stands before the text, not above it. */
+	const wide = tileWidth >= 640;
+	return {
+		rows,
+		gap,
+		tileWidth,
+		tileHeight,
+		wide,
+		/** Everything stands in one line, e.g. beside a picture. */
+		slim: wide && tileHeight < 170,
+		/** Marks and players are smaller, so the text still fits. */
+		low: tileHeight < 130
+	};
+}

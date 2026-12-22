@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { flip } from 'svelte/animate';
 	import { fitText } from '#lib/stage/fit-text.js';
-	import { optionColor, optionLetter } from './options.js';
+	import { optionColor, optionLetter, tileLayout } from './options.js';
 
 	let {
 		options,
@@ -28,16 +28,16 @@
 				? options.length
 				: Math.ceil(options.length / 2)
 	);
-	const rows = $derived(Math.ceil(options.length / columns));
-	const tileWidth = $derived((width - 24 * (columns - 1)) / columns);
-	const tileHeight = $derived((height - 24 * (rows - 1)) / rows);
-	const flat = $derived(tileHeight < 230);
+	const { rows, gap, tileWidth, tileHeight } = $derived(
+		tileLayout(options.length, columns, width, height)
+	);
+	const flat = $derived(tileHeight < 330);
 	const textSize = $derived(
 		fitText(
 			options,
 			flat
 				? { width: tileWidth - 160, height: tileHeight - 24 }
-				: { width: tileWidth - 56, height: tileHeight - 230 },
+				: { width: tileWidth - 40, height: tileHeight - 230 },
 			[48, 44, 40, 36, 32, 28, 26]
 		)
 	);
@@ -46,6 +46,8 @@
 <div
 	class="grid"
 	class:flat
+	style:gap={`${gap}px`}
+	style:--mark={`${Math.min(76, tileHeight - 16)}px`}
 	bind:clientWidth={width}
 	bind:clientHeight={height}
 	style:grid-template-columns={`repeat(${columns}, minmax(0, 1fr))`}
@@ -70,7 +72,6 @@
 		display: grid;
 		width: 100%;
 		height: 100%;
-		gap: 24px;
 	}
 	.card {
 		display: flex;
@@ -82,7 +83,7 @@
 		gap: 28px;
 		border-radius: 32px;
 		background: var(--party-surface);
-		padding: 24px 28px;
+		padding: 24px 20px;
 		text-align: center;
 	}
 	.placed {
@@ -109,12 +110,12 @@
 	.flat .card {
 		flex-direction: row;
 		justify-content: flex-start;
-		padding: 12px 28px;
+		padding: 0 28px;
 		text-align: left;
 	}
 	.flat .mark {
-		width: 76px;
-		height: 76px;
-		font-size: 42px;
+		width: var(--mark);
+		height: var(--mark);
+		font-size: calc(var(--mark) * 0.55);
 	}
 </style>

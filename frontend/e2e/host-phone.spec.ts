@@ -298,3 +298,54 @@ for (const [w, h] of [
 		expect(paper!.width / paper!.height).toBeCloseTo(w / h, 1);
 		expect(paper!.x + paper!.width).toBeLessThan(text!.x);
 	});
+
+for (const [kind, evaluation] of [
+	['checkbox', 'multi_select_weighted'],
+	['radio', 'exact_text'],
+	['ordering', 'ordering_match']
+])
+	for (const count of [6, 8])
+		test(`${count} ${kind} answers fit beside a picture`, async ({ page }) => {
+			const options = [
+				'Chris Hadfield',
+				'Alan Shepard',
+				'Michael Collins',
+				'Jim Lovell',
+				'Buzz Aldrin',
+				'International space station',
+				'Neil Armstrong',
+				'Harrison Schmitt'
+			].slice(0, count);
+			await open(page, 'tv', {
+				active_step: question({
+					title: 'Moonwalkers',
+					body: 'Pick everyone who has been on the Moon.\n\n> Charles Duke collects rocks.',
+					input_kind: kind,
+					evaluation_type: evaluation,
+					input_options: options,
+					media: {
+						type_: 'image',
+						src: `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800"><rect width="800" height="800" fill="gray"/></svg>')}`,
+						reveal: 'none',
+						reveal_state: 'idle'
+					}
+				})
+			});
+			await expect(page.locator('[data-option]')).toHaveCount(count);
+			await expectStageReadable(page);
+			const problems = await page.locator('[data-option]').evaluateAll((tiles) =>
+				tiles.flatMap((tile) => {
+					const box = tile.getBoundingClientRect();
+					const range = document.createRange();
+					range.selectNodeContents(tile.querySelector('.option') ?? tile.querySelector('p')!);
+					const text = range.getBoundingClientRect();
+					const fits =
+						text.left >= box.left &&
+						text.right <= box.right &&
+						text.top >= box.top &&
+						text.bottom <= box.bottom;
+					return fits ? [] : [tile.getAttribute('data-option')];
+				})
+			);
+			expect(problems).toEqual([]);
+		});
