@@ -1,5 +1,5 @@
 import { normalizeDefinitionTheme } from '#lib/theme.js';
-import { DEFAULT_MAP_CONFIG, normalizeAnswer } from './helpers';
+import { DEFAULT_MAP_CONFIG, getRevealNote, normalizeAnswer } from './helpers';
 
 export function createDefinitionId(title: string) {
 	const slug = title
@@ -37,6 +37,7 @@ export function buildDefinitionPayload(
 				id: step.id.trim(),
 				title: step.title.trim(),
 				body: step.body?.trim() || undefined,
+				reveal_note: getRevealNote(step) || undefined,
 				timer: {
 					seconds: step.timer.seconds ?? undefined,
 					enforced: step.timer.enforced

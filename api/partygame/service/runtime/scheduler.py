@@ -13,6 +13,7 @@ if TYPE_CHECKING:
     from partygame.service.game import GameRuntimeService
 
 HOSTLESS_ANSWER_REVEAL_DELAY_SECONDS = 4.0
+HOSTLESS_NOTE_REVEAL_DELAY_SECONDS = 8.0
 HOSTLESS_END_GAME_AUTOPLAY_DELAY_SECONDS = 4.5
 
 ScheduledTransitionKind = Literal[
@@ -86,7 +87,11 @@ class RuntimeTransitionScheduler:
                 )
             return ScheduledTransition(
                 "hostless_answer_reveal",
-                HOSTLESS_ANSWER_REVEAL_DELAY_SECONDS,
+                (
+                    HOSTLESS_NOTE_REVEAL_DELAY_SECONDS
+                    if snapshot.revealed_note
+                    else HOSTLESS_ANSWER_REVEAL_DELAY_SECONDS
+                ),
             )
 
         if (

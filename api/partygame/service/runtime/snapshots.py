@@ -180,6 +180,8 @@ class SnapshotBuilder:
         ):
             host_answer = schemas.RevealedAnswer(value=step.evaluation.answer)
 
+        note = await self._reveal_note(lobby, step) if active_step is not None else None
+
         submissions = self._build_submissions_event_from_state(step_state)
         drawing_items = self._build_drawing_items(step, step_state, players)
         drawing_owner_ids = self._drawing_owner_ids(step, step_state)
@@ -248,6 +250,8 @@ class SnapshotBuilder:
             revealed_submission=revealed_submission,
             revealed_answer=revealed_answer,
             host_answer=host_answer,
+            revealed_note=note if step_state.get("display_phase") == "answer_reveal" else None,
+            host_note=note,
             submissions=submissions.items,
             step_results=self._build_step_results(lobby, step, step_state, players),
             end_game=end_game,
@@ -319,6 +323,7 @@ class SnapshotBuilder:
             id=step.id,
             title=step.title,
             body=step.body,
+            has_reveal_note=await self._reveal_note(lobby, step) is not None,
             evaluation_type=str(evaluation_type),
             evaluation_points=step.evaluation.points,
             evaluation_answer=self._public_step_evaluation_answer(step, step_state),
@@ -341,6 +346,13 @@ class SnapshotBuilder:
                 remaining_seconds=self.timing.remaining_timer_seconds(step_state),
             ),
         )
+
+    async def _reveal_note(self, lobby: schemas.Lobby, step: StepDefinition | None) -> str | None:
+        if step is None or not (note := (step.reveal_note or "").strip()):
+            return None
+        if await self.evaluation.should_skip_answer_reveal(lobby, step):
+            return None
+        return note
 
     def _public_step_evaluation_answer(
         self,

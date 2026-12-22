@@ -281,6 +281,8 @@ class StepDefinition(BaseModel):
     id: str
     title: str
     body: str | None = None
+    # Shown with the answer. Secret until then: it may name what the question asks about.
+    reveal_note: str | None = Field(default=None, max_length=200)
     media: MediaDefinition | None = None
     timer: TimerDefinition = Field(default_factory=TimerDefinition)
     player_input: PlayerInputDefinition = Field(default_factory=PlayerInputDefinition)

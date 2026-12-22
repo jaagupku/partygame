@@ -139,8 +139,9 @@
 <div class="host">
 	{#if step}
 		<section class="question">
-			<p class:alone={!answer}>{step.title}</p>
+			<p class:alone={!answer && !game.hostNote}>{step.title}</p>
 			{#if answer}<h1>{answer}</h1>{/if}
+			{#if game.hostNote}<p class="note">{game.hostNote}</p>{/if}
 		</section>
 	{/if}
 
@@ -308,6 +309,10 @@
 		-webkit-box-orient: vertical;
 		-webkit-line-clamp: 4;
 		line-clamp: 4;
+	}
+	.question .note {
+		color: inherit;
+		font-size: 16px;
 	}
 	.question .alone {
 		color: inherit;

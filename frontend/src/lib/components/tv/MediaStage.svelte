@@ -7,6 +7,7 @@
 	import { fitText } from '#lib/stage/fit-text.js';
 	import type { Snippet } from 'svelte';
 	import type { ResultItem } from './ResultTray.svelte';
+	import RevealNote from './RevealNote.svelte';
 	import PlayerFace from './PlayerFace.svelte';
 	import TimerRing from './TimerRing.svelte';
 
@@ -17,6 +18,7 @@
 		paused = false,
 		pill = '',
 		answer = '',
+		note = '',
 		plate,
 		results,
 		summary = { count: '', text: '' },
@@ -30,6 +32,7 @@
 		paused?: boolean;
 		pill?: string;
 		answer?: string;
+		note?: string;
 		/** Sits on the picture's lower left corner, like the answer does. */
 		plate?: Snippet;
 		results?: ResultItem[];
@@ -52,7 +55,12 @@
 		fitText([step.title], { width: 1240, height: 130, maxLines: 2 }, [60, 52, 46, 40, 34])
 	);
 	const answerSize = $derived(
-		fitText([answer], { width: 900, height: 330, maxLines: 3 }, [104, 88, 72, 60, 48, 40])
+		fitText(
+			[answer],
+			// With a note below it the answer stays on one line, to leave the picture in view.
+			{ width: 900, height: 330, maxLines: note ? 1 : 3 },
+			[104, 88, 72, 60, 48, 40]
+		)
 	);
 </script>
 
@@ -73,10 +81,15 @@
 			{:else}
 				<ImageQuestionMedia {step} stageVariant onratio={(value) => (ratio = value)} />
 			{/if}
-			{#if answer}
-				<p class="plate answer" data-answer style:font-size={`${answerSize}px`}>{answer}</p>
-			{:else if plate}
-				<div class="plate">{@render plate()}</div>
+			{#if answer || plate || note}
+				<div class="plate" class:noted={note} class:crowd>
+					{#if answer}
+						<p class="answer" data-answer style:font-size={`${answerSize}px`}>{answer}</p>
+					{:else}
+						{@render plate?.()}
+					{/if}
+					<RevealNote text={note} width={980} lines={4} />
+				</div>
 			{/if}
 		</div>
 		{#if crowd && results}
@@ -276,6 +289,16 @@
 		padding: 16px 40px 20px;
 		animation: plate-in 460ms cubic-bezier(0.2, 0.9, 0.2, 1.15) both;
 		transform-origin: 0 100%;
+	}
+	/* A note is wide and low rather than tall, so it may reach past a narrow picture. */
+	.noted {
+		display: grid;
+		width: max-content;
+		max-width: min(1100px, 50cqw + 50% - 48px);
+		gap: 12px;
+	}
+	.noted.crowd {
+		max-width: min(1100px, 50cqw + 50% - 344px);
 	}
 	.video .plate {
 		bottom: 150px;

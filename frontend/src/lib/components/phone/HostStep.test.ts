@@ -61,6 +61,12 @@ afterEach(() => {
 });
 
 describe('answers on the host phone', () => {
+	it('tells the host the note while the question is still open', () => {
+		setup({ hostAnswer: { value: 'Rijksmuseum' }, hostNote: 'The Night Watch' });
+		expect(screen.getByRole('heading', { name: 'Rijksmuseum' })).toBeTruthy();
+		expect(screen.getByText('The Night Watch')).toBeTruthy();
+	});
+
 	it('names everyone until the first answer, then lists answers beside who is missing', async () => {
 		const { missing, rows, update } = setup();
 		expect(screen.getByText('0 of 3')).toBeTruthy();

@@ -2,6 +2,7 @@
 	import StepBodyMarkdown from '#lib/components/markdown/StepBodyMarkdown.svelte';
 	import { fitText } from '#lib/stage/fit-text.js';
 	import PlayerFace from './PlayerFace.svelte';
+	import RevealNote from './RevealNote.svelte';
 
 	let {
 		title,
@@ -10,6 +11,8 @@
 		hint = '',
 		answerable = false,
 		answer = '',
+		hasNote = false,
+		note = '',
 		shown
 	}: {
 		title: string;
@@ -19,13 +22,16 @@
 		/** Keeps room for the answer, so the question stays put when it appears. */
 		answerable?: boolean;
 		answer?: string;
+		/** Keeps room for the note as well. */
+		hasNote?: boolean;
+		note?: string;
 		/** One player's answer that the host shows before the reveal. */
 		shown?: { player: Player; text: string };
 	} = $props();
 	const size = $derived(
 		fitText(
 			[title],
-			{ width: 1640, height: body ? 300 : 460, maxLines: body ? 3 : 4 },
+			{ width: 1640, height: (body ? 300 : 460) - (hasNote ? 100 : 0), maxLines: body ? 3 : 4 },
 			[128, 112, 96, 84, 72, 60, 48]
 		)
 	);
@@ -51,6 +57,8 @@
 		<div class="slot">
 			{#if answer}
 				<p class="answer" data-answer style:font-size={`${answerSize}px`}>{answer}</p>
+			{:else if note}
+				<div class="note"><RevealNote text={note} width={1500} lines={3} /></div>
 			{:else if shown}
 				{#key shown.player.id}
 					<div class="shown" data-shown={shown.player.id}>
@@ -65,6 +73,9 @@
 				<p class="hint">{hint}</p>
 			{/if}
 		</div>
+		{#if hasNote}<div class="note">
+				<RevealNote text={answer ? note : ''} width={1500} reserve />
+			</div>{/if}
 	{/if}
 </div>
 
@@ -116,6 +127,12 @@
 		height: 230px;
 		flex-shrink: 0;
 		place-items: center;
+	}
+	.note {
+		width: 1540px;
+		flex-shrink: 0;
+		align-self: center;
+		text-align: center;
 	}
 	.answer {
 		max-width: 1700px;

@@ -67,6 +67,17 @@ async function open() {
 const click = (name: string | RegExp) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('game editor', () => {
+	it('saves the text for after the reveal, trimmed', async () => {
+		await open();
+		await click('Second');
+		const note = () => screen.queryByRole('textbox', { name: 'After the reveal' });
+		await fireEvent.input(note()!, { target: { value: ' The Night Watch ' } });
+		await click('Save');
+		await waitFor(() => expect(sent()).toHaveLength(1));
+		expect(sent()[0].rounds[0].steps[1].reveal_note).toBe('The Night Watch');
+		expect(sent()[0].rounds[0].steps[0].reveal_note).toBeUndefined();
+	});
+
 	it('opens a question from the overview and undoes a change to it', async () => {
 		await open();
 		const undo = screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;

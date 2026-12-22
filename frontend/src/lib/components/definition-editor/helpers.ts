@@ -893,11 +893,17 @@ export function getMaximumStepPoints(step: StepDefinition): number {
 	);
 }
 
+/** Questions without scoring have no reveal, so nothing can be shown after it. */
+export function getRevealNote(step: StepDefinition): string {
+	return step.evaluation.type_ === 'none' ? '' : (step.reveal_note?.trim() ?? '');
+}
+
 export function buildRuntimePreviewStep(step: StepDefinition): RuntimeStepState {
 	return {
 		id: step.id,
 		title: step.title,
 		body: step.body,
+		has_reveal_note: Boolean(getRevealNote(step)),
 		evaluation_type: step.evaluation.type_,
 		evaluation_points: step.evaluation.points,
 		evaluation_answer: step.evaluation.answer,

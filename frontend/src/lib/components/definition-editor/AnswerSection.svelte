@@ -9,6 +9,9 @@
 	import { DEFAULT_MAP_CONFIG, getInputKindDetails } from './helpers';
 	import { setPlayerInputKind } from './step-edits';
 
+	/** The server refuses longer ones. */
+	const REVEAL_NOTE_MAX = 200;
+
 	let { step }: { step: StepDefinition } = $props();
 
 	const kind = $derived(step.player_input.kind);
@@ -88,4 +91,25 @@
 			{/if}
 		</div>
 	{/if}
+
+	{#if step.evaluation.type_ !== 'none'}
+		<label class="ed-field">
+			<span class="ed-label">{$messages.editor.revealNote}</span>
+			<textarea
+				class="ed-input note"
+				rows="1"
+				maxlength={REVEAL_NOTE_MAX}
+				bind:value={step.reveal_note}
+				placeholder={$messages.editor.optional}
+				onkeydown={(event) => {
+					if (event.key === 'Enter') event.preventDefault();
+				}}></textarea>
+		</label>
+	{/if}
 </FormSection>
+
+<style>
+	.note {
+		field-sizing: content;
+	}
+</style>

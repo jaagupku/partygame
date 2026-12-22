@@ -81,3 +81,25 @@ it('keeps the question mark when nobody buzzed right', () => {
 	expect(view.container.querySelector('[data-accepted]')).toBeNull();
 	expect(screen.getByText('?')).toBeTruthy();
 });
+
+it('keeps room for a note and fills it only on the reveal', async () => {
+	const options = ['Rijksmuseum', 'Louvre'];
+	const view = render(StepScreen, {
+		step: step({
+			input_kind: 'radio',
+			input_options: options,
+			evaluation_type: 'exact_text',
+			has_reveal_note: true
+		}),
+		players,
+		note: 'The Night Watch'
+	});
+	const room = view.container.querySelector<HTMLElement>('.room')!;
+	const height = room.style.height;
+	expect(height).not.toBe('');
+	expect(screen.queryByText('The Night Watch')).toBeNull();
+	await view.rerender({ displayPhase: 'answer_reveal', revealedAnswer: { value: options[0] } });
+	expect(view.container.querySelector('[data-note]')?.textContent).toBe('The Night Watch');
+	expect(view.container.querySelector('[data-correct="true"]')?.textContent).toContain(options[0]);
+	expect(view.container.querySelector<HTMLElement>('.room')!.style.height).toBe(height);
+});

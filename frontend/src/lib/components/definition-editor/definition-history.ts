@@ -178,7 +178,7 @@ function describeDefinitionChange(before: string, after: string, messages: Histo
 			if (beforeStep.title !== afterStep.title) {
 				return messages.editedStepTitle(beforeStep.title, afterStep.title);
 			}
-			if (beforeStep.body !== afterStep.body) {
+			if (beforeStep.body !== afterStep.body || beforeStep.reveal_note !== afterStep.reveal_note) {
 				return messages.editedStepBody(label);
 			}
 			if (JSON.stringify(beforeStep.media) !== JSON.stringify(afterStep.media)) {

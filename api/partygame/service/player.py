@@ -68,6 +68,7 @@ def public_runtime_snapshot(
             ),
             "drawing_private": {},
             "host_answer": None,
+            "host_note": None,
             "submissions": submissions,
             "drawing_owner_ids": [],
             "own_drawing_id": own_drawing_id,

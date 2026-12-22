@@ -24,6 +24,7 @@
 	import PlayerFace from './PlayerFace.svelte';
 	import ProductBoard from './ProductBoard.svelte';
 	import QuestionBoard from './QuestionBoard.svelte';
+	import RevealNote from './RevealNote.svelte';
 	import ShownDrawing from './ShownDrawing.svelte';
 	import ResultTray, { type ResultItem } from './ResultTray.svelte';
 	import StepBodyMarkdown from '#lib/components/markdown/StepBodyMarkdown.svelte';
@@ -57,6 +58,7 @@
 		buzzerActive = false,
 		buzzedPlayerId,
 		revealedAnswer,
+		note = '',
 		revealedSubmission,
 		results = [],
 		drawingItems = [],
@@ -76,6 +78,8 @@
 		buzzerActive?: boolean;
 		buzzedPlayerId?: string;
 		revealedAnswer?: RevealedAnswer;
+		/** Extra text that comes with the answer. */
+		note?: string;
 		revealedSubmission?: RevealedSubmission;
 		results?: StepResult[];
 		drawingItems?: DrawingVoteItem[];
@@ -88,6 +92,8 @@
 	const playerMap = $derived(new Map(players.map((player) => [player.id, player])));
 	const answer = $derived(revealedAnswer?.value);
 	const layout = $derived(stepLayout(step, reveal, answer));
+	const noteText = $derived(reveal ? note : '');
+	const hasNote = $derived(Boolean(step.has_reveal_note || noteText));
 	const media = $derived(step.media);
 	const buzzer = $derived(step.input_kind === 'buzzer');
 	const buzzed = $derived(buzzedPlayerId ? playerMap.get(buzzedPlayerId) : undefined);
@@ -304,6 +310,7 @@
 		{paused}
 		{pill}
 		answer={answerText}
+		note={noteText}
 		results={reveal && step.input_kind !== 'none' ? resultItems : undefined}
 		summary={reveal ? resultLead : { count: tray?.count ?? '', text: tray?.text ?? '' }}
 		plate={shown ? submission : buzzed ? buzzedPlate : undefined}
@@ -334,6 +341,9 @@
 				{#if step.body && !visual}
 					<div class="body"><StepBodyMarkdown source={step.body} stageVariant /></div>
 				{/if}
+				{#if !visual && hasNote}
+					<div class="note"><RevealNote text={noteText} width={1740} reserve /></div>
+				{/if}
 			</div>
 			{#if media?.type_ === 'audio'}
 				<AudioWave {media} pause={pauseMedia} resume={resumeMedia} slim />
@@ -357,6 +367,7 @@
 								<ImageQuestionMedia {step} stageVariant />
 							{/if}
 						</div>
+						<RevealNote text={noteText} width={920} lines={4} />
 					</div>
 				{/if}
 				<div class="tiles">
@@ -390,12 +401,21 @@
 			<NumberReveal
 				title={step.title}
 				answer={toNumber(answer) ?? 0}
+				note={noteText}
 				guesses={numberGuesses}
 				closest={step.evaluation_type === 'closest_number'}
 				format={number.format}
 			/>
 		{:else if layout === 'map'}
-			<MapBoard {step} {kicker} {reveal} answer={mapAnswer} markers={mapMarkers} />
+			<MapBoard
+				{step}
+				{kicker}
+				{reveal}
+				{hasNote}
+				note={noteText}
+				answer={mapAnswer}
+				markers={mapMarkers}
+			/>
 		{:else if layout === 'product' && product}
 			<ProductBoard view={product} players={playerMap} animate={askedId === step.id} />
 		{:else if layout === 'drawing'}
@@ -405,6 +425,7 @@
 					kicker={getDrawingVoteRubric(step) ? step.title : ''}
 					sizes={[64, 56, 48, 40]}
 				/>
+				{#if hasNote}<RevealNote text={noteText} width={1740} reserve />{/if}
 				<ArtGrid items={drawingItems}>
 					{#snippet children(item, index)}
 						<ArtTile
@@ -462,6 +483,7 @@
 					{:else}
 						<p class="unknown">?</p>
 					{/if}
+					<RevealNote text={noteText} width={860} lines={4} />
 				</div>
 				{#if buzzer}
 					<BuzzerPanel active={buzzerActive} {buzzed} results={reveal ? resultItems : undefined} />
@@ -475,6 +497,8 @@
 				{hint}
 				answerable={answering}
 				answer={answerText}
+				{hasNote}
+				note={noteText}
 				{shown}
 			/>
 		{/if}
@@ -583,6 +607,9 @@
 	.titled .body {
 		margin-top: 16px;
 	}
+	.titled .note {
+		margin-top: 20px;
+	}
 	.split {
 		display: grid;
 		min-height: 0;
@@ -625,6 +652,8 @@
 		display: flex;
 		min-width: 0;
 		flex: 1.35 1 0;
+		flex-direction: column;
+		gap: 32px;
 		align-items: center;
 		justify-content: center;
 		border-radius: 32px;
