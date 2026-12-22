@@ -24,6 +24,7 @@
 	import PlayerFace from './PlayerFace.svelte';
 	import ProductBoard from './ProductBoard.svelte';
 	import QuestionBoard from './QuestionBoard.svelte';
+	import ShownDrawing from './ShownDrawing.svelte';
 	import ResultTray, { type ResultItem } from './ResultTray.svelte';
 	import StepBodyMarkdown from '#lib/components/markdown/StepBodyMarkdown.svelte';
 	import TvHeader from './TvHeader.svelte';
@@ -32,10 +33,9 @@
 	import { optionLetter } from './options.js';
 	import { productView } from './product-view.js';
 	import {
-		distanceMeters,
-		formatMeters,
 		pickedBy,
 		plainAnswer,
+		playerAnswer,
 		shownOrder,
 		stepLayout,
 		toList,
@@ -148,12 +148,7 @@
 				})
 				.join(' ');
 		}
-		const point = layout === 'map' ? toPoint(value) : null;
-		if (point && mapAnswer) {
-			return formatMeters(distanceMeters(point, mapAnswer.correct_point), $locale);
-		}
-		const amount = step.input_kind === 'number' ? toNumber(value) : null;
-		return amount === null ? formatRevealValue(value) : number.format(amount);
+		return playerAnswer(step, value, $locale, mapAnswer?.correct_point);
 	};
 	const resultItems = $derived.by((): ResultItem[] => {
 		if (!reveal) return [];
@@ -260,11 +255,22 @@
 	const shown = $derived.by(() => {
 		if (reveal || !revealedSubmission) return undefined;
 		const player = playerMap.get(revealedSubmission.player_id);
-		return player ? { player, text: spoken(revealedSubmission.value) } : undefined;
+		if (!player) return undefined;
+		const { value } = revealedSubmission;
+		// Drawings and pins are shown themselves, not as text.
+		const text = layout === 'drawing' || (layout === 'map' && toPoint(value)) ? '' : spoken(value);
+		return { player, text, value };
 	});
+	const shownDrawing = $derived(layout === 'drawing' && !voting ? shown : undefined);
+	const shownBelow = $derived(shown && layout !== 'question' && layout !== 'drawing');
 	const visual = $derived(media?.type_ === 'image' || media?.type_ === 'video');
 	const mapMarkers = $derived(
-		(layout === 'map' ? results : []).flatMap((result) => {
+		(layout !== 'map'
+			? []
+			: shown
+				? [{ player_id: shown.player.id, value: shown.value }]
+				: results
+		).flatMap((result) => {
 			const player = playerMap.get(result.player_id);
 			const point = toPoint(result.value);
 			return player && point
@@ -309,7 +315,7 @@
 			{label}
 			number={round?.step_number}
 			total={round?.step_total}
-			seconds={layout === 'drawing' && !voting ? undefined : seconds}
+			seconds={layout === 'drawing' && !voting && !shownDrawing ? undefined : seconds}
 			duration={step.timer.seconds}
 			{paused}
 			{pill}
@@ -409,6 +415,12 @@
 						{/snippet}
 					{/snippet}
 				</ArtGrid>
+			{:else if shownDrawing}
+				<ShownDrawing
+					title={step.title}
+					drawing={shownDrawing.value}
+					player={shownDrawing.player}
+				/>
 			{:else}
 				<BusyScreen title={step.title} {seconds} total={step.timer.seconds} {paused}>
 					{#if step.body}
@@ -450,6 +462,7 @@
 				{hint}
 				answerable={answering}
 				answer={answerText}
+				{shown}
 			/>
 		{/if}
 
@@ -459,7 +472,7 @@
 				items={resultItems}
 				late={Boolean(product && !product.compare) && askedId === step.id}
 			/>
-		{:else if shown}
+		{:else if shownBelow}
 			<div class="shown">{@render submission()}</div>
 		{:else if !reveal && !voting && tray}
 			<AnswerTray
@@ -483,7 +496,7 @@
 		<div class="submission">
 			<PlayerFace player={shown.player} size={72} />
 			<p>{shown.player.name}</p>
-			<strong>{shown.text}</strong>
+			{#if shown.text}<strong>{shown.text}</strong>{/if}
 		</div>
 	{/if}
 {/snippet}

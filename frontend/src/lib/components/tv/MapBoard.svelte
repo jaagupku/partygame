@@ -28,6 +28,8 @@
 		if (reveal) timer = window.setTimeout(() => (pinsVisible = true), 1000);
 	});
 	onDestroy(() => clearTimeout(timer));
+	/** Before the reveal the only pin is one the host chose to show. */
+	const pins = $derived(pinsVisible || (!reveal && markers.length > 0));
 </script>
 
 <div class="board">
@@ -40,7 +42,7 @@
 			scoringAnswer={pinsVisible ? answer : null}
 			guessMarkers={markers}
 			showCorrect={pinsVisible}
-			showGuesses={pinsVisible}
+			showGuesses={pins}
 			showLines={pinsVisible}
 			fitRevealToGuesses={pinsVisible}
 			guessLabelMode="hover"

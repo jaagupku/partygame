@@ -30,6 +30,22 @@ export type ProductView = {
 	formatTick: (value: number) => string;
 };
 
+/** A guess in euros or kcal, or the name of the product someone picked. */
+export function productAnswer(step: RuntimeStepState, answer: unknown, locale: string): string {
+	if ((step.calorie_mode ?? step.price_mode) === 'compare') {
+		const cards = (step.calorie_mode ? step.calorie_products : step.price_products) ?? [];
+		return cards.find((card) => card.id === answer)?.title ?? '–';
+	}
+	return productFormat(step, locale)(Number(answer));
+}
+
+function productFormat(step: RuntimeStepState, locale: string) {
+	return new Intl.NumberFormat(
+		locale,
+		step.calorie_mode ? { maximumFractionDigits: 0 } : { style: 'currency', currency: 'EUR' }
+	).format;
+}
+
 /** Price and calorie questions in one shape, so both games share the same screens. */
 export function productView(
 	step: RuntimeStepState,
@@ -40,14 +56,13 @@ export function productView(
 	const calorie = Boolean(step.calorie_mode);
 	const compare = (step.calorie_mode ?? step.price_mode) === 'compare';
 	const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 0 });
-	const money = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
 	const wholeMoney = new Intl.NumberFormat(locale, {
 		style: 'currency',
 		currency: 'EUR',
 		minimumFractionDigits: 0,
 		maximumFractionDigits: 2
 	});
-	const format = calorie ? number.format : money.format;
+	const format = productFormat(step, locale);
 	const cards = (calorie ? step.calorie_products : step.price_products) ?? [];
 	const values = new Map<string, number>(
 		!reveal
@@ -69,7 +84,6 @@ export function productView(
 					Math.abs(Number(answer) - (step.calorie_reveal?.[0]?.kcal ?? NaN))
 				)
 			: rankPriceResults(step);
-	const title = (id: unknown) => cards.find((card) => card.id === id)?.title;
 	const perDrink = step.calorie_products?.[0]?.basis === '100ml';
 	return {
 		compare,
@@ -96,11 +110,7 @@ export function productView(
 				points: result.points,
 				value: value !== null && Number.isFinite(value) ? value : null,
 				choice: answered && compare ? String(result.answer) : null,
-				label: !answered
-					? '–'
-					: compare
-						? (title(result.answer) ?? '–')
-						: format(Number(result.answer))
+				label: answered ? productAnswer(step, result.answer, locale) : '–'
 			};
 		}),
 		format,

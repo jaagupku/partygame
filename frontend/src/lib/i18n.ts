@@ -130,6 +130,7 @@ const en = defineMessages({
 	hostPhone: {
 		round: (round: number) => `Round ${round}`,
 		answeredBy: (count: number, total: number) => `${count} of ${total}`,
+		stillWaiting: 'Still waiting for',
 		stopAnswers: 'Stop answers',
 		showAnswer: 'Show answer',
 		startVote: 'Start the vote',
@@ -1252,6 +1253,7 @@ const et: Messages = {
 	hostPhone: {
 		round: (round) => `Voor ${round}`,
 		answeredBy: (count, total) => `${count}/${total}`,
+		stillWaiting: 'Ootame veel',
 		stopAnswers: 'Lõpeta vastamine',
 		showAnswer: 'Näita vastust',
 		startVote: 'Alusta hääletust',
