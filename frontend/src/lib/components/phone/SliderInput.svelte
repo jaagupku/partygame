@@ -21,6 +21,10 @@
 	const label = (amount: number) =>
 		amount.toLocaleString($locale, { maximumFractionDigits: 6, useGrouping: max >= 10000 });
 	const text = $derived(label(number));
+	// Sized for the longest value the slider can reach, so it does not jump while dragging.
+	const chars = $derived(
+		Math.max(label(min).length, label(max).length) + (decimals ? decimals + 1 : 0)
+	);
 
 	function nudge(direction: -1 | 1) {
 		value = Number(Math.min(max, Math.max(min, number + direction * step)).toFixed(decimals));
@@ -37,9 +41,9 @@
 		>
 			<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" /></svg>
 		</button>
-		<output style:font-size={`${Math.min(112, 330 / Math.max(1, text.length * 0.95))}px`}>
-			{text}
-		</output>
+		<div class="value">
+			<output style:--chars={Math.max(chars, text.length)}>{text}</output>
+		</div>
 		<button
 			type="button"
 			disabled={disabled || number >= max}
@@ -101,8 +105,14 @@
 		stroke-width: 3;
 		stroke-linecap: round;
 	}
-	output {
+	.value {
 		min-width: 0;
+		flex: 1;
+		container-type: inline-size;
+		text-align: center;
+	}
+	output {
+		font-size: min(112px, calc(100cqw / (var(--chars) * 0.65)));
 		color: var(--party-primary-ink);
 		font-family: var(--font-display);
 		font-weight: 700;
