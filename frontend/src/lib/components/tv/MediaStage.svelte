@@ -134,7 +134,7 @@
 			>
 				{item.points === null ? '…' : formatPointsLabel(item.points)}
 			</p>
-			<p class="said">{item.sub || '–'}</p>
+			<p class="said">{item.sub ?? item.player.name}</p>
 		</div>
 	</li>
 {/snippet}

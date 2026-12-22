@@ -45,3 +45,39 @@ it('shows a drawing itself, but never before a vote on favourites is over', asyn
 	await view.rerender({ displayPhase: 'drawing_vote' });
 	expect(view.container.querySelector('[data-shown]')).toBeNull();
 });
+
+it.each([undefined, { type_: 'image', src: '/a.png', reveal: 'none' } as RuntimeMediaState])(
+	'shows that a buzz was right when the question has no written answer',
+	async (media) => {
+		const props = {
+			step: step({ input_kind: 'buzzer', evaluation_type: 'host_judged', media }),
+			players,
+			buzzedPlayerId: 'mari',
+			results: [] as StepResult[]
+		};
+		const view = render(StepScreen, props);
+		expect(view.container.querySelector('[data-accepted]')).toBeNull();
+		await view.rerender({
+			displayPhase: 'answer_reveal',
+			results: [
+				{ player_id: 'mari', value: null, points: 5 },
+				{ player_id: 'karl', value: null, points: 0 }
+			]
+		});
+		expect(view.container.querySelector('[data-accepted]')).toBeTruthy();
+		expect(screen.getAllByText('+5').length).toBe(2);
+		expect(screen.getByText('Karl')).toBeTruthy();
+		expect(screen.queryByText('?')).toBeNull();
+	}
+);
+
+it('keeps the question mark when nobody buzzed right', () => {
+	const view = render(StepScreen, {
+		step: step({ input_kind: 'buzzer', evaluation_type: 'host_judged' }),
+		players,
+		displayPhase: 'answer_reveal',
+		results: [{ player_id: 'mari', value: null, points: 0 }]
+	});
+	expect(view.container.querySelector('[data-accepted]')).toBeNull();
+	expect(screen.getByText('?')).toBeTruthy();
+});

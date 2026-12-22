@@ -184,6 +184,12 @@
 			})
 			.toSorted((a, b) => (b.points ?? 0) - (a.points ?? 0));
 	});
+	/** The buzz that scored. */
+	const accepted = $derived(
+		reveal && buzzer
+			? resultItems.find((item) => item.player.id === buzzedPlayerId && (item.points ?? 0) > 0)
+			: undefined
+	);
 	const rightCount = $derived(resultItems.filter((item) => (item.points ?? 0) > 0).length);
 	const resultLead = $derived.by(() => {
 		if (layout === 'map') return { count: '', text: $messages.tv.closestPin };
@@ -446,6 +452,8 @@
 						/>
 					{:else if answerText}
 						{@render spokenAnswer()}
+					{:else if accepted}
+						{@render check()}
 					{:else}
 						<p class="unknown">?</p>
 					{/if}
@@ -506,8 +514,18 @@
 		<div class="submission" data-buzzed={buzzed.id}>
 			<PlayerFace player={buzzed} size={96} />
 			<strong>{buzzed.name}</strong>
+			{#if accepted}
+				{@render check()}
+				<strong>{formatPointsLabel(accepted.points ?? 0)}</strong>
+			{/if}
 		</div>
 	{/if}
+{/snippet}
+
+{#snippet check()}
+	<svg class="check" viewBox="0 0 24 24" aria-hidden="true" data-accepted>
+		<path d="M4 12.5l5 5L20 6.5" />
+	</svg>
 {/snippet}
 
 {#snippet voters()}
@@ -613,6 +631,32 @@
 		font-size: 320px;
 		font-weight: 700;
 		line-height: 1;
+	}
+	.check {
+		width: 300px;
+		height: 300px;
+		flex-shrink: 0;
+		fill: none;
+		stroke: var(--party-primary-ink);
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-width: 2.8;
+		animation: check-in 420ms cubic-bezier(0.2, 0.95, 0.25, 1.3) both;
+	}
+	.submission .check {
+		width: 64px;
+		height: 64px;
+	}
+	@keyframes check-in {
+		from {
+			opacity: 0;
+			transform: scale(0.6);
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.check {
+			animation: none;
+		}
 	}
 	.shown {
 		display: flex;
