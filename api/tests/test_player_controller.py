@@ -1002,33 +1002,6 @@ async def test_collect_player_drafts_sends_to_local_hostless_player(monkeypatch)
 
 
 @pytest.mark.asyncio
-async def test_remove_deletes_custom_avatar_asset(monkeypatch):
-    lobby = schemas.Lobby(id="g1", join_code="ABCDE")
-    repo = FakeRepo(lobby)
-    repo.created_player = schemas.Player(
-        id="p1",
-        game_id="g1",
-        name="Alice",
-        avatar_kind="custom",
-        avatar_url="/api/v1/media/a1",
-        avatar_asset_id="a1",
-    )
-    deleted_assets: list[str] = []
-
-    class FakeStorage:
-        async def delete(self, asset_id: str):
-            deleted_assets.append(asset_id)
-
-    monkeypatch.setattr(player_service, "GameStateRepository", lambda redis: repo)
-    monkeypatch.setattr(player_service, "get_media_storage", lambda: FakeStorage())
-
-    await player_service.remove(redis=object(), lobby_id="g1", player_id="p1")
-
-    assert deleted_assets == ["a1"]
-    assert repo.created_player is None
-
-
-@pytest.mark.asyncio
 async def test_disconnect_refreshes_idle_ttl_when_last_player_leaves(monkeypatch):
     lobby = schemas.Lobby(id="g1", join_code="ABCDE", host_id="p1")
     player = schemas.Player(id="p1", game_id="g1", name="Host")

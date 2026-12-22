@@ -1,4 +1,5 @@
 import json
+import re
 from abc import ABC, abstractmethod
 from pathlib import Path
 from uuid import uuid4
@@ -7,6 +8,8 @@ from fastapi import HTTPException
 
 from partygame.core.config import settings
 from partygame.schemas import MediaAsset, MediaKind
+
+ASSET_ID_PATTERN = re.compile(r"[A-Za-z0-9_-]+")
 
 
 class MediaStorage(ABC):
@@ -76,22 +79,31 @@ class LocalFilesystemMediaStorage(MediaStorage):
         return asset
 
     async def get(self, asset_id: str) -> MediaAsset:
+        # IDs become file names, so anything that could leave the metadata folder is unknown.
+        if not ASSET_ID_PATTERN.fullmatch(asset_id):
+            raise HTTPException(status_code=404, detail="Media asset not found")
         path = self.metadata_dir / f"{asset_id}.json"
         if not path.exists():
             raise HTTPException(status_code=404, detail="Media asset not found")
         return MediaAsset.model_validate(json.loads(path.read_text(encoding="utf-8")))
 
     async def open(self, asset: MediaAsset) -> Path:
-        path = self.root / asset.storage_path
+        path = self._asset_path(asset)
         if not path.exists():
             raise HTTPException(status_code=404, detail="Media file not found")
         return path
 
     async def delete(self, asset_id: str):
         asset = await self.get(asset_id)
-        file_path = self.root / asset.storage_path
+        file_path = self._asset_path(asset)
         file_path.unlink(missing_ok=True)
         (self.metadata_dir / f"{asset_id}.json").unlink(missing_ok=True)
+
+    def _asset_path(self, asset: MediaAsset) -> Path:
+        path = self.root / asset.storage_path
+        if not path.resolve().is_relative_to(self.root.resolve()):
+            raise HTTPException(status_code=404, detail="Media file not found")
+        return path
 
     def build_public_url(self, asset_id: str) -> str:
         return f"{self.public_base}/{asset_id}"

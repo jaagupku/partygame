@@ -16,7 +16,6 @@ from partygame.core.config import settings
 from partygame.schemas import ConnectionStatus, Lobby, Player
 from partygame.schemas.events import Event
 from partygame.service.game import GameRuntimeService
-from partygame.service.media import get_media_storage
 from partygame.service.runtime import RuntimeTransitionScheduler
 from partygame.service.runtime.price_reveal import remaining_price_reveal_seconds
 from partygame.state import GameKeyFactory, GameStateRepository
@@ -92,16 +91,8 @@ async def remove(
     lobby_id: str,
     player_id: str,
 ):
-    repo = GameStateRepository(redis)
-    player = await repo.get_player(lobby_id, player_id)
-    if player is not None and player.avatar_kind == "custom" and player.avatar_asset_id:
-        storage = get_media_storage()
-        try:
-            await storage.delete(player.avatar_asset_id)
-        except HTTPException as error:
-            if error.status_code != 404:
-                raise
-    await repo.remove_player(lobby_id, player_id)
+    # Keep the avatar file: its ID comes from the client and may name someone else's media.
+    await GameStateRepository(redis).remove_player(lobby_id, player_id)
 
 
 async def create(

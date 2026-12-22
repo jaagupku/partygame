@@ -102,6 +102,48 @@ describe('map reveal lifecycle', () => {
 	});
 });
 
+it.each(['reveal', 'author'] as const)(
+	'shows names and band labels as plain text in %s tooltips',
+	async (mode) => {
+		const html = '<img src=x onerror=alert(1)>';
+		const leaflet = await import('leaflet');
+		const bind = vi.spyOn(leaflet.Layer.prototype, 'bindTooltip');
+		const view = render(MapPointEditor, {
+			mode,
+			correctPoint: { lat: 48.86, lng: 2.33 },
+			showCorrect: true,
+			showGuesses: true,
+			guessLabelMode: 'hover',
+			guessMarkers: [{ id: 'one', name: html, point: { lat: 59.4, lng: 24.7 } }],
+			scoringAnswer: {
+				correct_point: { lat: 48.86, lng: 2.33 },
+				scoring_mode: 'bands',
+				max_points: 10,
+				bands: [{ distance_m: 100000, points: 5, label: html }]
+			}
+		});
+		await vi.dynamicImportSettled();
+		await tick();
+		await vi.advanceTimersByTimeAsync(5000);
+
+		// Redraws replace layers, so only look at the ones still on the map.
+		const layers = new Set(
+			(bind.mock.contexts as (import('leaflet').Layer & { _map?: unknown })[]).filter(
+				(layer, i) => layer._map && String(bind.mock.calls[i][0]).includes('onerror')
+			)
+		);
+		// Guess and circle, plus the circle's drag handle while editing.
+		expect(layers.size).toBeGreaterThanOrEqual(mode === 'author' ? 3 : 2);
+		for (const layer of layers) {
+			layer.openTooltip();
+			const tooltip = layer.getTooltip()!.getElement()!;
+			expect(tooltip.textContent).toContain(html);
+			expect(tooltip.querySelector('img')).toBeNull();
+		}
+		view.unmount();
+	}
+);
+
 it('settles in the full answer reveal screen after a submission update', async () => {
 	const leaflet = await import('leaflet');
 	const fly = vi.spyOn(leaflet.Map.prototype, 'flyTo');

@@ -418,12 +418,15 @@
 				.marker([marker.point.lat, marker.point.lng], { icon: guessIcon(marker) })
 				.addTo(guessLayer);
 			if (correctPoint && effectiveGuessLabelMode !== 'none') {
-				guessMarker.bindTooltip(`${marker.name}: ${formatDistance(marker.point, correctPoint)}`, {
-					direction: 'top',
-					offset: [0, -26],
-					opacity: 0.92,
-					permanent: effectiveGuessLabelMode === 'always'
-				});
+				guessMarker.bindTooltip(
+					escapeHtml(`${marker.name}: ${formatDistance(marker.point, correctPoint)}`),
+					{
+						direction: 'top',
+						offset: [0, -26],
+						opacity: 0.92,
+						permanent: effectiveGuessLabelMode === 'always'
+					}
+				);
 			}
 			if (effectiveShowLines && correctPoint) {
 				leaflet
@@ -500,7 +503,7 @@
 					fillOpacity: 0.05
 				})
 				.addTo(scoringLayer)
-				.bindTooltip(radius.label, { sticky: true });
+				.bindTooltip(escapeHtml(radius.label), { sticky: true });
 			for (const labelPoint of showRadiusLabels
 				? labelPointsAroundDistance(center, radius.distance_m)
 				: []) {
@@ -520,7 +523,7 @@
 						icon: radiusHandleIcon(radius.color)
 					})
 					.addTo(scoringLayer)
-					.bindTooltip(radius.label, { direction: 'right', offset: [12, 0] });
+					.bindTooltip(escapeHtml(radius.label), { direction: 'right', offset: [12, 0] });
 				handle.on('drag', () => {
 					circle.setRadius(distanceFromHandle(center, handle));
 				});
@@ -837,6 +840,7 @@
 		);
 	}
 
+	// Leaflet writes tooltip and icon strings as HTML, so names and labels must go through this.
 	function escapeHtml(value: string) {
 		return value
 			.replaceAll('&', '&amp;')
