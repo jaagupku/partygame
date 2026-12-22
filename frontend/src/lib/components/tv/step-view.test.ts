@@ -3,6 +3,7 @@ import {
 	distanceMeters,
 	formatMeters,
 	pickedBy,
+	playerAnswer,
 	shownOrder,
 	stepLayout,
 	toList
@@ -82,5 +83,27 @@ describe('answers', () => {
 		expect(km).toBeLessThan(170);
 		expect(formatMeters(1234, 'en')).toBe('1.2 km');
 		expect(formatMeters(850, 'en')).toBe('850 m');
+	});
+});
+
+describe('playerAnswer', () => {
+	it('reads numbers, lists and pins the way people do', () => {
+		expect(playerAnswer(step({ input_kind: 'number' }), 12000, 'en')).toBe('12,000');
+		expect(playerAnswer(step({ input_kind: 'checkbox' }), ['a', 'b'], 'en')).toBe('a · b');
+		expect(playerAnswer(step({ input_kind: 'text' }), '', 'en')).toBe('–');
+		const map = step({ input_kind: 'map' });
+		expect(playerAnswer(map, { lat: 58, lng: 26 }, 'en')).toBe('58.00000, 26.00000');
+		expect(playerAnswer(map, { lat: 58, lng: 26 }, 'en', { lat: 59, lng: 26 })).toBe('111 km');
+	});
+
+	it('gives prices a currency and picked products their name', () => {
+		const price = step({ input_kind: 'number', price_mode: 'guess' });
+		expect(playerAnswer(price, 2.5, 'en')).toBe('€2.50');
+		const compare = step({
+			input_kind: 'radio',
+			calorie_mode: 'compare',
+			calorie_products: [{ id: '1', title: 'Apple' }] as RuntimeStepState['calorie_products']
+		});
+		expect(playerAnswer(compare, '1', 'en')).toBe('Apple');
 	});
 });

@@ -1,5 +1,6 @@
 import type { WaitingAction } from '#lib/waiting-players.js';
-import { isOptionRevealStep, isOrderingRevealStep } from '#lib/reveal-format.js';
+import { formatRevealValue, isOptionRevealStep, isOrderingRevealStep } from '#lib/reveal-format.js';
+import { productAnswer } from './product-view.js';
 
 export type StepLayout =
 	'drawing' | 'map' | 'product' | 'options' | 'order' | 'number' | 'media' | 'buzzer' | 'question';
@@ -115,6 +116,30 @@ export function formatMeters(meters: number, locale: string): string {
 	const km = meters >= 1000;
 	const value = km ? meters / 1000 : meters;
 	return `${new Intl.NumberFormat(locale, { maximumFractionDigits: km && value < 10 ? 1 : 0 }).format(value)} ${km ? 'km' : 'm'}`;
+}
+
+/** A player's answer as text. Pins read as the distance to the right place once that is known. */
+export function playerAnswer(
+	step: RuntimeStepState,
+	value: unknown,
+	locale: string,
+	place?: MapPoint | null
+): string {
+	if (value === null || value === undefined || value === '') return '–';
+	if (step.price_mode || step.calorie_mode) return productAnswer(step, value, locale);
+	if (step.input_kind === 'map') {
+		const point = toPoint(value);
+		return point && place
+			? formatMeters(distanceMeters(point, place), locale)
+			: formatRevealValue(point ?? value);
+	}
+	const amount = step.input_kind === 'number' ? toNumber(value) : null;
+	return amount === null
+		? formatRevealValue(value)
+		: new Intl.NumberFormat(locale, {
+				maximumFractionDigits: 6,
+				useGrouping: 'min2'
+			}).format(amount);
 }
 
 /** Text that shows right answers on the reveal instead of a board of its own. */
