@@ -8,7 +8,8 @@
 		DEFAULT_ZOOM_OUT_ORIGIN_Y,
 		DEFAULT_ZOOM_OUT_START,
 		getBlurCircleRadius,
-		getScaledImageBlurAmount
+		getScaledImageBlurAmount,
+		mapRevealProgress
 	} from '#lib/media/image-reveal.js';
 	import { getYouTubeMedia } from '#lib/media/youtube.js';
 	import { DEFAULT_COVER_COLOR } from '#lib/theme.js';
@@ -76,14 +77,6 @@
 	const covered = $derived(
 		image?.reveal === 'blur_circle' && image.blur_circle_background === 'solid'
 	);
-	const pictureStyle = $derived.by(() => {
-		if (covered) return 'visibility: hidden';
-		if (image?.reveal === 'blur_to_clear' || image?.reveal === 'blur_circle') {
-			return `filter: blur(${getScaledImageBlurAmount(blurAmount, previewWidth, previewHeight)}px)`;
-		}
-		return '';
-	});
-	const circleRadius = $derived(getBlurCircleRadius(circleSize, 0, previewWidth, previewHeight));
 	const curves = $derived({
 		none: null,
 		blur_to_clear: { key: 'blur_reveal_curve', label: $messages.editor.unblurSpeed },
@@ -91,6 +84,54 @@
 		zoom_out: { key: 'zoom_reveal_curve', label: $messages.editor.zoomSpeed }
 	} as const);
 	const curve = $derived(image ? curves[image.reveal as keyof typeof curves] : null);
+
+	/** The small picture plays the whole reveal in this time, whatever the timer says. */
+	const PLAY_MS = 3000;
+	const HOLD_MS = 800;
+	let playFrame = 0;
+	let playProgress = $state(0);
+	/** 0 is how the picture starts, 1 is fully revealed. */
+	const revealed = $derived(image && curve ? mapRevealProgress(playProgress, image[curve.key]) : 0);
+
+	function stopReveal() {
+		cancelAnimationFrame(playFrame);
+		playProgress = 0;
+	}
+
+	function playReveal() {
+		stopReveal();
+		const startedAt = performance.now();
+		const tick = (now: number) => {
+			const elapsed = now - startedAt;
+			if (elapsed >= PLAY_MS + HOLD_MS) {
+				stopReveal();
+				return;
+			}
+			playProgress = Math.min(1, Math.max(0, elapsed / PLAY_MS));
+			playFrame = requestAnimationFrame(tick);
+		};
+		playFrame = requestAnimationFrame(tick);
+	}
+
+	$effect(() => {
+		// Another picture or another kind of reveal starts from its own beginning.
+		image?.src;
+		image?.reveal;
+		return stopReveal;
+	});
+
+	const pictureStyle = $derived.by(() => {
+		if (covered) return 'visibility: hidden';
+		if (image?.reveal === 'blur_to_clear' || image?.reveal === 'blur_circle') {
+			const blur = getScaledImageBlurAmount(blurAmount, previewWidth, previewHeight);
+			return `filter: blur(${image.reveal === 'blur_to_clear' ? blur * (1 - revealed) : blur}px)`;
+		}
+		return '';
+	});
+	const circleRadius = $derived(
+		getBlurCircleRadius(circleSize, revealed, previewWidth, previewHeight)
+	);
+	const shownZoom = $derived(1 + (zoom - 1) * (1 - revealed));
 
 	function setFocus(event: MouseEvent & { currentTarget: HTMLElement }) {
 		if (!image) return;
@@ -174,7 +215,7 @@
 		</div>
 		{#if image.src.trim()}
 			<div class={['settings', { plain: image.reveal === 'none' }]}>
-				<!-- Shows how the picture starts. -->
+				<!-- Shows how the picture starts, and plays the reveal when asked to. -->
 				{#if image.reveal === 'zoom_out'}
 					<button
 						type="button"
@@ -186,13 +227,13 @@
 						onclick={setFocus}
 					>
 						<img src={image.src} alt={step.title} />
-						<!-- What the TV shows at first. -->
+						<!-- What the TV shows. -->
 						<span
 							class="window"
-							style:width={`${100 / zoom}%`}
-							style:height={`${100 / zoom}%`}
-							style:left={`${focusX * (1 - 1 / zoom)}%`}
-							style:top={`${focusY * (1 - 1 / zoom)}%`}
+							style:width={`${100 / shownZoom}%`}
+							style:height={`${100 / shownZoom}%`}
+							style:left={`${focusX * (1 - 1 / shownZoom)}%`}
+							style:top={`${focusY * (1 - 1 / shownZoom)}%`}
 						></span>
 					</button>
 				{:else}
@@ -305,7 +346,12 @@
 			</div>
 		{/if}
 		{#if showAdvancedFields && curve}
-			<RevealCurveEditor media={image} curveKey={curve.key} label={curve.label} />
+			<RevealCurveEditor
+				media={image}
+				curveKey={curve.key}
+				label={curve.label}
+				onplay={playReveal}
+			/>
 		{/if}
 	{:else if media.src.trim()}
 		{#if media.type_ === 'audio'}

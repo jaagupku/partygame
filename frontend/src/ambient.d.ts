@@ -379,6 +379,7 @@ type RuntimeImageMediaState = {
 	zoom_start?: number;
 	zoom_origin_x?: number;
 	zoom_origin_y?: number;
+	playback_revision?: number;
 	reveal_state: string;
 	reveal_started_at?: number;
 	reveal_elapsed_seconds: number;

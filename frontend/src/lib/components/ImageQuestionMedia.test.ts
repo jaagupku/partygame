@@ -98,4 +98,49 @@ describe('image reveal pause rendering', () => {
 			expect(progress()).toBeCloseTo(0.325);
 		}
 	);
+
+	it('starts over when the editor preview restarts its timer', async () => {
+		let now = 110_000;
+		vi.spyOn(Date, 'now').mockImplementation(() => now);
+		vi.stubGlobal(
+			'requestAnimationFrame',
+			vi.fn(() => 1)
+		);
+		vi.stubGlobal('cancelAnimationFrame', vi.fn());
+		vi.stubGlobal(
+			'ResizeObserver',
+			class {
+				observe() {}
+				unobserve() {}
+				disconnect() {}
+			}
+		);
+		const preview = (startedAt: number): RuntimeStepState => ({
+			id: 'one',
+			title: 'Image',
+			input_kind: 'buzzer',
+			input_enabled: true,
+			input_options: [],
+			evaluation_type: 'host_judged',
+			evaluation_points: 1,
+			media: {
+				type_: 'image',
+				src: '/test.png',
+				paused: false,
+				loop: false,
+				reveal: 'blur_to_clear',
+				playback_revision: startedAt,
+				reveal_state: 'running',
+				reveal_elapsed_seconds: 0
+			},
+			timer: { enforced: false, seconds: 20, ends_at: startedAt + 20 }
+		});
+		const view = render(ImageQuestionMedia, { step: preview(100) });
+		await tick();
+		const frame = view.container.querySelector<HTMLElement>('.media-frame')!;
+		const progress = () => Number(frame.style.getPropertyValue('--reveal-progress'));
+		expect(progress()).toBeCloseTo(0.5);
+		await view.rerender({ step: preview(110) });
+		expect(progress()).toBeCloseTo(0);
+	});
 });

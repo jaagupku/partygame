@@ -10,9 +10,11 @@
 		media: ImageMediaDefinition;
 		curveKey: CurveKey;
 		label: string;
+		/** Shows the reveal at this speed. */
+		onplay: () => void;
 	};
 
-	let { media, curveKey, label }: Props = $props();
+	let { media, curveKey, label, onplay }: Props = $props();
 	let activeHandle = $state<0 | 1 | null>(null);
 	let graphElement = $state<SVGSVGElement | null>(null);
 
@@ -26,6 +28,7 @@
 
 	function setCurve(nextCurve: RevealCurve | undefined) {
 		media[curveKey] = nextCurve;
+		onplay();
 	}
 
 	function updateCurveValue(index: number, value: number) {
@@ -145,10 +148,16 @@
 	</svg>
 	<div class="numbers">
 		<b>{label}</b>
-		<button class="ed-btn ghost small" type="button" onclick={resetCurve}>
-			<iconify-icon icon="fluent:arrow-counterclockwise-16-filled"></iconify-icon>
-			{$messages.editor.reset}
-		</button>
+		<div class="actions">
+			<button class="ed-btn ghost small" type="button" onclick={onplay}>
+				<iconify-icon icon="fluent:play-16-filled"></iconify-icon>
+				{$messages.hostPhone.play}
+			</button>
+			<button class="ed-btn ghost small" type="button" onclick={resetCurve}>
+				<iconify-icon icon="fluent:arrow-counterclockwise-16-filled"></iconify-icon>
+				{$messages.editor.reset}
+			</button>
+		</div>
 		{#each DEFAULT_REVEAL_CURVE as _, index (index)}
 			<NumberField
 				label={['X1', 'Y1', 'X2', 'Y2'][index]}
@@ -201,8 +210,10 @@
 		gap: 6px 8px;
 		grid-template-columns: 1fr 1fr;
 	}
-	.numbers button {
-		justify-self: end;
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: end;
 	}
 	b {
 		font-weight: 600;

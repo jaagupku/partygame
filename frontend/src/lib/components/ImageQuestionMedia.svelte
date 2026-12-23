@@ -69,7 +69,7 @@
 		// Sample on frames and runtime updates so resuming uses a fresh clock.
 		nowMs;
 		revealProgress = trackRevealProgress(
-			`${step.id}:${imageMedia?.src ?? ''}`,
+			`${step.id}:${imageMedia?.src ?? ''}:${imageMedia?.playback_revision ?? 0}`,
 			revealState,
 			getImageRevealProgress(step, Date.now())
 		);

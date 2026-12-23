@@ -397,6 +397,8 @@ function buildRuntimePreviewMedia(media: StepMediaDefinition): RuntimeMediaState
 		return {
 			...sharedState,
 			type_: 'image',
+			// Every edit restarts the timer, so the reveal has to start over with it.
+			playback_revision: Date.now(),
 			blur_amount: media.blur_amount,
 			blur_circle_start_size: media.blur_circle_start_size,
 			blur_circle_background: media.blur_circle_background,
