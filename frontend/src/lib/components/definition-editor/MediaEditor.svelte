@@ -277,7 +277,7 @@
 							label={$messages.editor.blurAtStart}
 							shown={`${Math.round(blurAmount)} px`}
 							min={0}
-							max={96}
+							max={80}
 							step={1}
 							value={blurAmount}
 							oninput={(value) => (image.blur_amount = value)}
