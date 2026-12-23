@@ -8,6 +8,7 @@
 		DEFAULT_ZOOM_OUT_ORIGIN_Y,
 		DEFAULT_ZOOM_OUT_START,
 		getBlurCircleRadius,
+		getRemainingBlurAmount,
 		getScaledImageBlurAmount,
 		mapRevealProgress
 	} from '#lib/media/image-reveal.js';
@@ -123,8 +124,11 @@
 	const pictureStyle = $derived.by(() => {
 		if (covered) return 'visibility: hidden';
 		if (image?.reveal === 'blur_to_clear' || image?.reveal === 'blur_circle') {
-			const blur = getScaledImageBlurAmount(blurAmount, previewWidth, previewHeight);
-			return `filter: blur(${image.reveal === 'blur_to_clear' ? blur * (1 - revealed) : blur}px)`;
+			const blur =
+				image.reveal === 'blur_to_clear'
+					? getRemainingBlurAmount(blurAmount, revealed)
+					: blurAmount;
+			return `filter: blur(${getScaledImageBlurAmount(blur, previewWidth, previewHeight)}px)`;
 		}
 		return '';
 	});

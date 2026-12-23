@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
 	createRevealProgressTracker,
 	getImageRevealProgress,
+	getRemainingBlurAmount,
 	mapRevealProgress,
 	normalizeRevealCurve
 } from './image-reveal';
@@ -21,6 +22,21 @@ describe('image reveal curves', () => {
 	it('maps progress through non-linear cubic-bezier curves', () => {
 		expect(mapRevealProgress(0.25, [0.5, 0, 1, 1])).toBeLessThan(0.25);
 		expect(mapRevealProgress(0.75, [0, 0, 0.5, 1])).toBeGreaterThan(0.75);
+	});
+});
+
+describe('remaining blur', () => {
+	it.each([18, 60])('goes from %s px to none, falling by the same share each step', (amount) => {
+		const at = (progress: number) => getRemainingBlurAmount(amount, progress);
+		expect(at(0)).toBeCloseTo(amount);
+		expect(at(1)).toBe(0);
+		const share = (at(0.25) + 1) / (at(0) + 1);
+		expect((at(0.5) + 1) / (at(0.25) + 1)).toBeCloseTo(share);
+		expect((at(1) + 1) / (at(0.75) + 1)).toBeCloseTo(share);
+	});
+
+	it('stays clear when there is no blur', () => {
+		expect(getRemainingBlurAmount(0, 0.5)).toBe(0);
 	});
 });
 

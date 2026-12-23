@@ -9,6 +9,7 @@
 		DEFAULT_ZOOM_OUT_START,
 		getBlurCircleRadius,
 		getImageRevealProgress,
+		getRemainingBlurAmount,
 		createRevealProgressTracker,
 		mapRevealProgress,
 		getScaledImageBlurAmount
@@ -111,7 +112,11 @@
 			return '';
 		}
 		if (imageMedia.reveal === 'blur_to_clear') {
-			const blur = scaledBlurAmount * (1 - blurRevealProgress);
+			const blur = getScaledImageBlurAmount(
+				getRemainingBlurAmount(blurAmount, blurRevealProgress),
+				imageWrapWidth,
+				imageWrapHeight
+			);
 			return `filter: blur(${blur}px); transform: none;`;
 		}
 		if (imageMedia.reveal === 'zoom_out') {

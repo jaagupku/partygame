@@ -80,6 +80,16 @@ export function getScaledImageBlurAmount(
 	return blurAmount * (minDimension / IMAGE_BLUR_REFERENCE_SIZE);
 }
 
+/**
+ * How much blur is left at this point of the reveal. The eye notices each halving
+ * of the blur about equally, so it falls on a log scale: taking away the same number
+ * of pixels each second would look stuck and then clear all at once. The added pixel
+ * lets it reach zero, and was the most even of the values tried on photos.
+ */
+export function getRemainingBlurAmount(blurAmount: number, progress: number): number {
+	return Math.max(0, (blurAmount + 1) ** (1 - clampProgress(progress)) - 1);
+}
+
 export function getBlurCircleRadius(
 	startSize: number,
 	progress: number,

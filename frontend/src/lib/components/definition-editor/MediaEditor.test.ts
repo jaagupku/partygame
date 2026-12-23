@@ -61,8 +61,8 @@ describe('reveal in the small picture', () => {
 		expect(blur()).toBe(20);
 		await fireEvent.click(screen.getByRole('button', { name: 'Play' }));
 		await at(1500);
-		expect(blur()).toBeGreaterThan(17);
-		expect(blur()).toBeLessThan(20);
+		expect(blur()).toBeGreaterThan(14);
+		expect(blur()).toBeLessThan(17);
 		await at(3000);
 		expect(blur()).toBe(0);
 		await at(3800);
