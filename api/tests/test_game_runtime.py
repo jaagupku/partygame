@@ -2316,3 +2316,20 @@ async def test_drawing_vote_can_change_until_voting_closes():
     assert not (await service.submit_drawing_vote(lobby, "p1", "drawing:1"))[1]
     snapshot = await service.build_snapshot(lobby)
     assert [item.vote_count for item in snapshot.drawing_items] == [0, 1, 2]
+
+
+@pytest.mark.asyncio
+async def test_snapshot_tells_the_tv_to_show_the_body_large():
+    class ClueProvider(MixedDefinitionProvider):
+        async def load(self, definition_id: str) -> GameDefinition:
+            definition = await super().load(definition_id)
+            step = definition.rounds[0].steps[0]
+            step.body, step.body_large = "🍲🎁", True
+            return definition
+
+    for provider, large in ((MixedDefinitionProvider(), False), (ClueProvider(), True)):
+        service = GameRuntimeService(repo=FakeRepo(), definition_provider=provider)
+        lobby = Lobby(id="g1", join_code="ABCDE", definition_id="quiz_demo", host_enabled=True)
+        await service.start_game(lobby)
+        snapshot = await service.build_snapshot(lobby)
+        assert snapshot.active_step.body_large is large

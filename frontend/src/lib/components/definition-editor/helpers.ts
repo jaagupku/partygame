@@ -900,11 +900,17 @@ export function getRevealNote(step: StepDefinition): string {
 	return step.evaluation.type_ === 'none' ? '' : (step.reveal_note?.trim() ?? '');
 }
 
+/** Only a buzzer question without media has room for its text in the middle of the TV. */
+export function canEnlargeBody(step: StepDefinition): boolean {
+	return step.player_input.kind === 'buzzer' && !step.media && Boolean(step.body?.trim());
+}
+
 export function buildRuntimePreviewStep(step: StepDefinition): RuntimeStepState {
 	return {
 		id: step.id,
 		title: step.title,
 		body: step.body,
+		body_large: step.body_large,
 		has_reveal_note: Boolean(getRevealNote(step)),
 		evaluation_type: step.evaluation.type_,
 		evaluation_points: step.evaluation.points,

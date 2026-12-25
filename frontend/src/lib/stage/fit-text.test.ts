@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countLines, fitText } from './fit-text';
+import { countLines, fitMarkdown, fitText } from './fit-text';
 
 const sizes = [72, 56, 40, 30];
 
@@ -22,5 +22,22 @@ describe('fitText', () => {
 
 	it('falls back to the smallest size when nothing fits', () => {
 		expect(fitText(['x'.repeat(400)], { width: 200, height: 60 }, sizes)).toBe(30);
+	});
+});
+
+describe('fitMarkdown', () => {
+	const box = { width: 900, height: 400 };
+	const large = [200, 160, 104, 88, 72, 60, 52, 34];
+
+	it('counts a joined emoji and a flag once', () => {
+		expect(fitMarkdown('👨‍🍳🍲🧙‍♂️🎁', box, large)).toBe(160);
+		expect(fitMarkdown('🇪🇪🇫🇮', box, large)).toBe(200);
+	});
+
+	it('fits all lines together, headings at their own size', () => {
+		const one = fitMarkdown('Soup', box, large);
+		const three = fitMarkdown('Soup\n\nSoup\n\nSoup', box, large);
+		expect(three).toBeLessThan(one);
+		expect(fitMarkdown('# Soup\n\nSoup\n\nSoup', box, large)).toBeLessThan(three);
 	});
 });

@@ -8,8 +8,16 @@ function letterWidth(letter: string) {
 	return /[\p{Lu}0-9]/u.test(letter) ? 0.7 : 0.6;
 }
 
-const wordWidth = (word: string) =>
-	[...word].reduce((total, letter) => total + letterWidth(letter), 0);
+/** One emoji as seen: joined ones (a cook is a person and a pan) and flags count once. */
+const EMOJI =
+	/\p{Regional_Indicator}{2}|\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*(?:\u200D\p{Extended_Pictographic}[\uFE0F\p{Emoji_Modifier}]*)*/gu;
+const EMOJI_WIDTH = 1.25;
+
+function wordWidth(word: string) {
+	const letters = word.replace(EMOJI, '');
+	const emojis = letters === word ? 0 : word.match(EMOJI)!.length;
+	return [...letters].reduce((total, letter) => total + letterWidth(letter), emojis * EMOJI_WIDTH);
+}
 
 /** Lines the text wraps to; words wider than the box break across lines. */
 export function countLines(text: string, size: number, width: number) {
@@ -47,5 +55,39 @@ export function fitText(
 				return !breaksWord(text, size, width) && lines <= maxLines && lines * size * 1.1 <= height;
 			})
 		) ?? sizes[sizes.length - 1]
+	);
+}
+
+const HEADING_SCALE = [1, 1.9, 1.55, 1.28];
+
+/** The largest size at which a few lines of Markdown fit a box together. */
+export function fitMarkdown(
+	source: string,
+	{ width, height }: { width: number; height: number },
+	sizes: number[]
+) {
+	const lines = source
+		.split('\n')
+		.filter((line) => line.trim())
+		.map((line) => {
+			const [, mark = '', text = ''] =
+				/^\s*(#{1,6}\s|[-*+]\s|\d+\.\s|>\s?)?(.*)$/u.exec(line) ?? [];
+			return {
+				text: text.replace(/\*\*|__/g, ''),
+				scale: mark.startsWith('#') ? (HEADING_SCALE[mark.trim().length] ?? 1) : 1,
+				// Bullets and quotes start further in.
+				indent: mark && !mark.startsWith('#') ? 1.45 : 0
+			};
+		});
+	return (
+		sizes.find((size) => {
+			let used = (lines.length - 1) * 0.45 * size;
+			for (const { text, scale, indent } of lines) {
+				const room = width - indent * size;
+				if (room <= 0 || breaksWord(text, size * scale, room)) return false;
+				used += countLines(text, size * scale, room) * size * scale * 1.2;
+			}
+			return used <= height;
+		}) ?? sizes[sizes.length - 1]
 	);
 }

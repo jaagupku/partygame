@@ -4,6 +4,7 @@
 	import AnswerSection from './AnswerSection.svelte';
 	import EditorMenu from './EditorMenu.svelte';
 	import FormSection from './FormSection.svelte';
+	import { canEnlargeBody } from './helpers';
 	import MarkdownBodyEditor from './MarkdownBodyEditor.svelte';
 	import MediaEditor from './MediaEditor.svelte';
 	import ScoringSection from './ScoringSection.svelte';
@@ -203,6 +204,13 @@
 						if (event.key === 'Enter') event.preventDefault();
 					}}></textarea>
 				<MarkdownBodyEditor {step} />
+				{#if canEnlargeBody(step)}
+					<Switch
+						label={$messages.editor.bodyLarge}
+						checked={step.body_large ?? false}
+						onchange={(on) => (step.body_large = on)}
+					/>
+				{/if}
 				{#if showAdvancedFields}
 					<label class="ed-field">
 						<span class="ed-label">{$messages.editor.questionId}</span>

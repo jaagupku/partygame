@@ -78,6 +78,23 @@ describe('game editor', () => {
 		expect(sent()[0].rounds[0].steps[0].reveal_note).toBeUndefined();
 	});
 
+	it('offers large text only where the TV has room for it', async () => {
+		const quiz = game();
+		const [first, second] = quiz.rounds[0].steps;
+		first.body = second.body = '🍲🎁';
+		second.player_input.kind = 'buzzer';
+		first.body_large = true;
+		answer = (_url, init) => Response.json(init?.body ? JSON.parse(String(init.body)) : quiz);
+		await open();
+		await click('Second');
+		await fireEvent.click(screen.getByRole('switch', { name: 'Show text large' }));
+		await click('Save');
+		await waitFor(() => expect(sent()).toHaveLength(1));
+		const [savedFirst, savedSecond] = sent()[0].rounds[0].steps;
+		expect(savedSecond.body_large).toBe(true);
+		expect(savedFirst.body_large).toBeUndefined();
+	});
+
 	it('opens a question from the overview and undoes a change to it', async () => {
 		await open();
 		const undo = screen.getByRole('button', { name: 'Undo' }) as HTMLButtonElement;

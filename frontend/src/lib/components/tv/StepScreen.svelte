@@ -15,6 +15,7 @@
 	import BusyScreen from './BusyScreen.svelte';
 	import BuzzerPanel from './BuzzerPanel.svelte';
 	import ChoiceBoard from './ChoiceBoard.svelte';
+	import LargeBody from './LargeBody.svelte';
 	import ImageQuestionMedia from '#lib/components/ImageQuestionMedia.svelte';
 	import MapBoard from './MapBoard.svelte';
 	import MediaStage from './MediaStage.svelte';
@@ -31,6 +32,7 @@
 	import TvHeader from './TvHeader.svelte';
 	import TvTitle from './TvTitle.svelte';
 	import VideoQuestionMedia from '#lib/components/VideoQuestionMedia.svelte';
+	import { fitText } from '#lib/stage/fit-text.js';
 	import { optionLetter } from './options.js';
 	import { productView } from './product-view.js';
 	import {
@@ -99,6 +101,10 @@
 	const buzzed = $derived(buzzedPlayerId ? playerMap.get(buzzedPlayerId) : undefined);
 	const pauseMedia = $derived(Boolean(media?.paused) || (buzzer && !buzzerActive));
 	const resumeMedia = $derived(Boolean(media) && !media?.paused && (!buzzer || buzzerActive));
+	/** The question's text takes the place of the question mark. */
+	const largeBody = $derived(
+		step.body_large && layout === 'buzzer' && !media ? (step.body?.trim() ?? '') : ''
+	);
 	const number = $derived(
 		new Intl.NumberFormat($locale, { maximumFractionDigits: 6, useGrouping: 'min2' })
 	);
@@ -195,6 +201,13 @@
 		reveal && buzzer
 			? resultItems.find((item) => item.player.id === buzzedPlayerId && (item.points ?? 0) > 0)
 			: undefined
+	);
+	/** What the answer, or the tick for a right buzz, and the note leave for the large text. */
+	const largeBodyHeight = $derived(
+		400 - (answerText ? 160 : accepted ? 170 : 0) - (noteText ? 130 : 0)
+	);
+	const largeAnswerSize = $derived(
+		fitText([answerText], { width: 860, height: 130, maxLines: 2 }, [96, 80, 64, 52, 44])
 	);
 	const rightCount = $derived(resultItems.filter((item) => (item.points ?? 0) > 0).length);
 	const resultLead = $derived.by(() => {
@@ -463,12 +476,15 @@
 		{:else if layout === 'buzzer'}
 			<div class="titled">
 				<TvTitle title={step.title} {kicker} />
-				{#if step.body}
+				{#if step.body && !largeBody}
 					<div class="body"><StepBodyMarkdown source={step.body} stageVariant /></div>
 				{/if}
 			</div>
 			<div class="sound">
-				<div class="panel">
+				<div class="panel" class:clue={largeBody}>
+					{#if largeBody}
+						<LargeBody source={largeBody} width={900} height={largeBodyHeight} />
+					{/if}
 					{#if media?.type_ === 'audio'}
 						<AudioWave
 							{media}
@@ -480,10 +496,10 @@
 						{@render spokenAnswer()}
 					{:else if accepted}
 						{@render check()}
-					{:else}
+					{:else if !largeBody}
 						<p class="unknown">?</p>
 					{/if}
-					<RevealNote text={noteText} width={860} lines={4} />
+					<RevealNote text={noteText} width={860} lines={largeBody ? 2 : 4} />
 				</div>
 				{#if buzzer}
 					<BuzzerPanel active={buzzerActive} {buzzed} results={reveal ? resultItems : undefined} />
@@ -525,7 +541,14 @@
 {/if}
 
 {#snippet spokenAnswer()}
-	<p class="spoken" class:long={answerText.length > 22} data-answer>{answerText}</p>
+	<p
+		class="spoken"
+		class:long={answerText.length > 22}
+		style:font-size={largeBody ? `${largeAnswerSize}px` : undefined}
+		data-answer
+	>
+		{answerText}
+	</p>
 {/snippet}
 
 {#snippet submission()}
@@ -660,7 +683,12 @@
 		background: var(--party-surface);
 		padding: 48px;
 	}
+	.clue {
+		gap: 24px;
+		text-align: center;
+	}
 	.spoken {
+		flex-shrink: 0;
 		color: var(--party-primary-ink);
 		font-family: var(--font-display);
 		font-size: 96px;
@@ -688,6 +716,10 @@
 		stroke-linejoin: round;
 		stroke-width: 2.8;
 		animation: check-in 420ms cubic-bezier(0.2, 0.95, 0.25, 1.3) both;
+	}
+	.clue .check {
+		width: 140px;
+		height: 140px;
 	}
 	.submission .check {
 		width: 64px;

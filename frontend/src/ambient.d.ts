@@ -215,6 +215,8 @@ type StepDefinition = {
 	id: string;
 	title: string;
 	body?: string;
+	/** Shows the text large in place of the question mark on the TV. */
+	body_large?: boolean;
 	/** Shown with the answer, never before it. */
 	reveal_note?: string;
 	media?: StepMediaDefinition;
@@ -449,6 +451,7 @@ type RuntimeStepState = {
 	id: string;
 	title: string;
 	body?: string;
+	body_large?: boolean;
 	has_reveal_note?: boolean;
 	evaluation_type: string;
 	evaluation_points: number;

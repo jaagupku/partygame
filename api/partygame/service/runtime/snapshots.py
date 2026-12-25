@@ -323,6 +323,7 @@ class SnapshotBuilder:
             id=step.id,
             title=step.title,
             body=step.body,
+            body_large=step.body_large,
             has_reveal_note=await self._reveal_note(lobby, step) is not None,
             evaluation_type=str(evaluation_type),
             evaluation_points=step.evaluation.points,

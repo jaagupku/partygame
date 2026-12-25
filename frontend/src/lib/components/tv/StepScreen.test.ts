@@ -103,3 +103,31 @@ it('keeps room for a note and fills it only on the reveal', async () => {
 	expect(view.container.querySelector('[data-correct="true"]')?.textContent).toContain(options[0]);
 	expect(view.container.querySelector<HTMLElement>('.room')!.style.height).toBe(height);
 });
+
+it('shows the text large in place of the question mark, and keeps it beside the answer', async () => {
+	const view = render(StepScreen, {
+		step: step({
+			input_kind: 'buzzer',
+			evaluation_type: 'host_judged',
+			body: '🍲🎁',
+			body_large: true
+		}),
+		players
+	});
+	const large = () => view.container.querySelector('.panel [data-large-body]');
+	expect(large()?.textContent).toContain('🍲🎁');
+	expect(screen.getAllByText('🍲🎁')).toHaveLength(1);
+	expect(screen.queryByText('?')).toBeNull();
+	await view.rerender({ displayPhase: 'answer_reveal', revealedAnswer: { value: 'Ahjualune' } });
+	expect(large()).toBeTruthy();
+	expect(view.container.querySelector('[data-answer]')?.textContent).toContain('Ahjualune');
+});
+
+it('keeps the question mark when the text is not set to be large', () => {
+	const view = render(StepScreen, {
+		step: step({ input_kind: 'buzzer', body: '🍲🎁' }),
+		players
+	});
+	expect(screen.getByText('?')).toBeTruthy();
+	expect(view.container.querySelector('[data-large-body]')).toBeNull();
+});

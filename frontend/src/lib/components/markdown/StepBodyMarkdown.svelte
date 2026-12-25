@@ -7,9 +7,11 @@
 	type Props = {
 		source?: string;
 		stageVariant?: boolean;
+		/** Takes the text size of the element around it. */
+		inheritSize?: boolean;
 	};
 
-	let { source = '', stageVariant = false }: Props = $props();
+	let { source = '', stageVariant = false, inheritSize = false }: Props = $props();
 
 	const markdownOptions = {
 		gfm: true,
@@ -24,7 +26,12 @@
 	};
 </script>
 
-<div class={`step-body-markdown ${stageVariant ? 'text-[34px] leading-snug' : 'text-lg'}`}>
+<div
+	class={[
+		'step-body-markdown',
+		!inheritSize && (stageVariant ? 'text-[34px] leading-snug' : 'text-lg')
+	]}
+>
 	<SvelteMarkdown {source} options={markdownOptions} {renderers} />
 </div>
 

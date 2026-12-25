@@ -257,6 +257,7 @@ class RuntimeStepState(BaseModel):
     id: str
     title: str
     body: str | None = None
+    body_large: bool = False
     # Lets the TV keep room for the note without knowing it.
     has_reveal_note: bool = False
     evaluation_type: str = ""
