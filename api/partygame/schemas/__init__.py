@@ -90,6 +90,7 @@ from .lobby import (
     JoinRequest,
     Lobby,
     Player,
+    UpdatePlayerProfile,
 )
 from .media import MediaAsset, MediaKind
 from .stats import GameStatSummary, GameStatSummaryList
@@ -186,6 +187,7 @@ __all__ = (
     "SubmissionsUpdatedEvent",
     "TimerDefinition",
     "ToggleEndGameAutoplayEvent",
+    "UpdatePlayerProfile",
     "UpdateScoreEvent",
     "UserPublic",
 )

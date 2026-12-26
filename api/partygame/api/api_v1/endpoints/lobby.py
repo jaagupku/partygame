@@ -83,6 +83,23 @@ async def join_lobby(
     return schemas.ConnectedToLobby(player=joined_player, lobby=lobby)
 
 
+@router.put("/{game_id}/players/{player_id}", response_model=schemas.Player)
+async def update_player_profile(
+    game_id: str,
+    player_id: str,
+    request: Request,
+    profile: schemas.UpdatePlayerProfile,
+    redis: Redis = Depends(deps.get_redis),
+):
+    if not await GameStateRepository(redis).verify_connection_token(
+        game_id, request.cookies.get(connection_cookie_name(game_id, player=True)), player_id
+    ):
+        raise HTTPException(
+            status_code=403, detail="Player connection does not belong to this browser"
+        )
+    return await service.player.update_profile(redis, game_id, player_id, profile)
+
+
 @router.post("/create", response_model=schemas.Lobby)
 async def create_lobby(
     request: Request,

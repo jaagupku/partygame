@@ -42,6 +42,16 @@ export function getAvatarPreset(key?: string | null): AvatarPreset | undefined {
 	return AVATAR_PRESETS.find((preset) => preset.key === key);
 }
 
+export function presetProfile(name: string, key: string): LocalPlayerProfile {
+	return {
+		name,
+		avatar_kind: 'preset',
+		avatar_preset_key: getAvatarPreset(key)?.key ?? DEFAULT_AVATAR_PRESET_KEY,
+		avatar_url: null,
+		avatar_asset_id: null
+	};
+}
+
 export function getAvatarSrc(
 	avatarKind?: string | null,
 	avatarPresetKey?: string | null,
@@ -77,6 +87,16 @@ export function normalizePlayerProfile(
 		avatar_url: null,
 		avatar_asset_id: null
 	};
+}
+
+export function playerToProfile(player: Player): LocalPlayerProfile {
+	return normalizePlayerProfile({
+		name: player.name,
+		avatar_kind: player.avatar_kind,
+		avatar_preset_key: player.avatar_preset_key,
+		avatar_url: player.avatar_url,
+		avatar_asset_id: player.avatar_asset_id
+	});
 }
 
 /** The same player gets the same colour on every screen; tells apart players who share an animal. */

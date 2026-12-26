@@ -134,6 +134,18 @@ class GameStateRepository:
         await self.register_game_key(player.game_id, key)
         await self.register_game_key(player.game_id, GameKeyFactory.game_scores(player.game_id))
 
+    async def update_player_profile(
+        self, game_id: str, player_id: str, profile: schemas.UpdatePlayerProfile
+    ):
+        key = GameKeyFactory.game_player(game_id, player_id)
+        fields = profile.model_dump(mode="json")
+        cleared = [field for field, value in fields.items() if value is None]
+        if cleared:
+            await self.redis.hdel(key, *cleared)
+        await self.redis.hset(
+            key, mapping={field: value for field, value in fields.items() if value is not None}
+        )
+
     async def get_player(self, game_id: str, player_id: str) -> schemas.Player | None:
         key = GameKeyFactory.game_player(game_id, player_id)
         if not await self.redis.hexists(key, "name"):

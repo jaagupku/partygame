@@ -9,6 +9,8 @@
 	import HostStep from '#lib/components/phone/HostStep.svelte';
 	import PhoneFrame from '#lib/components/phone/PhoneFrame.svelte';
 	import PhoneMessage from '#lib/components/phone/PhoneMessage.svelte';
+	import ProfileForm from '#lib/components/phone/ProfileForm.svelte';
+	import PencilBadge from '#lib/components/PencilBadge.svelte';
 	import GameConnectionStatus from '#lib/components/GameConnectionStatus.svelte';
 	import PlayerInputPanel from '#lib/components/controller/PlayerInputPanel.svelte';
 	import ReactionBar from '#lib/components/controller/ReactionBar.svelte';
@@ -150,6 +152,8 @@
 			$controller.lobbyPhase === 'question_active'
 	);
 	const waiting = $derived($controller.gameState === 'waiting_for_players');
+	/** The run whose lobby the profile was opened in, so the next lobby starts closed. */
+	let editingRun = $state<string>();
 	const canSendReactions = $derived(!waiting);
 	const you = $derived(playerMap.get($controller.id));
 	const canStart = $derived($controller.isHost || canStartHostlessGame);
@@ -561,16 +565,26 @@
 		corner={canSendReactions && !$controller.isHost ? reactions : undefined}
 		{overlap}
 	>
-		{#if waiting}
+		{#if waiting && you && editingRun !== undefined && editingRun === $controller.runId}
+			<ProfileForm player={you} onclose={() => (editingRun = undefined)} />
+		{:else if waiting}
 			<PhoneMessage>
 				{#if you}
-					<Avatar
-						name={you.name}
-						avatarKind={you.avatar_kind}
-						avatarPresetKey={you.avatar_preset_key}
-						avatarUrl={you.avatar_url}
-						sizeClass="h-[140px] w-[140px]"
-					/>
+					<button
+						type="button"
+						class="you"
+						aria-label={$messages.phone.editProfile}
+						onclick={() => (editingRun = $controller.runId)}
+					>
+						<Avatar
+							name={you.name}
+							avatarKind={you.avatar_kind}
+							avatarPresetKey={you.avatar_preset_key}
+							avatarUrl={you.avatar_url}
+							sizeClass="h-[140px] w-[140px]"
+						/>
+						<PencilBadge />
+					</button>
 				{/if}
 				<h1 class="big">{$messages.phone.youreIn}</h1>
 				<div class="others">
@@ -725,6 +739,10 @@
 		color: var(--party-subtle);
 		font-size: 16px;
 		font-weight: 600;
+	}
+	.you {
+		position: relative;
+		border-radius: 50%;
 	}
 	.big {
 		font-size: 34px;

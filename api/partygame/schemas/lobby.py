@@ -1,8 +1,8 @@
 from enum import StrEnum, auto
-from typing import Literal
+from typing import Annotated, Literal
 from uuid import uuid4
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from partygame.schemas.calorie_game import CalorieGameSettings
 from partygame.schemas.drawing_game import DrawingSettings
@@ -73,6 +73,14 @@ class JoinRequest(BaseModel):
     join_code: str
     player_name: str
     player_id: str | None = None
+    avatar_kind: Literal["preset", "custom"] | None = None
+    avatar_preset_key: str | None = None
+    avatar_url: str | None = None
+    avatar_asset_id: str | None = None
+
+
+class UpdatePlayerProfile(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=32)]
     avatar_kind: Literal["preset", "custom"] | None = None
     avatar_preset_key: str | None = None
     avatar_url: str | None = None

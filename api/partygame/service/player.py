@@ -141,12 +141,47 @@ async def create(
     return player
 
 
-async def get(redis: Redis, game_id: str, player_id: str):
+async def get(redis: Redis, game_id: str, player_id: str) -> Player:
     repo = GameStateRepository(redis)
     player = await repo.get_player(game_id, player_id)
     if player is not None:
         return player
     raise HTTPException(status_code=404, detail="Player data not found.")
+
+
+async def update_profile(
+    redis: Redis, game_id: str, player_id: str, profile: schemas.UpdatePlayerProfile
+) -> Player:
+    """Change a player's name and picture while the lobby is still waiting."""
+    repo = GameStateRepository(redis)
+    async with repo.mutation_lock(game_id):
+        lobby = await repo.get_lobby_meta(game_id)
+        if lobby is None or lobby.state != schemas.GameState.WAITING_FOR_PLAYERS:
+            raise HTTPException(status_code=409, detail="Game already started")
+        await get(redis, game_id, player_id)
+        await repo.update_player_profile(game_id, player_id, profile)
+        await refresh_idle_ttl(repo, lobby)
+        # A newer revision keeps a snapshot already on its way from restoring the old profile.
+        revision = await repo.increment_state_revision(game_id)
+        snapshot = await GameRuntimeService(repo).build_snapshot(lobby, revision=revision)
+        await repo.publish_many(
+            [
+                (
+                    GameKeyFactory.display_channel(game_id),
+                    public_runtime_snapshot(snapshot).model_dump_json(),
+                ),
+                *[
+                    (
+                        GameKeyFactory.player_channel(game_id, player.id),
+                        public_runtime_snapshot(
+                            snapshot, viewer_player_id=player.id
+                        ).model_dump_json(),
+                    )
+                    for player in snapshot.players
+                ],
+            ]
+        )
+        return await get(redis, game_id, player_id)
 
 
 class ClientController:
